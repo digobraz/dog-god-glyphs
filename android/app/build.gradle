@@ -51,8 +51,12 @@ android {
     buildTypes {
         release {
             if (System.getenv("DOGYPT_UPLOAD_STORE")) signingConfig signingConfigs.upload
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 ZAPNUTÉ (3. 12. 2026): Play hlásil „Optimalizácia kódu DEX pod prahom — znejasňovanie 1 %",
+            // termín feb 2027. Mapovací súbor ide v AAB, Play si pády odšifruje sám.
+            // Pravidlá pre Capacitor/pluginy: capacitor-android (consumer) + app/proguard-rules.pro.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

@@ -19,3 +19,18 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ── DOGYPT (3. 12. 2026, R8 zapnuté) ───────────────────────────────────────
+# Most JS ↔ natíva: WebView volá metódy podľa mena, R8 ich nesmie premenovať.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface,*Annotation*,Signature,InnerClasses,EnclosingMethod
+# Capacitor jadro a pluginy (aj tie, ktoré si nesú len vlastné triedy bez @CapacitorPlugin).
+-keep class com.getcapacitor.** { *; }
+-keep class ee.forgr.capacitor_updater.** { *; }
+-keep class org.apache.cordova.** { *; }
+-keep class com.capacitorjs.plugins.** { *; }
+# Čitateľné riadky v pádoch (Play ich odšifruje mapovacím súborom z AAB).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
