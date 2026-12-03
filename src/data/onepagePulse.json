@@ -1,6 +1,6 @@
 {
  "hours": 29,
- "total": 2601,
+ "total": 2602,
  "since": "2026-08-14",
  "updated": "2026-12-03",
  "days": [
@@ -43,8 +43,8 @@
    "tag": "research",
    "name": "vault",
    "count": {
-    "scrolls": 348,
-    "podcasts": 1392,
+    "scrolls": 403,
+    "podcasts": 1612,
     "goal": 600
    }
   },
