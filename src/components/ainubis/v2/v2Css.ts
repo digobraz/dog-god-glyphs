@@ -65,9 +65,11 @@ ${P} .av2-col{width:100%;max-width:760px;margin:0 auto;display:flex;flex-directi
 ${P} .av2-empty{margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:8px 0;}
 ${P} .av2-empty>img{width:112px;height:112px;filter:drop-shadow(0 6px 14px ${A.cyan});}
 ${P} .av2-h{${M3.h}}
-${P} .av2-sugg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;}
-${P} .av2-sugg button{height:44px;--b3-r:14px;padding:0 14px;font:500 14px ${UI};}
-${P} .av2-sugg button .ico{width:24px;height:24px;}
+/* Pilulky pod logom (3. 12. 2026, Matej: „treba zmeniť to rozpoloženie“): mriežka 2×2, rovnaká šírka, dlhší text sa zalomí.
+   Selektor MUSÍ niesť \`.av2 .pk-b3\` — všeobecné \`.av2 .pk-b3{padding:0;font-size:16px}\` je inak silnejšie a text lepí na okraj. */
+${P} .av2-sugg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:560px;}
+${P} .av2 .av2-sugg .pk-b3{min-height:48px;height:auto;--b3-r:14px;padding:8px 12px;font:500 14px/1.25 ${UI};text-align:center;overflow-wrap:anywhere;}
+${P} .av2-sugg button .ico{width:24px;height:24px;flex:none;}
 ${P} .av2-msg{padding:12px 14px;font:500 15px/1.45 ${UI};max-width:86%;overflow-wrap:anywhere;}
 ${P} .av2-me{${M3.bbMe}align-self:flex-end;}
 ${P} .av2-bbai{${M3.bbAi}}

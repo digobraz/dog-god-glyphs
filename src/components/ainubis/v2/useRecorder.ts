@@ -1,6 +1,7 @@
 // Diktafón chatu v2: MediaRecorder (webm/opus tam, kde ho prehliadač vie, inak mp4 — iPhone Safari = mp4).
 // Hook len nahráva; prepis robí server (`ainubis-hlas` stt, ElevenLabs Scribe), vlákno sa o neho stará v AinubisChatV2.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { IS_APP, APP_PLATFORM } from '@/lib/isApp';
 
 /** Strop jednej nahrávky (s). Server má vlastný limit na bajty, tento drží nahrávku rozumne krátku. */
 const MAX_SEC = 180;
@@ -8,6 +9,41 @@ const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac',
 
 export const recorderSupported = () =>
   typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
+
+/** PÁD APPKY (3. 12. 2026): iPhone bez `NSMicrophoneUsageDescription` v Info.plist appku pri žiadosti
+ *  o mikrofón natívne ZABIJE (iOS TCC), Android bez `RECORD_AUDIO` ticho odmietne. Povolenie má až binárka
+ *  iOS 1.2 / Android 1.3 — web sa do starších dostane aktualizáciou, preto rozhoduje natívna verzia
+ *  (vzor `appPush.ts`), nie príznak v kóde. Staršia appka mikrofón neukáže vôbec. */
+const MIC_NATIVE_FROM: Record<string, string> = { ios: '1.2', android: '1.3' };
+let micNativeOk: Promise<boolean> | null = null;
+function nativeMicOk(): Promise<boolean> {
+  if (!IS_APP) return Promise.resolve(true);
+  micNativeOk ??= (async () => {
+    try {
+      const need = (MIC_NATIVE_FROM[APP_PLATFORM] ?? '999').split('.').map(Number);
+      const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
+      const have = (await CapacitorUpdater.current()).native.split('.').map(Number);
+      for (let i = 0; i < Math.max(have.length, need.length); i++) {
+        const x = have[i] || 0, y = need[i] || 0;
+        if (x !== y) return x > y;
+      }
+      return true;
+    } catch { return false; }
+  })();
+  return micNativeOk;
+}
+
+/** Smie sa ukázať mikrofón? Na webe = podpora MediaRecorder, v appke navyše natívna verzia s povolením. */
+export function useMicAvailable(): boolean {
+  const [ok, setOk] = useState(() => recorderSupported() && !IS_APP);
+  useEffect(() => {
+    if (!IS_APP || !recorderSupported()) return;
+    let live = true;
+    void nativeMicOk().then((v) => { if (live) setOk(v); });
+    return () => { live = false; };
+  }, []);
+  return ok;
+}
 
 function pickMime(): string {
   const ok = (m: string) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } };
@@ -37,7 +73,7 @@ export function useRecorder() {
   }, []);
 
   const start = useCallback(async (): Promise<boolean> => {
-    if (recRef.current || !recorderSupported()) return false;
+    if (recRef.current || !recorderSupported() || !(await nativeMicOk())) return false;
     setDenied(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });

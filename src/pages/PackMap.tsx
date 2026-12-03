@@ -3068,10 +3068,10 @@ ${mobCSS(`(max-width:${PALE_PC_MIN - 1}px)`, `
   html.papyrus3d .trp-mheader-status .trp-avs{position:absolute;inset:0;display:block;}
   html.papyrus3d .trp-mheader-status .trp-av{position:absolute;left:0;top:0;width:40px;height:40px;margin:0;border:2px solid var(--p3d-gold);box-shadow:0 0 0 1px var(--p3d-ink),0 2px 0 1px var(--p3d-ink);font-size:16px;}
   html.papyrus3d .trp-catpill{overflow-wrap:anywhere;hyphens:auto;line-height:1.15;}
-  /* pes: spodok takmer v rovine so spodkom fotky človeka (40), dolná hrana planétky ostáva ZA ním (planéta z 4, pes z 5) */
+  /* pes: spodok takmer v rovine so spodkom fotky človeka (40). Planétka levelu je NAVRCHU (z 6 nad psom z 5) — Matej 3. 12. 2026: „ikonka levelu je vzadu a nie je vidno, daj ju dopredu“ */
   html.papyrus3d .trp-mheader-status .trp-avs .trp-avd{left:32px;top:15px;width:26px;height:26px;border-width:1.5px;z-index:5;}
   html.papyrus3d .trp-mheader-status .trp-avs .trp-avd~.trp-avd{display:none;}
-  html.papyrus3d .trp-mheader-status .trp-midentity--app .rk{--s:28px;position:absolute;left:26px;top:-8px;z-index:4;margin:0;display:block;width:40px;height:32px;}
+  html.papyrus3d .trp-mheader-status .trp-midentity--app .rk{--s:28px;position:absolute;left:26px;top:-8px;z-index:6;margin:0;display:block;width:40px;height:32px;}
   html.papyrus3d .trp-mheader-status .rk .ic{position:absolute;inset:0;width:auto;height:auto;}
   html.papyrus3d .trp-mheader-status .rk .cp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;z-index:3;}
   html.papyrus3d .trp-mheader-status .rk .fl{display:none;}

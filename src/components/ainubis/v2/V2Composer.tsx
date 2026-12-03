@@ -2,7 +2,7 @@
 // diktafón (vlna + čas, ✕ zruší, fajka prepíše), príloha (snímka / nahrávka) a pás s hodnosťou a AI kreditmi.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { SysIcon } from '@/components/pack/SysIcon';
-import { recorderSupported } from './useRecorder';
+import { useMicAvailable } from './useRecorder';
 import type { V2Dog } from './useV2Dogs';
 import { V2_TIERS, type V2Credits, type V2Pick, type V2Tier } from './v2Api';
 import { AI_LITE, TIER_IDX, creditsWord, fmtSec, micSrc, type V2Copy } from './v2Meta';
@@ -45,6 +45,7 @@ type Pop = null | 'plus' | 'dog' | 'mdl';
 export function V2Composer(p: ComposerProps) {
   const { c } = p;
   const [pop, setPop] = useState<Pop>(null);
+  const micOk = useMicAvailable();
   const rootRef = useRef<HTMLDivElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
@@ -206,7 +207,7 @@ export function V2Composer(p: ComposerProps) {
             </>
           ) : (
             <>
-              {recorderSupported() && (
+              {micOk && (
                 <button type="button" className="pk-b3 pk-b3--ai-nt av2-o44" aria-label={c('mic')} title={c('mic')} disabled={p.transcribing || p.busy} onClick={p.onRecStart}>
                   <img className="ico" src={micSrc()} alt="" />
                 </button>

@@ -34,7 +34,7 @@ ${R} .pkid-app-avs{position:absolute;inset:0;display:block;}
 ${R} .pkid-app-av{position:absolute;left:0;top:0;box-sizing:border-box;width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid rgb(${CY});box-shadow:0 0 0 1px var(--ai-out),0 2px 0 1px var(--ai-out);background:radial-gradient(circle at 35% 28%,#12233a,#01050A 74%);}
 ${R} .pkid-app-av--init{display:grid;place-items:center;font:600 16px/1 'Space Grotesk',sans-serif;color:${A.cyan};}
 ${R} .pkid-app-dg{left:32px;top:15px;width:26px;height:26px;border-width:1.5px;z-index:5;}
-${R} .pkid-app .rk{--s:28px;position:absolute;left:26px;top:-8px;z-index:4;margin:0;display:block;width:40px;height:32px;}
+${R} .pkid-app .rk{--s:28px;position:absolute;left:26px;top:-8px;z-index:6;margin:0;display:block;width:40px;height:32px;}
 ${R} .pkid-app .rk .ic{position:absolute;inset:0;width:auto;height:auto;}
 ${R} .pkid-app .rk .cp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;z-index:3;}
 ${R} .pkid-app .rk .fl{display:none;}
