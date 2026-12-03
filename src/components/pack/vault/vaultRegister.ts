@@ -10,9 +10,9 @@
 export const VAULT_COUNTS: Record<string, { circles: number; scrolls: number }> = {
   dogsPath: { circles: 8, scrolls: 108 },
   understanding: { circles: 6, scrolls: 68 },
-  anatomy: { circles: 7, scrolls: 67 },
-  nutrition: { circles: 7, scrolls: 101 },
-  prevention: { circles: 5, scrolls: 47 },
+  anatomy: { circles: 7, scrolls: 68 },
+  nutrition: { circles: 7, scrolls: 104 },
+  prevention: { circles: 6, scrolls: 55 },
   training: { circles: 6, scrolls: 92 },
   problems: { circles: 7, scrolls: 64 },
 };

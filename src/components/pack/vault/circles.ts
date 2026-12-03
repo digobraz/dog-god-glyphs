@@ -63,6 +63,7 @@ export const VAULT_CIRCLES: Record<string, readonly CircleName[]> = {
     { sk: 'Jedy v domácnosti', en: 'Poisons at home' },
     { sk: 'Všímať si včas', en: 'Catching it early' },
     { sk: 'Alternatívne liečenie', en: 'Alternative treatment' },
+    { sk: 'Krvné parazity', en: 'Blood parasites' },
   ],
   training: [
     { sk: 'Ako sa pes učí', en: 'How a dog learns' },
