@@ -45,6 +45,7 @@ import { emitCreate, type CreateIntent } from '@/lib/createBus';
 import { openAinubis } from '@/lib/ainubisBus';
 import { patchHuman } from '@/lib/humanPrefs';
 import { toast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { onOpenCompose, takePendingCompose, type ComposeMode } from './profile/mePosts';
 import { MomentHost } from './moment/MomentHost';
 import { MOMENTY_ON } from '@/lib/env';
@@ -396,6 +397,26 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
   const [diary, setDiary] = useState<{ mode: 'write' | 'photo' } | null>(null);
   // ZAPÍŠ DNEŠOK — okno nad miestom, kde človek stojí (D·4, lock §4.2), nie presmerovanie na profil.
   const [todayOpen, setTodayOpen] = useState(false);
+  // 📖 PO ULOŽENÍ ZÁPISU DŇA → oznam s cestou do Kroniky (Matej 3. 12. 2026: *„ok daj to tak“*, nákres
+  //    `plany/nakres-labka-kronika-2026-12-03.html`). Človek vidí, kam zápis odišiel. ZapisDna hlási uloženie
+  //    signálom `dogypt:zapis`; oznam ide až po zatvorení okna (po Karte dňa), nie cez ňu.
+  const zapisDoneRef = useRef(false);
+  useEffect(() => {
+    const on = () => { zapisDoneRef.current = true; };
+    window.addEventListener('dogypt:zapis', on);
+    return () => window.removeEventListener('dogypt:zapis', on);
+  }, []);
+  const closeToday = () => {
+    setTodayOpen(false);
+    const done = zapisDoneRef.current;
+    zapisDoneRef.current = false;
+    if (!APP_NEW || !done || pathname.startsWith('/pack/dogs/chronicle')) return;
+    const kron = tx('pack.chronicle.title', 'Chronicle');
+    toast({
+      title: tx('pack.zd.savedToast', 'Day logged'),
+      action: <ToastAction altText={kron} onClick={() => navigate('/pack/dogs/chronicle')}>{kron}</ToastAction>,
+    });
+  };
   // TVORBA (príspevok · story · album) — otvára ju panel `+` aj `+` na fotke v profile JA.
   const [compose, setCompose] = useState<ComposeMode | null>(null);
   useEffect(() => {
@@ -469,7 +490,7 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
       toast({ title: tx('pack.create.needsDog', 'Add a dog first — entries are written for a dog.') });
       return;
     }
-    if (o.target.id === 'devotion.today') { setTodayOpen(true); return; }
+    if (o.target.id === 'devotion.today') { zapisDoneRef.current = false; setTodayOpen(true); return; }
     if (o.target.id === 'diary.write') { setDiary({ mode: 'write' }); return; }
     if (o.target.id === 'diary.photo') { setDiary({ mode: 'photo' }); return; }
     if (o.target.id === 'feed.post') { setCompose('post'); return; }
@@ -721,7 +742,7 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
     )}
     {todayOpen && (
       <Suspense fallback={null}>
-        <DevotionToday onClose={() => setTodayOpen(false)} />
+        <DevotionToday onClose={closeToday} />
       </Suspense>
     )}
     {compose && (

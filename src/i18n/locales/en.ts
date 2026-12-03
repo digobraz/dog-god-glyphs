@@ -5584,6 +5584,7 @@ export const en = {
   'pack.cal.set.open': "Set the frames",
   'pack.cal.set.title': "Life frames",
   'pack.cal.set.intro': "Three frames next to the years in the LIFE view. We set them for you; you can set them your way — {name} is your dog.",
+  'pack.zd.savedToast': "Day logged",
   'pack.chronicle.title': "Chronicle",
   'pack.chronicle.prompt': "What did you two live through today? Keep it.",
   'pack.chronicle.back': "Back",

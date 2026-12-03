@@ -26,7 +26,7 @@ import {
 } from '@/components/pack/createRegistry';
 import { POINTS } from '@/lib/tripPoints';
 import { APP_NEW, BUDDY_LIVE, EVENTS_LIVE, WISHES_LIVE } from '@/lib/packFlags';
-import { SysIcon } from '@/components/pack/SysIcon';
+import { SysIcon, sysSrc } from '@/components/pack/SysIcon';
 import { useNavigate } from 'react-router-dom';
 import { RightGate } from '@/components/pack/RightGate';
 import type { PawmateRight } from '@/lib/pawmateRights';
@@ -318,6 +318,28 @@ export function AddTripEntry({ onPick, onClose, place, onCreate, startAt, noteBl
     // SNIFFER je za `BUDDY_LIVE` (migrácie len na DEV) — na LIVE sa dlaždica neukáže vôbec.
     if (o.id === 'sniffer' && !BUDDY_LIVE) return null;
     const ready = isReady(o);
+    // 📖 KRONIKA PRI ZÁPISE DŇA (Matej 3. 12. 2026 nad `plany/nakres-labka-kronika-2026-12-03.html`: *„ok daj to tak“*).
+    //    Podnet testerky Danky: *„zapisuje sa to dobre, len sa potom už uložený denník zle hľadá“* — dovtedy 4 ťuky
+    //    (JA → pes → Denník → Kronika). Zlatá pilulka = presun (poloha), nie akcia; lapis ostáva Uložiť.
+    //    Je to SÚROJENEC riadku, nie dieťa — tlačidlo v tlačidle je neplatné HTML a ťuk by spustil oboje.
+    if (APP_NEW && o.id === 'devotion' && ready) {
+      return (
+        <div key={o.id} className="att-entry-rowwrap">
+          {rowButton(o, ready)}
+          <button
+            type="button"
+            className="att-entry-kron"
+            onClick={() => { onClose(); navigate('/pack/dogs/chronicle'); }}
+          >
+            <img src={sysSrc('den-kronika')} alt="" aria-hidden />
+            {tx('pack.chronicle.title', 'Chronicle')}
+          </button>
+        </div>
+      );
+    }
+    return rowButton(o, ready);
+  };
+  const rowButton = (o: CreateObject, ready: boolean) => {
     return (
       <button
         key={o.id}
@@ -337,6 +359,8 @@ export function AddTripEntry({ onPick, onClose, place, onCreate, startAt, noteBl
         <span className="att-entry-title">{tx(o.labelKey, o.labelFallback)}</span>
         {/* N/M ďalšieho podcastu stojí mimo názvu — názov sa na úzkom mobile skracuje, číslo nesmie. */}
         {o.id === 'podcast' && getPodcastNext() && <span className="att-entry-num">{getPodcastNext()}</span>}
+        {/* Miesto pre pilulku Kronika, ktorá leží nad riadkom (súrodenec) — názov pod ňu nepodlezie. */}
+        {APP_NEW && o.id === 'devotion' && ready && <span className="att-entry-kron-slot" aria-hidden />}
       </button>
     );
   };
@@ -559,6 +583,17 @@ html.papyrus3d .att-entry-row:hover,html.papyrus3d .att-entry-row:focus-visible{
 html.papyrus3d .att-entry-row:active{transform:translateY(5px);box-shadow:inset 0 2px 0 color-mix(in srgb,white 55%,transparent),0 1px 0 var(--p3d-gold-solid);}
 html.papyrus3d .att-entry-title{font-family:'LT Museum',serif;font-weight:400;font-size:${PACK_TEXT.h2}px;letter-spacing:0;text-transform:none;color:var(--p3d-ink);} /* písmo: cta */
 @media (max-width:374px){html.papyrus3d .att-entry-title{font-size:${PACK_TEXT.body}px;}}
+/* KRONIKA pri Zapísať deň (3. 12. 2026): pilulka sedí NAD riadkom vpravo, riadok jej uvoľní miesto. Zlato = presun. */
+.att-entry-rowwrap{position:relative;}
+.att-entry-kron-slot{flex:none;width:120px;}
+.att-entry-kron{position:absolute;top:50%;right:${PACK_SPACE.md}px;transform:translateY(-50%);display:inline-flex;align-items:center;gap:${PACK_SPACE.xs}px;
+  height:36px;padding:0 ${PACK_SPACE.md}px 0 ${PACK_SPACE.xs}px;border-radius:${PACK_R.pill}px;border:2px solid var(--p3d-ink);
+  background:color-mix(in srgb,var(--p3d-gold) 34%,var(--p3d-paper-hi));box-shadow:var(--p3d-lift);
+  font-family:${FONT_UI};font-weight:600;font-size:${PACK_TEXT.label}px;color:var(--p3d-ink);white-space:nowrap;cursor:pointer;}
+.att-entry-kron img{width:28px;height:28px;}
+.att-entry-kron:active{transform:translateY(calc(-50% + 3px));box-shadow:none;}
+.att-entry-kron::after{content:'';position:absolute;inset:-6px;}
+@media (max-width:374px){.att-entry-kron-slot{width:108px;}.att-entry-kron{padding-right:${PACK_SPACE.sm}px;}}
 html.papyrus3d .att-entry-panel{padding-bottom:${PACK_SPACE.lg}px;}
 /* RÁM PANELA = ŠUPLÍK Z HÁRKU (I1, I2; Matej 11. 11. 2026: „na bledom pozadí je ten panel ešte starý — zlaté okraje, kameň“).
    Zlatý odliatok goldFrameCSS() je web. V appke: papierový plášť so zlatým vrchom, ten istý ako POPUP (.ppu-sheet). */

@@ -2742,6 +2742,7 @@ export const cs: Partial<Dict> = {
   'pack.cal.set.open': 'Nastavit rámečky',
   'pack.cal.set.title': 'Rámečky života',
   'pack.cal.set.intro': 'Tři rámečky u let v pohledu ŽIVOT. Nastavili jsme je za tebe, ale můžeš si je nastavit po svém — {name} je tvůj pes.',
+  'pack.zd.savedToast': "Den zapsán",
   'pack.chronicle.title': "Kronika",
   'pack.chronicle.prompt': "Co jste dnes zažili? Ulož si to.",
   'pack.chronicle.back': "Zpět",
