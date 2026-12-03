@@ -70,6 +70,13 @@ async function register() {
   if (granted) await PushNotifications.register();
 }
 
+/** Obrazovka povolení (AppEntry): systémové okno upozornení hneď po vysvetlení — Apple 5.1.1(iv), 3. 12. 2026. */
+export async function requestAppPush() {
+  if (!IS_APP) return;
+  started = true;
+  await register();
+}
+
 /** Na štarte: po prihlásení zaregistruje zariadenie, ak člen povolil upozornenia. */
 export function startAppPush() {
   if (!IS_APP || started) return;

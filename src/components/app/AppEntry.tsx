@@ -29,6 +29,7 @@ import { FLOW_FIRST_STEP } from '@/lib/flowMode';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { clearFlowDraft } from '@/lib/flowDraft';
+import { requestAppPush } from '@/lib/appPush';
 
 // ════════════════════════════════════════════════════════════════════════════
 // PRVÉ OTVORENIE APPKY (20. 10. 2026)
@@ -395,15 +396,19 @@ function PermStep({ onDone }: { onDone: () => void }) {
   const [on, setOn] = useState<Record<PermKey, boolean>>({ push: true, geo: true, ai: false });
   const [openK, setOpenK] = useState<PermKey | null>(null);
 
-  const finish = async (accept: boolean) => {
-    const choice = accept ? on : { push: false, geo: false, ai: false };
+  // 🔴 APPLE 5.1.1(iv) (zamietnutie 3. 12. 2026): po vysvetlení MUSÍ prísť systémové okno — žiadne „Neskôr“
+  //    a žiadny vypínač, ktorý by ho preskočil. Áno/Nie povie človek až v systémovom okne iOS/Androidu.
+  //    Vypínač ostáva len AINUBISOVI — to je súhlas v appke, nie systémové povolenie.
+  const finish = async () => {
+    const choice = { push: true, geo: true, ai: on.ai };
     markPermAsked();
     // Voľba ide do `user_metadata` — miesto, ktoré už existuje (CLAUDE.md §Identita), nie nové.
     try { await supabase.auth.updateUser({ data: { app_perm: { ...choice, at: new Date().toISOString() } } }); } catch { /* lokálne stačí */ }
     // Poloha: systémové okno sa pýta až teraz, po vysvetlení (plán appky: vždy PRED systémovým oknom).
-    if (choice.geo && 'geolocation' in navigator) {
+    if ('geolocation' in navigator) {
       try { navigator.geolocation.getCurrentPosition(() => {}, () => {}, { timeout: 8000 }); } catch { /* */ }
     }
+    void requestAppPush().catch(() => {});
     onDone();
   };
 
@@ -414,10 +419,12 @@ function PermStep({ onDone }: { onDone: () => void }) {
     >
       {icon}
       <span className="ae-perm-title">{title}</span>
-      <button
-        type="button" role="switch" aria-checked={on[k]} className="ae-sw"
-        onClick={(e) => { e.stopPropagation(); setOn((o) => ({ ...o, [k]: !o[k] })); }}
-      ><i /></button>
+      {ai ? (
+        <button
+          type="button" role="switch" aria-checked={on[k]} className="ae-sw"
+          onClick={(e) => { e.stopPropagation(); setOn((o) => ({ ...o, [k]: !o[k] })); }}
+        ><i /></button>
+      ) : <span />}
       <small>{text}</small>
     </div>
   );
@@ -436,8 +443,7 @@ function PermStep({ onDone }: { onDone: () => void }) {
         {row('ai',
           <span className="ae-ib ae-ib--ai"><img src={ainubisFace} alt="" /></span>,
           <span className="ae-ai-name"><span>AI</span>NUBIS</span>, t('appEntry.perm.aiText'), true)}
-        <button type="button" className="ae-cta ae-cta--perm" onClick={() => void finish(true)}>{t('appEntry.continue')}</button>
-        <button type="button" className="ae-link" onClick={() => void finish(false)}>{t('appEntry.perm.later')}</button>
+        <button type="button" className="ae-cta ae-cta--perm" onClick={() => void finish()}>{t('appEntry.continue')}</button>
       </div>
     </div>
   );
