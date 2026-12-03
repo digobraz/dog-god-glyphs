@@ -2,10 +2,10 @@
 // Ostatné jazyky padajú na EN (`tx` v `useV2Copy`).
 export const V2_EN = {
   empty: "What is troubling you?",
-  q1l: "Ate chocolate",
-  q1: "My dog ate a piece of chocolate, what should I do?",
-  q2l: "How much to feed",
-  q2: "How much and how often should I feed my dog?",
+  q1l: "Feeding",
+  q1: "How should I feed my dog properly?",
+  q2l: "Health",
+  q2: "How do I keep my dog healthy so it doesn't get sick?",
   q3l: "Pulls on the leash",
   q3: "My dog pulls on the leash, how do I stop it?",
   shot: "Take a screenshot of the error",

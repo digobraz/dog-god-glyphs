@@ -471,11 +471,11 @@ export function AinubisChatV2(props: AinubisChatV2Props) {
               <div className="av2-empty">
                 <img src={AI_LOGO} alt="" />
                 <div className="av2-h">{c('empty')}</div>
+                {/* 3. 12. 2026 (Matej): čokoláda, vôdzka a screenshot preč — „nemáme odpoveď napr. na tú vôdzku, vymysli niečo všeobecnejšie“.
+                    Pilulka = svet, ktorý AINUBIS naozaj pozná (Výživa, Prevencia). Nový svet naživo ⇒ nová pilulka. Screenshot ostáva v „+“. */}
                 <div className="av2-sugg">
                   <button type="button" className="pk-b3 pk-b3--ai-nt" onClick={() => ask(c('q1'))}>{c('q1l')}</button>
                   <button type="button" className="pk-b3 pk-b3--ai-nt" onClick={() => ask(c('q2'))}>{c('q2l')}</button>
-                  <button type="button" className="pk-b3 pk-b3--ai-nt" onClick={() => ask(c('q3'))}>{c('q3l')}</button>
-                  <button type="button" className="pk-b3 pk-b3--ai-nt" onClick={onAim}><SysIcon name="poloha" size={24} />{c('shot')}</button>
                 </div>
                 <Disclaimer a={actions} />
               </div>
