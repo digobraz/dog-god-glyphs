@@ -159,6 +159,39 @@ export function podShuffle() {
   hintT = window.setTimeout(() => set({ hint: '' }), 2200);
 }
 export function podFull(full: boolean) { set({ full }); }
+// ── VSTUP DO PREHRÁVAČA (Matej 6. 12. 2026: „ak prídem na mozog a kliknem na počúvaj, mal by sa otvoriť práve
+// tento prehrávač na poslednom podcaste … to isté cez akčné tlačidlo dole“ + FEED). Počúvaj, „+“ a ▶ na karte
+// otvárajú CELÚ obrazovku, nie článok zvitku.
+/** Otvorí celú obrazovku na zvitku `z`; ten istý zvitok sa len otvorí (a pustí, keď stál). */
+export function podOpen(z: DemoScroll, lang: string, appLang: string, resumeAt = 0) {
+  if (s.z?.id === z.id) { if (audio?.paused) podToggle(); } else podStart(z, lang, appLang, resumeAt);
+  set({ full: true, tucked: false });
+}
+/** Zvitok, ktorý má Počúvaj otvoriť: čo práve hrá → naposledy rozpočúvaný → prvý nevypočutý (`fallback`). */
+export function podLastTarget(rows: Record<string, { listen_sec: number; listened_at: string | null; updated_at?: string }>,
+  scrolls: DemoScroll[], fallback?: DemoScroll): { z: DemoScroll; at: number } | null {
+  if (s.z) return { z: s.z, at: 0 };
+  let best: { z: DemoScroll; at: number; u: string } | null = null;
+  for (const z of scrolls) {
+    const r = rows[z.id];
+    if (!hasPod(z) || !r || r.listened_at || (r.listen_sec || 0) <= 5) continue;
+    const u = r.updated_at || '';
+    if (!best || u > best.u) best = { z, at: r.listen_sec, u };
+  }
+  if (best) return { z: best.z, at: best.at };
+  if (!fallback) return null;
+  const r = rows[fallback.id];
+  return { z: fallback, at: r && !r.listened_at ? r.listen_sec || 0 : 0 };
+}
+/** Spustí `podLastTarget` na celej obrazovke. Jazyk = ten, v ktorom hrá, inak podľa appky. */
+export function podOpenLast(rows: Parameters<typeof podLastTarget>[0], scrolls: DemoScroll[], appLang: string, fallback?: DemoScroll): boolean {
+  const tg = podLastTarget(rows, scrolls, fallback);
+  if (!tg) return false;
+  const l = s.z?.id === tg.z.id ? s.lang : podLang(tg.z, appLang);
+  if (!l) return false;
+  podOpen(tg.z, l, appLang, tg.at);
+  return true;
+}
 export function podTuck(tucked: boolean) { set({ tucked }); }
 const langFor = (z: DemoScroll) => (z.pod[s.lang] ? s.lang : podLang(z, s.appLang));
 /** Výber sveta v prehrávači: vypne kocku a pustí prvý zvitok sveta (ďalej ide po poradí). */
@@ -270,8 +303,21 @@ export function PodMini() {
           <i style={{ transform: `scaleX(${p.dur ? p.t / p.dur : 0})` }} />
         </button>
       )}
-      {p.full && <PodFull />}
     </>
+    </>
+  );
+}
+
+/** CELÁ OBRAZOVKA má vlastného hostiteľa v koreni appky (App.tsx), nie v spodnom nave — inak by sa neotvorila
+ *  tam, kde nav nie je (otvorený zvitok, chat AINUBISa). Matej 6. 12. 2026: „tej snímke sa neviem dopracovať“. */
+export function PodFullHost() {
+  const p = usePod();
+  if (!p.z || !p.full) return null;
+  return (
+    <>
+      <ListFeed />
+      <style>{POD_CSS}</style>
+      <PodFull />
     </>
   );
 }
@@ -328,7 +374,12 @@ function PodFull() {
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === 'Escape') podFull(false); };
     window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
+    // STRÁNKA POD PREHRÁVAČOM STOJÍ (Matej 6. 12. 2026: „ide pohybovať prstom celý text“) — kým je prehrávač
+    // otvorený, dokument pod ním sa nescrolluje; ťah prsta na prehrávači nemá čo posunúť.
+    const r = document.documentElement; const b = document.body;
+    const prev = [r.style.overflow, b.style.overflow];
+    r.style.overflow = 'hidden'; b.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', on); r.style.overflow = prev[0]; b.style.overflow = prev[1]; };
   }, []);
   const t = useT();
   const all = useDemoScrolls();
@@ -432,7 +483,10 @@ ${b3('.pp-chip.is-on', 'cy', `${PACK_R.pill}px`, 3)}
 .pp-skip b{position:absolute;font-size:${PACK_TEXT.micro}px;font-weight:600;padding-top:${PACK_SPACE.xs}px;}
 .pp-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:${PACK_SPACE.sm}px;
   padding:calc(env(safe-area-inset-top) + ${PACK_SPACE.lg}px) ${PACK_SPACE.xl}px calc(env(safe-area-inset-bottom) + ${PACK_SPACE.xl}px);
-  background:${A.surface};color:${A.ink};font-family:${FONT_UI};animation:pp-up .24s ease;}
+  background:${A.surface};color:${A.ink};font-family:${FONT_UI};animation:pp-up .24s ease;
+  overflow:hidden;overscroll-behavior:none;touch-action:none;}
+/* prepis sa smie posúvať len zvislo a ťah sa nepreleje na stránku pod prehrávačom */
+.pp-full .pp-tr{touch-action:pan-y;overscroll-behavior:contain;}
 @keyframes pp-up{from{transform:translateY(100%)}to{transform:none}}
 .pp-top{display:flex;align-items:center;justify-content:space-between;gap:${PACK_SPACE.sm}px;padding-bottom:${PACK_SPACE.sm}px;}
 .pp-down{width:44px;height:44px;flex:none;display:grid;place-items:center;cursor:pointer;padding:0;}

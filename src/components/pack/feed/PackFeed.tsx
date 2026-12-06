@@ -35,7 +35,8 @@ import { AINUBIS } from '@/components/pack/ainubisSkin';
 import { LAPIS, PICK_INK, pickTintCSS } from '@/components/pack/navGoldSkin';
 import { BrandIcon } from '@/components/pack/BrandIcon';
 import { ScrollCard, SCROLL_CSS, SCROLL_CARD_CSS, scrollUI } from '@/components/pack/vault/ScrollParts';
-import { useDemoScrolls, useScrollSearchText, useSaved, useReadsReady, pickText, type DemoScroll } from '@/components/pack/vault/vaultScrolls';
+import { useDemoScrolls, useScrollSearchText, useSaved, useReadsReady, useReads, pickText, podLang, type DemoScroll } from '@/components/pack/vault/vaultScrolls';
+import { podOpen } from '@/components/pack/vault/PodPlayer';
 import { VAULT_WORLDS } from '@/components/pack/vault/worlds';
 import { PostViewer } from '@/components/pack/profile/PostViewer';
 import { fetchMyPosts, onPostsChanged, isMoment, isAlbum, isTripStory, type MePost } from '@/components/pack/profile/mePosts';
@@ -59,7 +60,7 @@ import { postTopics, SNIFFER_TAG } from './postTags';
 import { SnifferShelf, SnifferBanner, SnifferEmpty, FEED_SNIFFER_CSS, type SnifferInfo } from './FeedSniffer';
 import { FeedTopics, FEED_TOPICS_CSS } from './FeedTopics';
 import { useBlockedOwners } from '@/components/pack/profile/moderation';
-import { APP_NEW } from '@/lib/packFlags';
+import { APP_NEW, POD_PLAYER_ON } from '@/lib/packFlags';
 import { VIZIA_ON } from '@/lib/env';
 import { useViziaPlans, useViziaNews, markViziaSeen, viziaAsPost, VIZIA_PATH, type ViziaRow } from '@/components/pack/vizia/viziaData';
 import { FeedViziaCard, FeedViziaNew, VIZIA_CSS } from '@/components/pack/vizia/ViziaParts';
@@ -446,8 +447,16 @@ export function PackFeed() {
     setFavs(next);
     toast({ title: on ? tx('pack.feed.toast.listed', 'Added to your TRIPLIST') : tx('pack.feed.toast.unlisted', 'Removed from TRIPLIST') });
   };
-  const openScroll = (id: string, focus?: 'pod' | 'src' | 'talk') =>
+  const readRows = useReads();
+  const openScroll = (id: string, focus?: 'pod' | 'src' | 'talk') => {
+    // ▶ PODCAST vo FEEDE = prehrávač na celú obrazovku, nie článok (Matej 6. 12. 2026: „tej snímke sa neviem dopracovať“)
+    if (focus === 'pod' && POD_PLAYER_ON) {
+      const z = scrolls.find((x) => x.id === id);
+      const pl = z && podLang(z, lang);
+      if (z && pl) { const r = readRows[id]; podOpen(z, pl, lang, r && !r.listened_at ? r.listen_sec || 0 : 0); return; }
+    }
     navigate(`/pack/ainubis/zvitok/${id}`, { state: { back: '/pack', focus } });
+  };
 
   const items: Item[] = useMemo(() => {
     const tripIdx = trips.map((_, i) => i);

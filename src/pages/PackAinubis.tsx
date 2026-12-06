@@ -54,12 +54,13 @@ import { VaultWall, VAULT_WALL_CSS } from '@/components/pack/vault/VaultWall';
 import { VAULT_SOURCE_TOTALS } from '@/components/pack/vault/vaultSources';
 import { useLearner } from '@/components/pack/vault/useLearner';
 import { RANK_BADGE_ON, learnerRingVars } from '@/components/pack/profile/rankBadge';
-import { SCROLL_DEMO, useDemoScrolls, usePublicScrolls, useScrollState, useReadsReady, useReads, pickText, type DemoScroll } from '@/components/pack/vault/vaultScrolls';
+import { SCROLL_DEMO, useDemoScrolls, usePublicScrolls, useScrollState, useReadsReady, useReads, pickText, podLang, type DemoScroll } from '@/components/pack/vault/vaultScrolls';
 import { VaultKnowledge, KNOW_CSS } from '@/components/pack/vault/VaultKnowledge';
 import { firstNameFrom } from '@/lib/pilgrimName';
 import { ScrollCard, ScrollView, SCROLL_CSS, SCROLL_CARD_CSS, scrollUI, circleName as scrollCircle } from '@/components/pack/vault/ScrollParts';
 import { openAinubis, setPodcastNext, setAinubisPlaneHost, onAinubisPlaneBack } from '@/lib/ainubisBus';
-import { APP_NEW } from '@/lib/packFlags';
+import { APP_NEW, POD_PLAYER_ON } from '@/lib/packFlags';
+import { podOpen, podOpenLast } from '@/components/pack/vault/PodPlayer';
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { VAULT_WORLDS } from '@/components/pack/vault/worlds';
 import { VAULT_CIRCLES } from '@/components/pack/vault/circles';
@@ -742,6 +743,12 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
   const openScroll = (id: string, focus?: 'pod' | 'src' | 'talk') => {
     /* Náhľad: otvorí sa len zvitok zdarma; ostatné = popup (zámok je vidno už v zozname). */
     if (pv && !isFreeScrollCode(scrolls.find((z) => z.id === id)?.code)) { pv.lock('scroll'); return; }
+    /* ▶ PODCAST na karte = prehrávač na celú obrazovku, nie článok (Matej 6. 12. 2026). */
+    if (focus === 'pod' && POD_PLAYER_ON && !pv) {
+      const z = scrolls.find((x) => x.id === id);
+      const pl = z && podLang(z, lang);
+      if (z && pl) { const r = readRows[id]; podOpen(z, pl, lang, r && !r.listened_at ? r.listen_sec || 0 : 0); return; }
+    }
     setScrollFocus(focus || null);
     // návrat tam, odkiaľ prišiel (zoznam alebo Moje znalosti) — nie vždy na zoznam
     navigate(`/pack/ainubis/zvitok/${id}`, { state: { back: zid ? (loc.state as { back?: string } | null)?.back : loc.pathname + loc.search } });
@@ -1073,6 +1080,12 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
   useEffect(() => {
     if (!wantListen || !ready || pv) return;
     if (!podNextZ) { const n = new URLSearchParams(sp); n.delete('listen'); setSp(n, { replace: true }); return; }
+    // „+“ → POKRAČUJ V PODCASTE = prehrávač na celú obrazovku na poslednom podcaste (Matej 6. 12. 2026)
+    if (POD_PLAYER_ON) {
+      const n = new URLSearchParams(sp); n.delete('listen'); setSp(n, { replace: true });
+      podOpenLast(readRows, podAll, lang, podNextZ);
+      return;
+    }
     setQueue(true);
     setScrollFocus('pod');
     navigate(`/pack/ainubis/zvitok/${podNextZ.id}`, { replace: true, state: { back: '/pack/ainubis' } });
@@ -1219,7 +1232,11 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
   const pvP = tx('magnet.ai.vault.p', '10 scrolls with a podcast. The other {n} are guarded by a dog.').replace('{n}', String(feed.filter((z) => !isFreeScrollCode(z.code)).length));
   const playable = (z: DemoScroll) => !pv || isFreeScrollCode(z.code);
   const listenQ = worldFeed.filter((z) => hasPod(z) && playable(z) && !isHeard(z));
-  const startListen = () => { if (listenQ[0]) { setQueue(true); openScroll(listenQ[0].id, 'pod'); } };
+  const startListen = () => {
+    // POČÚVAJ = prehrávač na celú obrazovku na POSLEDNOM podcaste (Matej 6. 12. 2026), nie článok zvitku
+    if (POD_PLAYER_ON && !pv && podOpenLast(readRows, worldFeed.filter((z) => hasPod(z) && playable(z)), lang, listenQ[0])) return;
+    if (listenQ[0]) { setQueue(true); openScroll(listenQ[0].id, 'pod'); }
+  };
   const nextListen = () => {
     const i = openZ ? worldFeed.indexOf(openZ) : -1;
     const nx = worldFeed.slice(i + 1).find((z) => hasPod(z) && playable(z) && !isHeard(z));

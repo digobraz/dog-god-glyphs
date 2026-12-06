@@ -27,7 +27,7 @@ import { PACK_R, PACK_SPACE, PACK_TEXT, PACK_HEAD, FONT_TITLE, FONT_UI, STAGE_CS
 import { AINUBIS, AI_GLASS, AI_WORLD, BRAIN_STATE, aiWorld } from '@/components/pack/ainubisSkin';
 import { HandPlus, HandArrowLeft } from '@/components/pack/HandIcons';
 import { APP_NEW, POD_PLAYER_ON } from '@/lib/packFlags';
-import { usePod, podStart, podToggle, podSeek, podLangTo, podInView, podEndHook } from './PodPlayer';
+import { usePod, podStart, podToggle, podSeek, podLangTo, podInView, podEndHook, podOpen } from './PodPlayer';
 import { SysIcon, ShareMark } from '@/components/pack/SysIcon';
 import { LikeIc, SaveIc, LockIc, CheckIc, PencilIc, AlertIc, CameraIc, TrashIc, BackIc, NextIc } from '@/components/app/sysSwap';
 
@@ -70,7 +70,7 @@ const UI = {
     propPh: 'Napíš, čo chýba alebo čo nesedí. Ak máš zdroj, pridaj odkaz.', propSend: 'Odoslať AINUBISOVI', propOk: 'Odoslané — AINUBIS to posúdi a overí zdroj.', photo: 'Fotka',
     done: 'Označiť ako prečítané',
     doneOk: 'Zapísané do mozgu', copied: 'Odkaz skopírovaný',
-    tr: 'Prepis', trHide: 'Skryť prepis', other: 'Iný jazyk', reqTitle: 'Podcast v tvojom jazyku',
+    full: 'Celá obrazovka', tr: 'Prepis', trHide: 'Skryť prepis', other: 'Iný jazyk', reqTitle: 'Podcast v tvojom jazyku',
     reqText: 'Základ je SK · EN · CZ. Iný jazyk vznikne, keď oň požiada prvý člen — potom ostane pre všetkých.',
     reqBtn: 'Požiadať', reqOk: 'Žiadosť zapísaná. Keď podcast vznikne, dáme ti vedieť.',
   },
@@ -87,7 +87,7 @@ const UI = {
     propPh: 'Napiš, co chybí nebo co nesedí. Pokud máš zdroj, přidej odkaz.', propSend: 'Odeslat AINUBISOVI', propOk: 'Odesláno — AINUBIS to posoudí a ověří zdroj.', photo: 'Fotka',
     done: 'Označit jako přečtené',
     doneOk: 'Zapsáno do mozku', copied: 'Odkaz zkopírován',
-    tr: 'Přepis', trHide: 'Skrýt přepis', other: 'Jiný jazyk', reqTitle: 'Podcast ve tvém jazyce',
+    full: 'Celá obrazovka', tr: 'Přepis', trHide: 'Skrýt přepis', other: 'Jiný jazyk', reqTitle: 'Podcast ve tvém jazyce',
     reqText: 'Základ je SK · EN · CZ. Jiný jazyk vznikne, když o něj požádá první člen — pak zůstane pro všechny.',
     reqBtn: 'Požádat', reqOk: 'Žádost zapsána. Až podcast vznikne, dáme ti vědět.',
   },
@@ -104,7 +104,7 @@ const UI = {
     propPh: 'Write what is missing or wrong. If you have a source, add the link.', propSend: 'Send to AINUBIS', propOk: 'Sent — AINUBIS will review it and check the source.', photo: 'Photo',
     done: 'Mark as read',
     doneOk: 'Written into the brain', copied: 'Link copied',
-    tr: 'Transcript', trHide: 'Hide transcript', other: 'Other language', reqTitle: 'Podcast in your language',
+    full: 'Full screen', tr: 'Transcript', trHide: 'Hide transcript', other: 'Other language', reqTitle: 'Podcast in your language',
     reqText: 'The base is SK · EN · CZ. Another language is made when the first member asks for it — then it stays for everyone.',
     reqBtn: 'Request', reqOk: 'Request saved. We will let you know when the podcast is ready.',
   },
@@ -747,6 +747,8 @@ function PodcastBox({ z, lang, onDone, boxRef, autoPlay, onEnd, lock }: {
             <button type="button" className={`zv-ptr${open === 'tr' ? ' is-on' : ''}`} aria-pressed={open === 'tr'}
               onClick={() => setOpen(open === 'tr' ? '' : 'tr')}>{u.tr}</button>
           )}
+          {/* CELÁ OBRAZOVKA (Matej 6. 12. 2026: „tej snímke sa neviem dopracovať“) — veľký prehrávač aj zo zvitku */}
+          {G && <button type="button" className="zv-ptr" onClick={() => podOpen(z, mine ? gLang : pl, lang, resumeAt)}>{u.full}</button>}
         </span>
       </small>
       {!G && <audio key={pod.src} ref={audio} preload="metadata" src={pod.src}

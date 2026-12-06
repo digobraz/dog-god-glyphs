@@ -3,7 +3,7 @@ import { afterLoad } from "@/lib/afterLoad";
 import { PHOTO_INVITE_NEEDED } from "@/lib/photoInvite";
 import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
-import { APP_NEW, DEV_FULL, BUDDY_LIVE, hasStoredSessionOrAuthReturn } from "@/lib/packFlags";
+import { APP_NEW, DEV_FULL, BUDDY_LIVE, POD_PLAYER_ON, hasStoredSessionOrAuthReturn } from "@/lib/packFlags";
 import { AID_ON, DANGER_ON, SOS_ON, VET_ER_ON, VIZIA_ON } from "@/lib/env";
 // Papyrusový podklad + zoznam prezlečených ciest — jeden zdroj, viď RouteFallback nižšie.
 import { PAPER_BG, usePaperRoute } from "@/components/pack/packTheme";
@@ -31,6 +31,8 @@ import { PawTrail } from "@/components/PawTrail";
 const Sonner = lazy(() => import("@/components/ui/sonner").then((m) => ({ default: m.Toaster })));
 const Toaster = lazy(() => import("@/components/ui/toaster").then((m) => ({ default: m.Toaster })));
 import { AppRouteGuard } from "@/components/AppRouteGuard";
+// Prehrávač podcastov na celú obrazovku — hostiteľ v koreni, aby sa otvoril aj tam, kde nie je spodný nav (6. 12. 2026).
+const PodFullHost = lazy(() => import("@/components/pack/vault/PodPlayer").then((m) => ({ default: m.PodFullHost })));
 const ConsentBanner = lazy(() => import("@/components/ConsentBanner").then((m) => ({ default: m.ConsentBanner })));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 // DevNav (celé Radix menu) sa na dogypt.com nikdy neukáže — kúsok sa stiahne len tam, kde sa
@@ -427,6 +429,11 @@ const App = () => (
         {NEW_HEROFLOW && import.meta.env.DEV && (
           <Suspense fallback={null}>
             <DevSeedBoot />
+          </Suspense>
+        )}
+        {POD_PLAYER_ON && (
+          <Suspense fallback={null}>
+            <PodFullHost />
           </Suspense>
         )}
         <ErrorBoundary>

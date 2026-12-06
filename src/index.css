@@ -423,6 +423,12 @@ html.is-app { --pack-dock-b: max(12px, calc(env(safe-area-inset-bottom, 0px) - 4
 :root { --pk-toast-b: calc(var(--pack-dock-b) + var(--pack-nav-h, 0px) + var(--pod-dock, 0px) + 12px); }
 .pk-toast-viewport { bottom: var(--pk-toast-b); top: auto; }
 
+/* ŤAH PRSTOM — STRÁNKA STOJÍ (6. 12. 2026). Matej: „na tej stránke ide pohybovať prstom celý text … pozri všetky
+   stránky aby sa nedali posúvať prstom len tak“. V appke sa stránka nesmie dať ťahať do strany ani odlepiť od
+   okraja (gumový odskok). `clip`, nie `hidden` — body sa nestane scroll kontajnerom, sticky a scroll okna ostávajú.
+   Web si gesto prehliadača necháva. Register → plany/locky/appka-ram.md. */
+html.is-app, html.is-app body { overflow-x: clip; overscroll-behavior: none; }
+
 /* 🐾 KURZOR = PACKA (Matej 11. 11. 2026: „na webe zmeň kurzor myši na packu, tú čo máme pri hodnotení,
    modrý lem a žlté vnútro"). Obrázok je tá istá packa ako hodnotenie (icons/sys/hodnotenie-packa.webp),
    32 px + 64 px pre Retinu, natočená ako šípka myši (-35°, Matej: „natoč ako bola aj tá pôvodná“), ťuk = špička horného prsta (13 4). Len pre myš (`pointer: fine`), telefón kurzor nemá.
