@@ -140,8 +140,15 @@ export const identifyById = (userId: string) => {
 
 // Odhlásenie musí identitu PUSTIŤ — bez toho by ďalší človek na tom istom zariadení (Matejov
 // testovací telefón, zdieľaný notebook) pokračoval pod cudzím person profilom.
+// 🔴 6. 12. 2026: `reset()` volá `persistence.clear()`, ktoré zmaže aj registrované značky — appka
+// po odhlásení posielala udalosti s `$host` = localhost bez `app: true` a analytics-watchdog ich
+// hlásil ako únik z devu. Značky sa preto po resete vracajú.
 export const resetIdentity = () => {
-  run((ph) => ph.reset());
+  run((ph) => {
+    ph.reset();
+    if (isSelf()) ph.register({ internal: true });
+    if (IS_APP) ph.register({ app: true, platform: APP_PLATFORM });
+  });
 };
 
 export const trackPageview = (path: string) => {
