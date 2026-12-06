@@ -122,7 +122,10 @@ ${STAGE_CSS}
 .zv-tip{position:absolute;z-index:5;width:240px;padding:${PACK_SPACE.sm}px ${PACK_SPACE.md}px;border-radius:${PACK_R.tile}px;
   background:${AINUBIS.surfaceBase};border:1px solid ${AINUBIS.edge};color:${AINUBIS.ink};text-align:left;
   font:400 ${PACK_TEXT.label}px/1.5 ${FONT_UI};letter-spacing:0;text-transform:none;pointer-events:none;
-  opacity:0;transition:opacity 150ms ease;}
+  opacity:0;transition:opacity 150ms ease;max-width:calc(100vw - ${PACK_SPACE.xxl}px);display:none;}
+/* Skrytá bublina (opacity 0) stále zaberala miesto: pri známke vpravo trčala 106 px za okraj a článok sa dal ťahať
+   prstom do strany (Matej 6. 12. 2026, snímka). Skrytá = display none + článok do strany nescrolluje. */
+.zv-sd:hover .zv-tip,.zv-sd:focus-visible .zv-tip{display:block;}
 /* AKCIE — pod obrazom na PC aj mobile (Matej 3. 10.) */
 .zv-acts{display:flex;align-items:center;justify-content:space-around;margin-top:${PACK_SPACE.sm}px;
   padding:${PACK_SPACE.xs}px ${PACK_SPACE.sm}px;border-radius:${PACK_R.pill}px;background:${AINUBIS.surface};border:1px solid ${AINUBIS.edge};}
@@ -196,7 +199,7 @@ ${STAGE_CSS}
 /* Kurzíva — Matej 3. 10.: „nech je to trošku zaujímavejšie“. ⚠️ Space Grotesk kurzívu nemá, prehliadač ju šikmí sám. */
 
 /* ── ČLÁNOK ZVITKU (kôš 2) ── */
-.zv-veil{position:fixed;inset:0;z-index:39;overflow-y:auto;-webkit-overflow-scrolling:touch;
+.zv-veil{position:fixed;inset:0;z-index:39;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   background:${AINUBIS.surfaceBase};color:${AINUBIS.ink};font-family:${FONT_UI};}
 /* SCI-FI DOSKA (Matej 4. 10.: „pozadie nie len tmavé, ale blok z liquid skla a za tým jemné mriežky ako má AINUBIS,
    nech to vytvorí 3D efekt sci-fi informácií"). Mriežka = tá istá ako .akv-bg v PackAinubis; stojí FIXNE, sklo nad ňou
