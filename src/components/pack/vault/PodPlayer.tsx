@@ -18,11 +18,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { SysIcon } from '@/components/pack/SysIcon';
 import { PACK_R, PACK_SPACE, PACK_TEXT, FONT_TITLE, FONT_UI, PROGRESS_CSS } from '@/components/pack/packTheme';
-import { AINUBIS as A } from '@/components/pack/ainubisSkin';
+import { AINUBIS as A, BRAIN_STATE } from '@/components/pack/ainubisSkin';
+import { CheckIc } from '@/components/app/sysSwap';
 import { M3, b3, svetImg } from '@/components/pack/ainubis/3d/zaklad';
 import { useSheetSwipe } from '@/components/pack/useSheetSwipe';
 import {
-  type DemoScroll, podLang, pickText, fmtSec, scrollThumb, saveListen, markScroll, logEvent, useDemoScrolls, useFullScroll,
+  type DemoScroll, podLang, pickText, fmtSec, scrollThumb, saveListen, markScroll, logEvent, useDemoScrolls, useFullScroll, useReads,
 } from './vaultScrolls';
 import { VAULT_CIRCLES } from './circles';
 import { VAULT_WORLDS } from './worlds';
@@ -362,6 +363,8 @@ function Jazycek() {
 }
 
 const SHUFFLE_LABEL: Record<string, string> = { sk: 'Náhodne', cs: 'Náhodně', de: 'Zufällig', en: 'Shuffle' };
+// VYPOČUTÉ (Matej 6. 12. 2026: „chýba pri vypočutých podcastoch značka … okraj obrázka zelený aj s pills vypočuté“)
+const HEARD_LABEL: Record<string, string> = { sk: 'Vypočuté', cs: 'Poslechnuto', de: 'Gehört', en: 'Listened' };
 /** CELÁ obrazovka — šípka dole, Esc alebo stiahnutie za vrch.
  *  Matej 22. 11.: rad svetov (vybraný s názvom, ostatné len ikonka) + kocka „Náhodne“ v tom istom rade,
  *  jazyk v roletke hore pri prepise, šípka späť výraznejšia. */
@@ -384,6 +387,9 @@ function PodFull() {
   const t = useT();
   const all = useDemoScrolls();
   const [langMenu, setLangMenu] = useState(false);
+  const [scopeMenu, setScopeMenu] = useState(false);
+  const heard = !!useReads()[z.id]?.listened_at;
+  const heardStyle = heard ? ({ ['--ai-w' as string]: BRAIN_STATE.read }) : undefined;
   const x = pickText(z, p.appLang);
   const lines = z.pod[p.lang]?.tr || [];
   const pct = p.dur ? (p.t / p.dur) * 100 : 0;
@@ -416,9 +422,12 @@ function PodFull() {
         <div className="pp-tr">
           {lines.map((r, i) => <p key={i}>{r.s === 'A' ? <b className="is-ai"><span>AI</span>NUBIS</b> : <b>STACHOMAN</b>} {r.t}</p>)}
         </div>
-      ) : (z.img ? <img className="pp-art" src={z.img} alt="" /> : <div className="pp-art" />)}
+      ) : (z.img ? <img className="pp-art" src={z.img} alt="" style={heardStyle} /> : <div className="pp-art" style={heardStyle} />)}
       <h2 className="pp-h">{x.t}</h2>
-      <span className="pp-sub">{circleOf(z, p.appLang)} · {z.n} / {z.total}</span>
+      <span className="pp-sub">
+        <span>{circleOf(z, p.appLang)} · {z.n} / {z.total}</span>
+        {heard && <b className="pp-heard"><CheckIc size={12} />{HEARD_LABEL[p.appLang] || HEARD_LABEL.en}</b>}
+      </span>
       <input type="range" className="pp-seek" min={0} max={Math.max(1, Math.floor(p.dur))} step={1} value={Math.floor(p.t)} aria-label={x.t}
         style={{ ['--p' as string]: `${pct}%` }} onChange={(e) => podSeek(Number(e.target.value))} />
       <div className="pp-times"><span>{fmtSec(Math.floor(p.t))}</span><span>−{fmtSec(Math.max(0, Math.floor(p.dur - p.t)))}</span></div>
@@ -430,20 +439,33 @@ function PodFull() {
         <button type="button" className="pp-ic" aria-label="Next" onClick={podNext}><Svg d={NEXT} fill size={32} /></button>
       </div>
       <div className={`pp-hint${p.hint ? ' is-on' : ''}`} role="status" aria-live="polite">{p.hint}</div>
-      {/* ČO POČÚVAM: kocka (náhodne zo všetkých) alebo svet. Vybraný kus nesie aj meno, ostatné len ikonku. */}
-      <div className="pp-scope" role="radiogroup">
-        <button type="button" role="radio" aria-checked={p.shuffle} className={`pp-chip${p.shuffle ? ' is-on' : ''}`} onClick={podShuffle}
-          aria-label={SHUFFLE_LABEL[p.appLang] || SHUFFLE_LABEL.en}>
-          <SysIcon name="kocka" size={26} />{p.shuffle && <b>{SHUFFLE_LABEL[p.appLang] || SHUFFLE_LABEL.en}</b>}
-        </button>
-        {worlds.map((w) => {
-          const on = !p.shuffle && z.world === w.key;
-          return (
-            <button key={w.key} type="button" role="radio" aria-checked={on} className={`pp-chip${on ? ' is-on' : ''}`} onClick={() => podWorld(w.key)} aria-label={wName(w.key)}>
-              <img src={svetImg(w.key)} alt="" />{on && <b>{wName(w.key)}</b>}
-            </button>
-          );
-        })}
+      {/* ČO POČÚVAM = JEDNA ROLETA (Matej 6. 12. 2026: „teraz sú vedľa seba ale nie je vidno nápis = skonsolidujme to na
+          jednoduchý dropdown“): tlačidlo ukazuje vybraté (kocka alebo svet s menom), rozbalí sa nahor. */}
+      <div className="pp-scope">
+        <span className="pp-dd">
+          <button type="button" className="pp-chip is-on" aria-haspopup="listbox" aria-expanded={scopeMenu} onClick={() => setScopeMenu(!scopeMenu)}>
+            {p.shuffle ? <SysIcon name="kocka" size={26} /> : <img src={svetImg(z.world)} alt="" />}
+            <b>{p.shuffle ? (SHUFFLE_LABEL[p.appLang] || SHUFFLE_LABEL.en) : wName(z.world)}</b>
+            <Svg d="M6 15l6-6 6 6" size={16} />
+          </button>
+          {scopeMenu && (
+            <span className="pp-menu pp-menu--up" role="listbox">
+              <button type="button" role="option" aria-selected={p.shuffle} className={`pp-chip${p.shuffle ? ' is-on' : ''}`}
+                onClick={() => { if (!p.shuffle) podShuffle(); setScopeMenu(false); }}>
+                <SysIcon name="kocka" size={26} /><b>{SHUFFLE_LABEL[p.appLang] || SHUFFLE_LABEL.en}</b>
+              </button>
+              {worlds.map((w) => {
+                const on = !p.shuffle && z.world === w.key;
+                return (
+                  <button key={w.key} type="button" role="option" aria-selected={on} className={`pp-chip${on ? ' is-on' : ''}`}
+                    onClick={() => { podWorld(w.key); setScopeMenu(false); }}>
+                    <img src={svetImg(w.key)} alt="" /><b>{wName(w.key)}</b>
+                  </button>
+                );
+              })}
+            </span>
+          )}
+        </span>
       </div>
     </div>,
     document.body,
@@ -511,7 +533,11 @@ ${b3('.pp-chip.is-on', 'cy', `${PACK_R.pill}px`, 3)}
 .pp-tr b{color:${A.ink};}
 .pp-tr .is-ai span{color:${A.cyan};}
 .pp-h{margin:${PACK_SPACE.md}px 0 0;font-family:${FONT_TITLE};font-weight:700;font-size:${PACK_TEXT.h1}px;line-height:1.1;color:${A.ink};} /* písmo: nadpis */
-.pp-sub{font-size:${PACK_TEXT.body}px;color:${A.inkFaint};}
+.pp-sub{display:flex;align-items:center;flex-wrap:wrap;gap:${PACK_SPACE.sm}px;font-size:${PACK_TEXT.body}px;color:${A.inkFaint};}
+${b3('.pp-heard', 'gr', `${PACK_R.pill}px`, 2)}
+.pp-heard{display:inline-flex;align-items:center;gap:${PACK_SPACE.xs}px;height:24px;padding:0 ${PACK_SPACE.sm}px;font-family:${FONT_UI};font-size:${PACK_TEXT.label}px;font-weight:600;}
+.pp-menu--up{top:auto;bottom:calc(100% + ${PACK_SPACE.sm}px);left:50%;right:auto;transform:translateX(-50%);max-height:60vh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;}
+.pp-menu--up .pp-chip{justify-content:flex-start;width:100%;min-width:200px;}
 .pp-seek{width:100%;margin:${PACK_SPACE.md}px 0 0;height:24px;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;}
 .pp-seek::-webkit-slider-runnable-track{height:4px;border-radius:${PACK_R.pill}px;background:linear-gradient(90deg,${A.cyan} var(--p),${A.edge} var(--p));}
 .pp-seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:${PACK_R.pill}px;background:${A.cyan};border:2px solid ${A.ink};box-shadow:0 0 12px ${A.cyan};}
