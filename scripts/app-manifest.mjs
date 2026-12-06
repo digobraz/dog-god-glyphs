@@ -65,12 +65,15 @@ for (const full of walk(DIST)) {
 files.sort((a, b) => a.file_name.localeCompare(b.file_name));
 
 const version = sha(files.map((f) => `${f.file_name}\0${f.file_hash}`).join('\n')).slice(0, 16);
-const versionJson = JSON.stringify({ version }) + '\n';
+// ČÍSLO V PORADÍ (6. 12. 2026, scripts/appka/iteracia.sh): to, čo vidí človek. `version` ostáva odtlačok pre aktualizáciu.
+const build = Number(process.env.APP_ITER) || undefined;
+const versionJson = JSON.stringify({ version, ...(build ? { build } : {}) }) + '\n';
 writeFileSync(join(DIST, 'app-version.json'), versionJson);
 files.push({ file_name: 'app-version.json', file_hash: sha(Buffer.from(versionJson)) });
 
 const manifest = {
   version,
+  ...(build ? { build } : {}),
   minNative,
   files: files.map((f) => ({ ...f, download_url: url(f.file_name, f.file_hash) })),
 };

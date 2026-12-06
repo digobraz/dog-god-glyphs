@@ -145,7 +145,14 @@ async function check() {
  *  Rovnaké číslo ako `version` v https://dogypt.com/app-update.json. Na webe ''. */
 export async function appWebVersion(): Promise<string> {
   if (!IS_APP) return '';
-  return (await ownVersion()).slice(0, 8);
+  // ČÍSLO V PORADÍ (Matej 6. 12. 2026: „dávaj ich podľa našich iterácií … číslom v poradí“) — `build`
+  // z scripts/appka/iteracia.sh; staršie balíky ho nemajú, tie ukážu odtlačok ako doteraz.
+  try {
+    const r = await fetch('/app-version.json', { cache: 'no-store' });
+    const j = (await r.json()) as { version?: string; build?: number };
+    if (j.build) return `#${j.build}`;
+    return (j.version || '').slice(0, 8);
+  } catch { return ''; }
 }
 
 /** Zavolaj raz pri štarte (main.tsx). Na webe nerobí nič. */
