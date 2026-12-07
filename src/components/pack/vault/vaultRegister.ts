@@ -14,7 +14,7 @@ export const VAULT_COUNTS: Record<string, { circles: number; scrolls: number }> 
   nutrition: { circles: 7, scrolls: 104 },
   prevention: { circles: 6, scrolls: 55 },
   training: { circles: 6, scrolls: 92 },
-  problems: { circles: 7, scrolls: 64 },
+  problems: { circles: 14, scrolls: 113 },
 };
 
 /** Chunkov korpusu, ktoré má AINUBIS naozaj k dispozícii (`ainubis_kb_bodies`). */
