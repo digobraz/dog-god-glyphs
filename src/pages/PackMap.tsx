@@ -6281,7 +6281,9 @@ export default function PackMap() {
         setVotesNow((prev) => ({ ...prev, [finishId]: {
           ...(prev[finishId] ?? { tripId: finishId, comment: '', hazards: [] as Hazard[] }),
           tripId: finishId, rating: draft.paws ?? 0,
-          difficulty: (draft.diff ?? prev[finishId]?.difficulty ?? 'Moderate') as TripVote['difficulty'],
+          // Bez 'Moderate' fallbacku: aktivita/návšteva sa náročnosti nepýta a vymyslená „Stredná"
+          // sa potom ukazovala v článku ako hlas autora (Daniela, Caumasee 7. 12. 2026).
+          difficulty: (draft.diff ?? prev[finishId]?.difficulty) as TripVote['difficulty'],
           crowd: seedCrowd({ crowd: draft.crowd } as HeroTrail) ?? prev[finishId]?.crowd ?? 'Calm',
           when: draft.date?.slice(0, 7) ?? prev[finishId]?.when ?? '',
           at: Date.now(),
@@ -6360,7 +6362,7 @@ export default function PackMap() {
         if ((draft.paws ?? 0) > 0) {
           setVotesNow((prev) => ({ ...prev, [tid]: {
             tripId: tid, rating: draft.paws ?? 0,
-            difficulty: (draft.diff ?? 'Moderate') as TripVote['difficulty'],
+            difficulty: draft.diff as TripVote['difficulty'],
             crowd: seedCrowd({ crowd: draft.crowd } as HeroTrail) ?? 'Calm',
             comment: '', when: draft.date?.slice(0, 7) ?? '',
             hazards: (draft.hazards ?? []) as Hazard[], at: Date.now(),
@@ -6506,7 +6508,8 @@ export default function PackMap() {
         // seedCrowd() prekladá SK hodnotu z nahadzovača (newTrail.crowd) na EN Crowd.
         setVotesNow((prev) => ({ ...prev, [tid]: {
           tripId: tid, rating: draft.paws ?? 0,
-          difficulty: (draft.diff ?? 'Moderate') as TripVote['difficulty'],
+          // Bez 'Moderate' fallbacku (ten istý dôvod ako pri `newTrail.diff` vyššie).
+          difficulty: draft.diff as TripVote['difficulty'],
           crowd: seedCrowd(newTrail) ?? 'Calm',
           comment: '', when: draft.date?.slice(0, 7) ?? '',
           // vlastná hrozba (§7 zadania) je voľný text kým ju Matej neschváli — cast, nie nový typ.
