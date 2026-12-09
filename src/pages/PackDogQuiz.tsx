@@ -38,6 +38,7 @@ import { HandCheck } from '@/components/pack/HandIcons';
 import { SysIcon } from '@/components/pack/SysIcon';
 import { APP_NEW } from '@/lib/packFlags';
 import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 const T = PACK_THEME;
 const NAME_FONT = "'Cinzel Decorative', 'Cinzel', serif";
@@ -142,7 +143,7 @@ export default function PackDogQuiz() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth } = await getSessionUser();
       const uid = auth?.user?.id;
       if (!uid) { if (alive) setDogs(DEV_NOAUTH ? (DEV_MOCK_DOGS as unknown as QuizDog[]) : []); return; }
       // B3c: zoznam ide z práv (`my_dog_rights()`), nie z vlastníctva. Majiteľovi

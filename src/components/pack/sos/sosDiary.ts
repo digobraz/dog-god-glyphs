@@ -6,6 +6,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { DiaryEditTarget } from '@/components/pack/diary/DiaryEntry';
 import { dayToRecordedAt, todayKey } from '@/components/pack/diary/diaryModel';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sb = supabase as any;
@@ -19,7 +20,7 @@ const dayKeyOf = (iso?: string | null): string => {
 
 /** Zapíše míľnik a vráti id riadku. Zlyhanie sa vyhodí (volajúci poistku vráti). `onISO` = deň, ku ktorému míľnik patrí. */
 export async function writeSosMilestone(dogId: string, text: string, onISO?: string | null): Promise<string> {
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getSessionUser();
   const uid = auth?.user?.id;
   if (!uid) throw new Error('not_authenticated');
   const { data, error } = await sb.from('dog_events').insert({

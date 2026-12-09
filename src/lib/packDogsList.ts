@@ -6,7 +6,7 @@
 // `my_dog_rights()`, pri zlyhaní vlastníctvo, len `paid`) sa NEOPISUJE do druhej
 // obrazovky — dve kópie by sa rozišli pri prvej úprave (CLAUDE.md, identita).
 // ════════════════════════════════════════════════════════════════════════════
-import { shared } from '@/lib/sharedFetch';
+import { shared, forgetSharedPrefix } from '@/lib/sharedFetch';
 import { supabase } from '@/integrations/supabase/client';
 import { DEV_NOAUTH, DEV_MOCK_DOGS } from '@/lib/devMockDogs';
 import { getAccessibleDogIds } from '@/lib/dogRights';
@@ -29,8 +29,20 @@ export function peekPackDogs<T>(select: string): T[] | null {
 }
 
 // Kolo 2 (24. 11. 2026): viac čitateľov toho istého `select` naraz (lišta, hub, detail) = jeden dotaz na `dogs`.
+// Audit 9. 12. 2026: okno 2 s stačilo len na „naraz"; pri prepínaní FEED/MAP/profil išiel `dogs` 137×/deň z jedného
+// zariadenia. Teraz 20 s; zápis (úprava psa, fotka, poradie, účet) ho zahodí cez `forgetPackDogs()`.
+const DOGS_TTL_MS = 20_000;
 export function loadPackDogs<T>(select: string): Promise<T[]> {
-  return shared(`pack-dogs:${select}`, () => loadPackDogsNow<T>(select), 2_000);
+  return shared(`pack-dogs:${select}`, () => loadPackDogsNow<T>(select), DOGS_TTL_MS);
+}
+
+/** Po zápise do `dogs` (alebo zmene poradia) — ďalší čitateľ ide na sieť. */
+export function forgetPackDogs(): void { forgetSharedPrefix('pack-dogs:'); }
+let dogsAuthWatch = false;
+if (!dogsAuthWatch) {
+  dogsAuthWatch = true;
+  // Iný účet = iní psi; obnova tokenu zoznam nemení, tú nechávame.
+  supabase.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') forgetPackDogs(); });
 }
 
 async function loadPackDogsNow<T>(select: string): Promise<T[]> {

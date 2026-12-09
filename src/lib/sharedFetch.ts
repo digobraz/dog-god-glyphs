@@ -25,6 +25,11 @@ export function shared<T>(key: string, run: () => Promise<T>, ttl = TTL_MS): Pro
   return p;
 }
 
+/** Zahodí všetky zdieľané sľuby, ktorých kľúč začína `prefix` (napr. `pack-dogs:` — kľúč nesie `select`). */
+export function forgetSharedPrefix(prefix: string): void {
+  for (const k of [...cache.keys()]) if (k.startsWith(prefix)) cache.delete(k);
+}
+
 /** Zahodí zdieľaný sľub pod kľúčom — volaj po zápise, po ktorom musí ďalší čitateľ ísť na sieť. */
 export function forgetShared(key: string): void {
   cache.delete(key);
@@ -85,4 +90,15 @@ export function getUserShared() {
     supabase.auth.onAuthStateChange(() => { cache.delete('auth-user'); });
   }
   return shared('auth-user', () => supabase.auth.getUser(), 60_000);
+}
+
+/**
+ * Identita prihláseného z ULOŽENEJ session (bez cesty na auth server) v tvare `getUser()`.
+ * Audit 9. 12. 2026: `/auth/v1/user` 595×/deň, jedno Android zariadenie 83×. Kde stačí `id`/`email`
+ * (zápis vlastného riadku, strážca „som prihlásený"), nepotrebujeme čerstvé `user_metadata` — právo
+ * si server overí sám z JWT (RLS). Čerstvé metadata (súhlas s podmienkami…) ostávajú na `getUserShared()`.
+ */
+export async function getSessionUser(): Promise<{ data: { user: import('@supabase/supabase-js').User | null } }> {
+  const { data } = await supabase.auth.getSession();
+  return { data: { user: data.session?.user ?? null } };
 }

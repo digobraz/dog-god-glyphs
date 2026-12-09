@@ -39,6 +39,7 @@ import { useLang } from '@/i18n/LanguageContext';
 import { KOMNATY_ON, EDGE_BASE } from '@/lib/env';
 import { supabase } from '@/integrations/supabase/client';
 import { compressFile } from '@/lib/photoIntake';
+import { forgetPackDogs } from '@/lib/packDogsList';
 
 const T = PACK_THEME;
 type Tx = (key: string, fallback: string) => string;
@@ -311,6 +312,7 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
       const r = await uploadExtraPhoto(blob, id, 0);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- update s .select() typy `dogs` neprepustia
       const { data } = await (supabase as any).from('dogs').update({ cloudinary_main_url: r.secureUrl }).eq('id', id).select('id');
+      forgetPackDogs();
       if (!data?.length) return;
       setFotky((f) => ({ ...f, [id]: r.secureUrl }));
       const { data: { session } } = await supabase.auth.getSession();

@@ -10,6 +10,7 @@ import { FONT_UI, PACK_R, PACK_SPACE as S, PACK_TEXT } from '@/components/pack/p
 import { PALE, LAPIS } from '@/components/pack/navGoldSkin';
 import { DEV_NOAUTH } from './devMockNotes';
 import { PLACE_MAX_PHOTOS } from './mapPlaceData';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 export type PhotoSlot = { preview: string; url: string | null; busy: boolean };
 
@@ -28,7 +29,7 @@ export function usePlacePhotos(initial: string[] = []) {
     setError(false);
     let uid: string | undefined;
     if (!DEV_NOAUTH) {
-      const { data } = await supabase.auth.getUser();
+      const { data } = await getSessionUser();
       uid = data.user?.id;
       if (!uid) { setError(true); return; }
     }

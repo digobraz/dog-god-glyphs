@@ -34,6 +34,7 @@ import {
   requestClinicChange, shownAverage, startClinicClaim, updateClinicAbout, useClinicProfile, useClinicStats,
   type ClinicInfo, type ClinicPost,
 } from '@/components/geo/clinicPosts';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 // Logá v `public/nav-apps/` — to isté poradie ako výber v SOS (`PackSosVet.tsx`).
 const NAV_APPS: { id: NavApp; name: string; logo: string }[] = [
@@ -475,7 +476,7 @@ function RateSheet({ v, mine, s, onClose, onSaved }: { v: MapVet; mine?: ClinicP
     // Kópia hneď: FileList je živý a `value = ''` ho vyprázdni počas await (PlaceSheet, 31. 10. 2026).
     const files = Array.from(list);
     setErr(null);
-    const { data } = await db.auth.getUser();
+    const { data } = await getSessionUser();
     const uid = data.user?.id;
     if (!uid) { setErr(s('pack.sos.error')); return; }
     for (const f of files.slice(0, MAX_PHOTOS - photos.length)) {

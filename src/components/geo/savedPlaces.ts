@@ -4,12 +4,13 @@
 // ako ☆ vo feede, nie nová. Zapína a vypína ju `useFeedMarks().toggle`; tu je len čítanie pre policu.
 import { supabase } from '@/integrations/supabase/client';
 import { ER_CLINICS, loadMapVets, type MapVet } from '@/lib/clinics';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 export const vetTarget = (cid: string) => `vet:${cid}`;
 
 /** Moje uložené kliniky, najnovšie prvé. Klinika, ktorá z registra zmizla, sa ticho vynechá. */
 export async function fetchSavedVets(): Promise<MapVet[]> {
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getSessionUser();
   const uid = auth.user?.id;
   if (!uid) return [];
   const db = supabase as any; // eslint-disable-line @typescript-eslint/no-explicit-any

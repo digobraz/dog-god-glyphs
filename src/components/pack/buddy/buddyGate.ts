@@ -14,6 +14,7 @@
 //    DOG ID edituje `card.fitness` („Fyzická kondícia") — brána berie to, čo profil naozaj píše.
 import { supabase } from '@/integrations/supabase/client';
 import { INTENT_OPTIONS, type DogProfileAttrs, type Gender, type HumanProfile, type Intent } from '@/components/pack/profile/packProfile';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 // `assnif_settings` nie je v generovanom `types.ts` — rovnaký únik ako `packProfile.ts`.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -132,7 +133,7 @@ export function buddyGateMissing(input: {
 // ── dáta ─────────────────────────────────────────────────────────────────────
 
 export async function loadBuddySettings(): Promise<BuddySettings> {
-  const { data: u } = await supabase.auth.getUser();
+  const { data: u } = await getSessionUser();
   if (!u.user) return DEFAULT_BUDDY_SETTINGS;
   const { data } = await db.from('assnif_settings').select(BUDDY_COLS).eq('user_id', u.user.id).maybeSingle();
   return data ? { ...DEFAULT_BUDDY_SETTINGS, ...(data as Partial<BuddySettings>) } : DEFAULT_BUDDY_SETTINGS;
@@ -145,7 +146,7 @@ export async function loadBuddySettings(): Promise<BuddySettings> {
 export async function saveBuddySettings(
   patch: Partial<BuddySettings>,
 ): Promise<{ ok: true } | { ok: false; missing: BuddyStepKey[]; error?: string }> {
-  const { data: u } = await supabase.auth.getUser();
+  const { data: u } = await getSessionUser();
   if (!u.user) return { ok: false, missing: [], error: 'no_session' };
   const { error } = await db.from('assnif_settings')
     .upsert({ user_id: u.user.id, ...patch }, { onConflict: 'user_id' });

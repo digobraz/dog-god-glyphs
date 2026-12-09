@@ -12,7 +12,7 @@
 // KDE dáta ležia sa ešte môže meniť (§3 zadania — DB vs. localStorage je odložiteľný
 // swap), AKÝM TVAROM sa zapisujú nie. Preto lokálny fallback nižšie drží presne ten
 // istý append tvar ako tabuľka — pri swape sa dá naliať do DB bez straty histórie.
-import { shared, forgetShared } from '@/lib/sharedFetch';
+import { getSessionUser, shared, forgetShared } from '@/lib/sharedFetch';
 import { supabase } from '@/integrations/supabase/client';
 
 // `dog_events` nie je v generovanom `integrations/supabase/types.ts` — ten je zosnímaný
@@ -147,7 +147,7 @@ export async function appendDogEvents(inputs: DogEventInput[]): Promise<'saved' 
   if (inputs.length === 0) return 'saved';
   const now = new Date().toISOString();
 
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getSessionUser();
   const userId = auth?.user?.id ?? null;
 
   if (userId) {
@@ -203,7 +203,8 @@ export function readLatest(dogId: string, opts?: { strict?: boolean }): Promise<
   // Kolo 2 (24. 11. 2026): karta psa + panely čítajú tú istú históriu naraz = jeden dotaz na `dog_events`.
   const key = `dog-latest:${dogId}:${opts?.strict ? 1 : 0}`;
   latestKeys.add(key);
-  return shared(key, () => readLatestNow(dogId, opts), 2_000);
+  // Audit 9. 12. 2026: neprísne čítanie 20 s (zápis ho zahodí cez emitChange), `strict` (tlač) ostáva 2 s.
+  return shared(key, () => readLatestNow(dogId, opts), opts?.strict ? 2_000 : 20_000);
 }
 
 async function readLatestNow(dogId: string, opts?: { strict?: boolean }): Promise<Record<string, LatestValue>> {

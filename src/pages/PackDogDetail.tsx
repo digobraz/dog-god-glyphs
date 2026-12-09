@@ -46,6 +46,8 @@ import { HEALTH_KEYS, HEALTH_COLORS, healthLabelKey, type HealthKey } from '@/li
 import { HandCamera, HandCheck, HandLock, HandCycle } from '@/components/pack/HandIcons';
 import { BackButton, BackIcon, BackLinkIcon } from '@/components/pack/BackButton';
 import { localizeBreed } from '@/lib/breedDisplay';
+import { getSessionUser } from '@/lib/sharedFetch';
+import { forgetPackDogs } from '@/lib/packDogsList';
 
 const T = PACK_THEME;
 const MESSAGE_MAX = 150;
@@ -60,6 +62,7 @@ const MESSAGE_MAX = 150;
 async function updateDogRow(dogId: string, vals: Record<string, unknown>): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- update s .select() typy `dogs` neprepustia
   const { data, error } = await (supabase as any).from('dogs').update(vals).eq('id', dogId).select('id');
+  forgetPackDogs();
   if (error) throw new Error(error.message);
   if (!data || data.length === 0) throw new Error('No permission to change this dog.');
 }
@@ -351,7 +354,7 @@ export default function PackDogDetail() {
     if (!dog?.id) return;
     setHealthSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getSessionUser();
       if (!user) throw new Error('Not authenticated');
       await updateDogRow(dog.id, fields);
       toast({ title: t('pack.dog.toastSaved') });
@@ -520,7 +523,7 @@ export default function PackDogDetail() {
     setMessageSaving(true);
     try {
       const next = messageDraft.trim().slice(0, MESSAGE_MAX);
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getSessionUser();
       if (!user) throw new Error('Not authenticated');
       await updateDogRow(dog.id, { grid_message: next || null });
       setDog({ ...dog, grid_message: next || null });
@@ -570,7 +573,7 @@ export default function PackDogDetail() {
       // Zmenšiť pred nahraním (fotka z mobilu má 10+ MB) — rovnako ako profilovka a titulka (audit 30. 10. 2026).
       const { blob } = await compressFile(file);
       const result = await uploadExtraPhoto(blob, sessionFolder, 0);
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getSessionUser();
       if (!user) throw new Error('Not authenticated');
       await updateDogRow(dog.id, { cloudinary_main_url: result.secureUrl });
       setDog({ ...dog, cloudinary_main_url: result.secureUrl });

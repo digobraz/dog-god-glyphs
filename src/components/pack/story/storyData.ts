@@ -13,6 +13,7 @@
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 /** Štítok, ktorým sa príspevok stáva príbehom z cesty. Prvý z nich. */
 export const TAG_STORY = 'story';
@@ -103,7 +104,7 @@ export async function loadStoryCount(slug: string): Promise<number> {
 export async function toggleMark(
   postId: string, kind: 'like' | 'save', on: boolean,
 ): Promise<boolean> {
-  const { data: u } = await supabase.auth.getUser();
+  const { data: u } = await getSessionUser();
   const uid = u?.user?.id;
   if (!uid) return !on;
   if (on) {

@@ -45,6 +45,7 @@ import {
   addPlacePost, alreadyScoredHere, deletePlacePost, pawsAverage, uploadPlaceFile,
   type PlaceKind, type PlacePost,
 } from './placePosts';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 /** „Uložiť" → TRIPWISH (počúva `PackMap.tsx`). Udalosť, lebo miesto otvára vrstva vnútri mapy
  *  a tok prania žije o poschodie vyššie. */
@@ -518,7 +519,7 @@ function PlacePostForm({ point, kind, name, drawing, scoredHere, onDone, onClose
     // počas `await getUser()` a fotka sa ticho stratila (bez chyby, bez slotu). Chytil to e2e test.
     const files = Array.from(list);
     setErr(null);
-    const { data } = await db.auth.getUser();
+    const { data } = await getSessionUser();
     const uid = data.user?.id;
     if (!uid) { setErr(tx('pack.place.failed')); return; }
     const room = MAX_PHOTOS - photos.length;

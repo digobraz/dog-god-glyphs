@@ -52,6 +52,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { PALE, LAPIS, LAPIS_BTN_SHADOW, pickTintCSS, tintRGBA, PICK_INK } from '@/components/pack/navGoldSkin';
 import { HandCheck, HandCycle } from '@/components/pack/HandIcons';
 import { sizedUrl } from '@/services/cloudinaryService';
+import { getSessionUser } from '@/lib/sharedFetch';
 
 const T = PACK_THEME;
 // obrys nevybratej pilulky vyváženia (výber nesie `.pf-pill.is-selected` — lapis tint)
@@ -1923,7 +1924,7 @@ export default function PackNatureQuiz() {
     if (mg) return;   // náhľad: hosť, nič sa nenačítava
     let alive = true;
     (async () => {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth } = await getSessionUser();
       const uid = auth?.user?.id;
       // Dev bez prihlásenia (`VITE_PACK_NOAUTH=1`) → tá istá mock svorka ako v hube,
       // inak by sa kvíz na telefóne nedal otvoriť. Prod tu ostáva prázdny.

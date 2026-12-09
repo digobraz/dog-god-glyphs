@@ -10,11 +10,13 @@
 //    toho istého človeka by narazila na index „jeden príbeh na človeka a trasu".
 // ⚠️ 24 h STRÁŽI ČÍTAČ, nie DB. Po 24 h sa riadok nemaže — ostáva v ARCHÍVE (karta STORIES, len ja),
 //    presne ako na IG. Cudzím ju neskôr ukáže až FEED a ten si 24 h odfiltruje rovnako (`isLive`).
+import { shared, forgetSharedPrefix } from '@/lib/sharedFetch';
 import { supabase } from '@/integrations/supabase/client';
 import { compressFile } from '@/lib/photoIntake';
 import { uploadMemberPostPhoto, uploadMemberDogPhoto } from '@/services/cloudinaryService';
 import { EDGE_BASE } from '@/lib/env';
 import type { HumanProfile } from '@/components/pack/profile/packProfile';
+import { forgetPackDogs } from '@/lib/packDogsList';
 
 // `posts` nie je v generovaných typoch (rovnaký únik ako `storyData.ts`).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,7 +58,13 @@ export const isNature = (p: MePost) => p.tags.includes(TAG_NATURE) || p.tags.inc
 /** Story žije 24 h od zverejnenia. */
 export const isLive = (p: MePost, now = Date.now()) => isMoment(p) && now - Date.parse(p.createdAt) < DAY_MS;
 
-export async function fetchMyPosts(uid: string): Promise<MePost[]> {
+// Audit 9. 12. 2026: FEED, JA, profil a MateHome si pri každom mounte volali `posts` zvlášť (107×/deň z jedného
+// zariadenia). Zdieľaný sľub 30 s; vlastný zápis (`emitPostsChanged`) ho zahodí.
+const MY_POSTS_TTL_MS = 30_000;
+export function fetchMyPosts(uid: string): Promise<MePost[]> {
+  return shared(`my-posts:${uid}`, () => fetchMyPostsNow(uid), MY_POSTS_TTL_MS);
+}
+async function fetchMyPostsNow(uid: string): Promise<MePost[]> {
   const { data, error } = await db.from('posts')
     .select('id, body, photos, tags, attach, visibility, created_at, acted_by, acted_name, hidden_at')
     .eq('author_id', uid).order('created_at', { ascending: false }).limit(200);
@@ -77,7 +85,7 @@ export async function fetchMyPosts(uid: string): Promise<MePost[]> {
 
 // ── ZBERNICA: kto zverejnil, dá vedieť profilu (composer žije v lište, profil ho nemountuje).
 const CHANGED = 'dogypt:posts-changed';
-export const emitPostsChanged = () => window.dispatchEvent(new Event(CHANGED));
+export const emitPostsChanged = () => { forgetSharedPrefix('my-posts:'); window.dispatchEvent(new Event(CHANGED)); };
 export function onPostsChanged(fn: () => void): () => void {
   window.addEventListener(CHANGED, fn);
   return () => window.removeEventListener(CHANGED, fn);
@@ -225,6 +233,7 @@ export async function changeDogMainPhoto(dogId: string, file: File): Promise<str
   const { secureUrl } = await uploadMemberDogPhoto(blob, dogId);
   // `.select('id')`: update, ktorý RLS/trigger zmaže na 0 riadkov, nevráti chybu — bez kontroly by sa ohlásilo „nová fotka".
   const { data, error } = await supabase.from('dogs').update({ cloudinary_main_url: secureUrl }).eq('id', dogId).select('id');
+  forgetPackDogs();
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error('Photo was not saved');
   // Fotka je zapečená v certifikáte a share karte (`/dog`, og:image) — rovnaká regenerácia ako v `PackDogDetail`

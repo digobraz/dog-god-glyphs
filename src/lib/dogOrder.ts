@@ -8,6 +8,7 @@
 // Nákres: plany/nakres-poradie-psov-2026-10-13/ (Matej: „ok A").
 // ════════════════════════════════════════════════════════════════════════════
 import { getProfile, saveHuman } from '@/components/pack/profile/packProfile';
+import { forgetPackDogs } from '@/lib/packDogsList';
 
 /** Psy zo zoznamu `order` idú prvé v jeho poradí; ostatné (napr. nový pes) za nimi v pôvodnom. */
 export function applyDogOrder<T extends { id: string }>(dogs: T[], order: string[] | null | undefined): T[] {
@@ -32,4 +33,5 @@ export async function readDogOrder(): Promise<string[]> {
 /** Zápis vyhodí chybu, keď ho server neprijme — obrazovka ju musí ukázať, nie prehltnúť. */
 export async function saveDogOrder(ids: string[]): Promise<void> {
   await saveHuman({ dogOrder: ids }, { throwOnError: true });
+  forgetPackDogs();
 }
