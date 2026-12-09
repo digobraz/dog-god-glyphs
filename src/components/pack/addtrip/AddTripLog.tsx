@@ -1535,7 +1535,9 @@ export function AddTripLog({ allTrails, authorName, myDogs, onSubmit, onClose, o
     // správne (`setMultiDay(!!restored.multiDay)`) — chýbalo to len na tejto ceste.
     if (finishTrail.dateEnd) { setDateEnd(finishTrail.dateEnd); setMultiDay(true); }
     if (finishTrail.crowd && (CROWDS as readonly string[]).includes(finishTrail.crowd)) setCrowd(finishTrail.crowd as Crowd);
-    if (finishTrail.diff && (DIFF_OPTIONS as readonly string[]).includes(finishTrail.diff)) setDiff(finishTrail.diff as typeof diff);
+    // 9. 12. 2026 (Danka #42): uložený PLÁN nesie náročnosť natvrdo 'Moderate' (PackMap, plan-*) — nie je to
+    // hlas človeka, preto ju pri dokončení plánu nepredvypĺňame. Náročnosť zadá len ten, kto šiel.
+    if (finishTrail.diff && !String(finishTrail.id ?? '').startsWith('plan-') && (DIFF_OPTIONS as readonly string[]).includes(finishTrail.diff)) setDiff(finishTrail.diff as typeof diff);
     if (finishTrail.surface?.length) setTerrain(new Set(finishTrail.surface));
     if (finishTrail.tags?.length) setTags(new Set(finishTrail.tags));
     if (finishTrail.stars) setPaws(finishTrail.stars);
