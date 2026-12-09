@@ -340,6 +340,11 @@ export function AddTripEntry({ onPick, onClose, place, onCreate, startAt, noteBl
     return rowButton(o, ready);
   };
   const rowButton = (o: CreateObject, ready: boolean) => {
+    const label = tx(o.labelKey, o.labelFallback);
+    // Vedľa pilulky Kronika ostáva názvu ~150 px na 390 px mobile; FR „Noter la journée“ a IT „Registra la
+    // giornata“ sa pri 20 px orezávali (check:popupy, 12/2026). Dlhý názov = o stupeň menšie písmo, rátané
+    // z dĺžky textu, nie meraním po vykreslení (IT 20 znakov chce 14 px). SK/EN/CS ostávajú na 20 px.
+    const fit = APP_NEW && o.id === 'devotion' && ready && label.length > 15;
     return (
       <button
         key={o.id}
@@ -356,7 +361,7 @@ export function AddTripEntry({ onPick, onClose, place, onCreate, startAt, noteBl
         }}
       >
         <PanelIcon id={o.id} />
-        <span className="att-entry-title">{tx(o.labelKey, o.labelFallback)}</span>
+        <span className={`att-entry-title${fit ? ' att-entry-title--fit' : ''}`}>{label}</span>
         {/* N/M ďalšieho podcastu stojí mimo názvu — názov sa na úzkom mobile skracuje, číslo nesmie. */}
         {o.id === 'podcast' && getPodcastNext() && <span className="att-entry-num">{getPodcastNext()}</span>}
         {/* Miesto pre pilulku Kronika, ktorá leží nad riadkom (súrodenec) — názov pod ňu nepodlezie. */}
@@ -593,6 +598,8 @@ html.papyrus3d .att-entry-title{font-family:'LT Museum',serif;font-weight:400;fo
 .att-entry-kron img{width:28px;height:28px;}
 .att-entry-kron:active{transform:translateY(calc(-50% + 3px));box-shadow:none;}
 .att-entry-kron::after{content:'';position:absolute;inset:-6px;}
+/* Dlhý názov pri Kronike (rátané v rowButton) — na mobile 14 px, tá istá veľkosť ako všetky riadky pod 375 px. */
+@media (max-width:480px){html.papyrus3d .att-entry-title--fit{font-size:${PACK_TEXT.body}px;}}
 @media (max-width:374px){.att-entry-kron-slot{width:108px;}.att-entry-kron{padding-right:${PACK_SPACE.sm}px;}}
 html.papyrus3d .att-entry-panel{padding-bottom:${PACK_SPACE.lg}px;}
 /* RÁM PANELA = ŠUPLÍK Z HÁRKU (I1, I2; Matej 11. 11. 2026: „na bledom pozadí je ten panel ešte starý — zlaté okraje, kameň“).
