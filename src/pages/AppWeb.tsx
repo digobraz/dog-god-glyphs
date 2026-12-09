@@ -639,7 +639,7 @@ export default function AppWeb() {
                     <Tilt set="dogid" src="app-svorka" className="dgph dgph3" />
                   </div>
                 : <Tilt set="profile" src="profil-heroglyf" />}  {/* profil s HEROGLYFOM (Matej 11. 11., snímka z jeho telefónu) */}
-              <div className="vs-tag dg"><img className="vs-ico" src="/web-app/app-icon.png" alt="DOGYPT" /><p>{c('cap2')}</p></div>
+              <div className="vs-tag dg"><img className="vs-ico" src="/web-app/app-icon.png?v=2" alt="DOGYPT" /><p>{c('cap2')}</p></div>
             </Rv>
           </div>
           <Rv className="alba-sec">

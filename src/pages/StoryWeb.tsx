@@ -468,7 +468,7 @@ export default function StoryWeb() {
                 </div>
               ))}
               <div className="sx-rs sx-now">
-                <span className="sx-dot sx-appdot"><img src="/web-app/app-icon.png" alt="" /></span>
+                <span className="sx-dot sx-appdot"><img src="/web-app/app-icon.png?v=2" alt="" /></span>
                 <div className="sx-txt"><em style={{ color: 'var(--lapis-edge)' }}>{t('r7_y')}</em><b>{t('r7_b')}</b><span>{t('r7_s')}</span></div>
                 <div className="pk-card sx-nowc">
                   <div>
