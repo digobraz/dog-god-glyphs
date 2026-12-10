@@ -1208,7 +1208,7 @@ export const esp: Partial<Dict> = {
   "pack.ladder.wanderer": "Errante",
   "pack.ladder.follower": "Seguidor",
   "pack.ladder.believer": "Creyente",
-  "pack.ladder.servant": "Siervo",
+  "pack.ladder.servant": "Sirviente",
   "pack.ladder.aspirant": "Aspirante",
   "pack.ladder.mentor": "Mentor",
   "pack.ladder.steward": "Mayordomo",
