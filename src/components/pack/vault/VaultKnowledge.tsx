@@ -29,7 +29,7 @@ import { svetImg } from '@/components/pack/ainubis/3d/zaklad';
 import { kniznicaSvg } from '@/components/pack/ainubis/3d/kniznica';
 import { VAULT_WORLDS } from './worlds';
 import { VAULT_CIRCLES } from './circles';
-import { VAULT_BADGES } from './vaultBadges';
+import { VAULT_BADGES, VAULT_FAMILIES, VAULT_SEALS, WORLD_KEYS, WORLD_STEPS, familyImg, worldImg, sealDone, worldPct } from './vaultBadges';
 import { useLearner } from './useLearner';
 import { LearnerPanel, RANK_PANEL_CSS, RANK_BADGE_ON, L_MAX, learnerImg, learnerLvName, learnerNeed } from '@/components/pack/profile/rankBadge';
 import { scrollThumb, type DemoScroll, type ReadRow, pickText, scrollLang, fmtSec, useReads, useMyRequests, useEventSums, useEarnedBadges } from './vaultScrolls';
@@ -44,7 +44,7 @@ const UI = {
     going: 'Rozpočúvané', liked: 'Obľúbené', saved: 'Uložené', mine: 'Moje príspevky',
     noneLiked: 'Srdiečko na zvitku ho pridá sem.', noneSaved: 'Hviezdička na zvitku ho odloží sem.',
     noneMine: 'Návrh zmeny alebo žiadosť o jazyk sa zapíše sem — aj s tým, ako ho AINUBIS posúdil.',
-    noneGoing: '', soon: 'otvárame postupne', draft: 'Návrh odznakov — mená a míľniky ešte nie sú schválené.',
+    noneGoing: '', soon: 'otvárame postupne', seals: 'Za 100 %', worldBadges: 'Svety', top: 'najvyšší stupeň',
     kinds: { lang: 'Žiadosť o jazyk', add: 'Nová znalosť', wrong: 'Chybné tvrdenie', own: 'Vlastný text' },
     status: { new: 'čaká na AINUBISA', accepted: 'prijaté', rejected: 'zamietnuté', done: 'hotové' },
     states: ['nevidené', 'videné', 'hotové'],
@@ -58,7 +58,7 @@ const UI = {
     going: 'Rozposlouchané', liked: 'Oblíbené', saved: 'Uložené', mine: 'Moje příspěvky',
     noneLiked: 'Srdíčko na svitku ho přidá sem.', noneSaved: 'Hvězdička na svitku ho odloží sem.',
     noneMine: 'Návrh změny nebo žádost o jazyk se zapíše sem — i s tím, jak ho AINUBIS posoudil.',
-    noneGoing: '', soon: 'otevíráme postupně', draft: 'Návrh odznaků — jména a milníky ještě nejsou schválené.',
+    noneGoing: '', soon: 'otevíráme postupně', seals: 'Za 100 %', worldBadges: 'Světy', top: 'nejvyšší stupeň',
     kinds: { lang: 'Žádost o jazyk', add: 'Nová znalost', wrong: 'Chybné tvrzení', own: 'Vlastní text' },
     status: { new: 'čeká na AINUBISE', accepted: 'přijato', rejected: 'zamítnuto', done: 'hotovo' },
     states: ['neviděné', 'viděné', 'hotové'],
@@ -72,7 +72,7 @@ const UI = {
     going: 'Still listening', liked: 'Favourites', saved: 'Saved', mine: 'My contributions',
     noneLiked: 'A heart on a scroll adds it here.', noneSaved: 'A star on a scroll keeps it here.',
     noneMine: 'A suggested change or a language request lands here — with AINUBIS’s verdict.',
-    noneGoing: '', soon: 'opening step by step', draft: 'Badge draft — names and milestones are not approved yet.',
+    noneGoing: '', soon: 'opening step by step', seals: 'At 100 %', worldBadges: 'Worlds', top: 'top tier',
     kinds: { lang: 'Language request', add: 'New knowledge', wrong: 'Wrong claim', own: 'Own text' },
     status: { new: 'waiting for AINUBIS', accepted: 'accepted', rejected: 'declined', done: 'done' },
     states: ['unseen', 'seen', 'done'],
@@ -81,7 +81,6 @@ const UI = {
 };
 
 /** APP_NEW: odznaky idú ako samolepky z `public/icons/sys/` (hárok AINUBIS 3D). */
-const BADGE_SYS: Record<string, string> = { first: 'fajka', ear: 'prehraj', seven: 'zamok', circle: 'trofej', heart: 'lajk', voice: 'ceruzka', tongues: 'jazyk', hero42: 'mapa' };
 const isDone = (r?: ReadRow) => !!(r && (r.read_at || r.listened_at));
 /** Šírka výplne PROGRESU (recept `.pk-progress`) — podiel 0…1 na percentá. */
 const fill = (part: number) => {
@@ -124,21 +123,27 @@ ${MEDALLION_CSS}
   font:600 ${PACK_TEXT.micro}px ${FONT_UI};color:${AINUBIS.inkDim};background:transparent;border:1px solid ${AINUBIS.edge};}
 .vk-dot[data-s="1"]{border-color:rgb(${BRAIN_STATE.seen});color:rgb(${BRAIN_STATE.seen});}
 .vk-dot[data-s="2"]{background:rgb(${BRAIN_STATE.read});border-color:rgb(${BRAIN_STATE.read});color:${AINUBIS.bgDeep};}
-/* ODZNAKY — mriežka ako HeroBadges: získaný svieti, zamknutý je tichý s „ešte N" */
-.vk-badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:${PACK_SPACE.sm}px;}
-@media (min-width:640px){.vk-badges{grid-template-columns:repeat(4,minmax(0,1fr));}}
-.vk-badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:${PACK_SPACE.xs}px;padding:${PACK_SPACE.md}px ${PACK_SPACE.sm}px;
-  border-radius:${PACK_R.tile}px;background:${AINUBIS.surface};border:1px solid ${AINUBIS.edge};}
-.vk-badge .vk-bic{width:56px;height:56px;border-radius:${PACK_R.pill}px;display:inline-flex;align-items:center;justify-content:center;
-  background:${AINUBIS.raised};border:1px solid ${AINUBIS.edge};color:${AINUBIS.inkFaint};}
-.vk-badge .vk-bic i{display:block;width:28px;height:28px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;}
-.vk-badge b{font:600 ${PACK_TEXT.label}px ${FONT_UI};letter-spacing:${PACK_HEAD.card.letterSpacing};text-transform:uppercase;color:${AINUBIS.inkDim};}
-.vk-badge small{font-size:${PACK_TEXT.micro}px;line-height:1.4;color:${AINUBIS.inkFaint};}
-.vk-badge .pk-progress{height:4px;margin-top:${PACK_SPACE.xs}px;}
-.vk-badge.is-got{border-color:${AINUBIS.ctaEdge};background:${AINUBIS.ctaTint};}
-.vk-badge.is-got .vk-bic{background:${AINUBIS.ctaGrad};border-color:${AINUBIS.ctaA};color:${AINUBIS.ctaInk};filter:drop-shadow(0 0 6px rgba(${AINUBIS.ctaRGB},0.45));}
-.vk-badge.is-got b{color:${AINUBIS.ctaA};}
-.vk-draft{margin:${PACK_SPACE.sm}px 0 0;font-size:${PACK_TEXT.micro}px;color:${AINUBIS.inkFaint};}
+/* ODZNAKY AINUBISA (10. 12. 2026) — radové v šesťuholníku (stupeň = zdobenie), svety na papyruse, pečate za 100 %.
+   Obrázok nesie celý vzhľad; zamknutý = tlmený a sivý, nie iný tvar. */
+.vk-fam{display:flex;flex-direction:column;gap:${PACK_SPACE.sm}px;}
+.vk-frow{display:flex;align-items:center;gap:${PACK_SPACE.md}px;padding:${PACK_SPACE.sm}px ${PACK_SPACE.md}px;border-radius:${PACK_R.tile}px;background:${AINUBIS.surface};border:1px solid ${AINUBIS.edge};}
+.vk-frow img{width:72px;height:72px;flex:none;}
+.vk-frow div{flex:1;min-width:0;display:flex;flex-direction:column;gap:${PACK_SPACE.xs}px;}
+.vk-frow b{font:600 ${PACK_TEXT.label}px ${FONT_UI};letter-spacing:${PACK_HEAD.card.letterSpacing};text-transform:uppercase;color:${AINUBIS.ink};}
+.vk-frow small{font-size:${PACK_TEXT.micro}px;line-height:1.4;color:${AINUBIS.inkFaint};}
+.vk-frow .pk-progress{height:4px;}
+.vk-off{filter:grayscale(1) brightness(.7);opacity:.45;}
+.vk-bsub{margin:${PACK_SPACE.md}px 0 ${PACK_SPACE.sm}px;font:500 ${PACK_TEXT.micro}px ${FONT_UI};letter-spacing:${PACK_HEAD.section.letterSpacing};text-transform:uppercase;color:${AINUBIS.inkFaint};}
+.vk-wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:${PACK_SPACE.sm}px;}
+@media (min-width:640px){.vk-wgrid{grid-template-columns:repeat(7,minmax(0,1fr));}}
+.vk-w{display:flex;flex-direction:column;align-items:center;gap:${PACK_SPACE.xs}px;text-align:center;font-size:${PACK_TEXT.micro}px;color:${AINUBIS.inkFaint};}
+.vk-w img{width:100%;max-width:80px;aspect-ratio:1;}
+.vk-w.is-full img{filter:drop-shadow(0 0 8px rgba(var(--w),0.75));}
+.vk-seals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:${PACK_SPACE.sm}px;}
+.vk-seal{display:flex;flex-direction:column;align-items:center;gap:${PACK_SPACE.xs}px;text-align:center;}
+.vk-seal img{width:100%;max-width:112px;aspect-ratio:1;}
+.vk-seal b{font:600 ${PACK_TEXT.micro}px ${FONT_UI};text-transform:uppercase;letter-spacing:${PACK_HEAD.card.letterSpacing};color:${AINUBIS.inkDim};}
+.vk-seal small{font-size:${PACK_TEXT.micro}px;color:${AINUBIS.inkFaint};}
 /* ZOZNAM ZVITKOV — riadok s náhľadom 3:4 */
 .vk-list{display:flex;flex-direction:column;}
 .vk-row{display:flex;align-items:center;gap:${PACK_SPACE.md}px;padding:${PACK_SPACE.sm}px 0;cursor:pointer;background:none;border:0;
@@ -217,7 +222,24 @@ export function VaultKnowledge({ scrolls, lang, avatarUrl, dogUrl, avatarInitial
       worlds, lit: worlds.filter((x) => x.n > 0).length, circles: [...circles.values()], going,
       liked: pick((r) => r.liked), saved: pick((r) => r.saved), readList: pick(isDone),
       circlesRead: [...circles.values()].filter((l) => l.some((z) => isDone(reads[z.id]))).length,
-      badges: VAULT_BADGES.map((b) => ({ b, have: Math.max(b.have({ reads: rows, scrolls, requests, ev }), earnedAt[b.id] ? b.goal : 0) })),
+      // odznak raz získaný (earnedAt) ostáva, aj keď by ho dnešný stav už nedal
+      ...(() => {
+        const inp = { reads: rows, scrolls, requests, ev };
+        const has = (id: string, ok: boolean) => ok || !!earnedAt[id];
+        const fams = VAULT_FAMILIES.map((f) => {
+          const v = f.have(inp);
+          const tier = f.prahy.reduce((n, p, i) => (has(`${f.id}-${i + 1}`, v >= p) ? i + 1 : n), 0);
+          return { f, v, tier, next: f.prahy[tier] as number | undefined, prev: tier ? f.prahy[tier - 1] : 0 };
+        });
+        const wb = WORLD_KEYS.map((k) => {
+          const pct = worldPct(inp, k);
+          const step = WORLD_STEPS.reduce((n, p, i) => (has(`svet-${k}-${i + 1}`, pct >= p) ? i + 1 : n), 0);
+          return { k, pct, step };
+        });
+        const seals = VAULT_SEALS.map((d) => ({ d, got: has(d.id, sealDone(d, inp)) }));
+        const got = VAULT_BADGES.filter((b) => earnedAt[b.id] || b.have(inp) >= b.goal).length;
+        return { fams, wb, seals, badgesGot: got };
+      })(),
     };
   }, [reads, scrolls, requests, ev, earnedAt]);
 
@@ -263,25 +285,41 @@ export function VaultKnowledge({ scrolls, lang, avatarUrl, dogUrl, avatarInitial
       </div>
     );
   });
-  const badgesGot = s.badges.filter((x) => x.have >= x.b.goal).length;
+  const badgesGot = s.badgesGot;
+  const badgesAll = VAULT_BADGES.length;
   const badgesBody = (
     <>
-      <div className="vk-badges">
-        {s.badges.map(({ b, have }) => {
-          const got = have >= b.goal;
-          return (
-            <div key={b.id} className={`vk-badge${got ? ' is-got' : ''}`} title={b.how[L]}>
-              <span className="vk-bic">{APP_NEW && BADGE_SYS[b.id]
-                ? <SysIcon name={BADGE_SYS[b.id]} size={52} />
-                : <i style={{ ['--ic' as string]: `url(/icons/pack/${b.ic}.svg)` }} />}</span>
-              <b>{b.name[L]}</b>
-              <small>{got ? u.got : `${u.more} ${b.goal - have}`} · {b.how[L]}</small>
-              {!got && b.goal > 1 && <div className="pk-progress"><div className="pk-progress__fill" style={fill(have / b.goal)} /></div>}
+      <div className="vk-fam">
+        {s.fams.map(({ f, v, tier, next, prev }) => (
+          <div key={f.id} className="vk-frow" title={f.how[L]}>
+            <img src={familyImg(f.id, Math.max(1, tier))} alt="" className={tier ? undefined : 'vk-off'} loading="lazy" />
+            <div>
+              <b>{f.name[L]}</b>
+              <small>{f.unit(v, L)}{next != null ? ` · ${u.more} ${f.unit(next - v, L)}` : ` · ${u.top}`} · {f.how[L]}</small>
+              {next != null && <div className="pk-progress"><div className="pk-progress__fill" style={fill((v - prev) / (next - prev))} /></div>}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
-      <p className="vk-draft">{u.draft}</p>
+      <div className="vk-bsub">{u.worldBadges}</div>
+      <div className="vk-wgrid">
+        {s.wb.map(({ k, pct, step }) => (
+          <div key={k} className={`vk-w${step === 4 ? ' is-full' : ''}`} style={{ ['--w' as string]: WORLD_TINT[k] }}>
+            <img src={worldImg(k, Math.max(1, step))} alt="" className={step ? undefined : 'vk-off'} loading="lazy" />
+            <span>{worldName(k)} · {pct} %</span>
+          </div>
+        ))}
+      </div>
+      <div className="vk-bsub">{u.seals}</div>
+      <div className="vk-seals">
+        {s.seals.map(({ d, got }) => (
+          <div key={d.id} className="vk-seal" title={d.how[L]}>
+            <img src={d.img} alt="" className={got ? undefined : 'vk-off'} loading="lazy" />
+            <b>{d.name[L]}</b>
+            <small>{got ? u.got : d.how[L]}</small>
+          </div>
+        ))}
+      </div>
     </>
   );
   const goingBody = (
@@ -379,7 +417,7 @@ export function VaultKnowledge({ scrolls, lang, avatarUrl, dogUrl, avatarInitial
             {tile('saved', 'ulozit', s.saved.length, u.saved)}
             {tile('mine', 'ceruzka', requests.length, u.mine)}
           </div>
-          <div className="vkw-sec">{u.badges}<em>{badgesGot} / {s.badges.length}</em></div>
+          <div className="vkw-sec">{u.badges}<em>{badgesGot} / {badgesAll}</em></div>
           {badgesBody}
         </div>
         {sheet === 'level' && (
@@ -447,7 +485,7 @@ export function VaultKnowledge({ scrolls, lang, avatarUrl, dogUrl, avatarInitial
         </section>
 
         <section className="zv-box">
-          <h3 className="zv-sec">{u.badges} · {badgesGot} / {s.badges.length}</h3>
+          <h3 className="zv-sec">{u.badges} · {badgesGot} / {badgesAll}</h3>
           {badgesBody}
         </section>
 
