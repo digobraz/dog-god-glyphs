@@ -9757,4 +9757,9 @@ export const en = {
   'onboard.code.welcome': "Welcome to the universe",
   'onboard.code.more': "And the rest of your pack: {list}",
   'onboard.code.enter': "Enter DOGYPT",
+  'onboard.hello.title': "Hello, human.",
+  'onboard.hello.sub': "You are standing at the gate of DOGYPT. Read the sign first.",
+  'onboard.hello.sign': "No entry for non-dog people",
+  'onboard.hello.small': "Dogs and their humans welcome. Also those whose dog already waits over the rainbow bridge.",
+  'onboard.hello.cta': "I am a dog person",
 } as const;

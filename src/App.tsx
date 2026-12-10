@@ -499,7 +499,7 @@ const App = () => (
               {/* Stránka /heroglyph NEEXISTUJE (Matej 7. 10. 2026: „Heroglyph stránka nemá existovať … presmeruj ju na heroglyph sekciu“).
                 Vstup do flow = FLOW_FIRST_STEP (/heroglyph/name), nie /heroglyph. */}
               {/* NOVÝ ONBOARDING (10. 12. 2026) — za `ONBOARD_V2`, starý vstup ostáva. */}
-              {ONBOARD_V2 && <Route path="/join" element={<Navigate to="/join/count" replace />} />}
+              {ONBOARD_V2 && <Route path="/join" element={<Navigate to="/join/hello" replace />} />}
               {ONBOARD_V2 && <Route path="/join/:step" element={<OnboardFlow />} />}
               <Route path="/heroglyph" element={<Navigate to="/#heroglyph" replace />} />
               {/* ── NOVÝ VSTUP (DEV) — poradie z `cdb9df2` (31. 8. 2026) ──

@@ -40,7 +40,7 @@ import breedsData from '@/data/breeds.json';
 // ════════════════════════════════════════════════════════════════════════════
 
 
-const STEPS = ['count', 'dogs', 'you', 'kind', 'badge', 'code'] as const;
+const STEPS = ['hello', 'count', 'dogs', 'you', 'kind', 'badge', 'code'] as const;
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
@@ -149,11 +149,13 @@ const CSS = `
 .ob-big { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:24px; letter-spacing:.06em; color:rgba(35,22,8,.92); text-align:center; }
 .ob-num { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:56px; color:#16307A; text-align:center; line-height:1; }
 .ob-code { width:100%; height:56px; text-align:center; font-size:26px; letter-spacing:.4em; border-radius:12px; border:2px solid rgba(179,130,45,.55); background:#FFFDF7; }
+.ob-sign { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:20px; letter-spacing:.08em; text-transform:uppercase; text-align:center; color:#8E1B12; margin:4px 0 0; line-height:1.15; }
+.ob-nosign { width:min(56vw,200px); height:auto; filter:drop-shadow(0 6px 10px rgba(60,20,0,.28)); }
 .ob-err { color:#B25640; font-size:14px; text-align:center; width:100%; }
 `;
 
 export function OnboardFlow() {
-  const { step = 'count' } = useParams();
+  const { step = 'hello' } = useParams();
   const navigate = useNavigate();
   const t = useT();
   const { lang } = useLang();
@@ -174,7 +176,7 @@ export function OnboardFlow() {
 
   useEffect(() => { setErr(null); window.scrollTo(0, 0); }, [step]);
   const breedsLoc = useMemo(() => BREEDS.map((b) => ({ ...b, label: lang === 'sk' ? b.sk : b.en })).sort((a, b) => a.label.localeCompare(b.label)), [lang]);
-  if (!(STEPS as readonly string[]).includes(step)) return <Navigate to="/join/count" replace />;
+  if (!(STEPS as readonly string[]).includes(step)) return <Navigate to="/join/hello" replace />;
   const idx = STEPS.indexOf(step as Step);
   const go = (st: Step) => navigate(`/join/${st}`);
   const back = () => (idx > 0 ? go(STEPS[idx - 1]) : navigate('/'));
@@ -286,7 +288,19 @@ export function OnboardFlow() {
   );
 
   let body: JSX.Element;
-  if (step === 'count') {
+  if (step === 'hello') {
+    // UVÍTANIE (Matej 10. 12.: *„ahoj človeče… majú ľudia bez psov vstup zakázaný, vytvoríme takú značku —
+    // zákaz vstupu nepsíčkarom"*). Značka = dopravná zákazová (červený kruh, prečiarknutý človek bez psa).
+    body = (<>
+      {say('hello', 'Hello, human.', 'You are standing at the gate of DOGYPT. Read the sign first.', 'name')}
+      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate" style={{ alignItems: 'center' }}>
+        <NoEntrySign />
+        <p className="ob-sign">{tx('hello.sign', 'No entry for non-dog people')}</p>
+        <p className="hf-lead" style={{ textAlign: 'center', margin: 0 }}>{tx('hello.small', 'Dogs and their humans welcome. Also those whose dog already waits over the rainbow bridge.')}</p>
+        <button type="button" className="hf-cta hf-dock" onClick={() => { track('onboard_hello'); go('count'); }}>{tx('hello.cta', 'I am a dog person')}</button>
+      </div></div>
+    </>);
+  } else if (step === 'count') {
     const nowOpts = [0, 1, 2, 3, 4];
     const passOpts = [0, 1, 2, 3];
     body = (<>
@@ -443,5 +457,30 @@ export function OnboardFlow() {
       <div className="hf-topbar flex-shrink-0"><PageTopBar brandBack onBack={back} /></div>
       <div className="hf-stage"><div className="w-full max-w-xl flex flex-col items-center" style={{ gap: 12 }}>{body}</div></div>
     </div>
+  );
+}
+
+/** ZNAČKA „ZÁKAZ VSTUPU NEPSÍČKAROM" — dopravná zákazová: červený kruh, biele pole, človek BEZ psa, prečiarknutý.
+ *  Vedľa neho stopa po psovi, ktorý chýba (vodítko visí naprázdno). */
+function NoEntrySign() {
+  return (
+    <svg className="ob-nosign" viewBox="0 0 200 200" role="img" aria-label="No entry for non-dog people">
+      <circle cx="100" cy="100" r="94" fill="#FFFDF7" stroke="#C8231A" strokeWidth="16" />
+      <circle cx="100" cy="100" r="101" fill="none" stroke="#7A120C" strokeWidth="2" opacity=".5" />
+      {/* chodec — ťahmi ako piktogram na dopravnej značke */}
+      <g fill="none" stroke="#231608" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="78" cy="46" r="10" fill="#231608" stroke="none" />
+        <path d="M80 64 L74 104" />
+        <path d="M74 104 L62 132 L56 158" />
+        <path d="M74 104 L86 130 L94 156" />
+        <path d="M78 74 L62 96" />
+        <path d="M78 74 L100 90" />
+      </g>
+      {/* prázdne vodítko a obojok bez psa */}
+      <path d="M100 90 C 124 92, 140 108, 142 134" fill="none" stroke="#231608" strokeWidth="4" strokeLinecap="round" />
+      <ellipse cx="142" cy="146" rx="13" ry="7" fill="none" stroke="#231608" strokeWidth="5" />
+      {/* prečiarknutie */}
+      <path d="M38 38 L162 162" stroke="#C8231A" strokeWidth="15" strokeLinecap="butt" />
+    </svg>
   );
 }

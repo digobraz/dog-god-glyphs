@@ -9450,4 +9450,9 @@ export const sk: Partial<Dict> = {
   'onboard.code.welcome': "Vitaj vo vesmíre",
   'onboard.code.more': "A zvyšok tvojej svorky: {list}",
   'onboard.code.enter': "Vstúpiť do DOGYPTU",
+  'onboard.hello.title': "Ahoj, človeče.",
+  'onboard.hello.sub': "Stojíš pred bránou DOGYPTU. Najprv si prečítaj značku.",
+  'onboard.hello.sign': "Nepsíčkarom vstup zakázaný",
+  'onboard.hello.small': "Psy a ich ľudia vítaní. Aj tí, ktorých pes už čaká za dúhovým mostom.",
+  'onboard.hello.cta': "Som psíčkar",
 };
