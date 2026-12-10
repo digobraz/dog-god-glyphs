@@ -21,3 +21,6 @@ export const NEW_HEROFLOW = import.meta.env.VITE_HEROFLOW_NEW !== "0";
 //    skočilo rovno na `/heroglyph/breed` cez svorku, e-mail aj podstatu.
 //    Prvá VLASTNÁ routa nového vstupu je meno.
 export const FLOW_FIRST_STEP = "/heroglyph/name";
+
+/** NOVÝ ONBOARDING `/join/*` (10. 12. 2026): rýchla registrácia, heroglyf až v appke. Zatiaľ len DEV (`.env.development`). */
+export const ONBOARD_V2 = import.meta.env.VITE_ONBOARD_V2 === "1";

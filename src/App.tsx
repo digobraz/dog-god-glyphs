@@ -15,7 +15,7 @@ import { captureRefFromSearch } from "@/lib/refCapture";
 import { trackPageview, setAnalyticsLang } from "@/lib/analytics";
 import { maskPath, trackPackRoute } from "@/lib/packAnalytics";
 import { captureAttribution } from "@/lib/attribution";
-import { NEW_HEROFLOW } from "@/lib/flowMode";
+import { NEW_HEROFLOW, ONBOARD_V2 } from "@/lib/flowMode";
 import { PawTrail } from "@/components/PawTrail";
 
 // Route-level code-split (P0 2026-07 perf pass). NotFound je od 7. 10. 2026 tiež lazy; od FLIPu
@@ -106,6 +106,9 @@ const FlowStayScreen = lazy(() =>
 // ── NOVÝ VSTUP (28.–31. 8. 2026) — zavesený LEN v DEV, viď `NEW_HEROFLOW` nižšie ──
 const DogsScreen = lazy(() =>
   import("@/components/screens/DogsScreen").then((m) => ({ default: m.DogsScreen }))
+);
+const OnboardFlow = lazy(() =>
+  import("@/components/onboard/OnboardFlow").then((m) => ({ default: m.OnboardFlow }))
 );
 const EmailScreen = lazy(() =>
   import("@/components/screens/EmailScreen").then((m) => ({ default: m.EmailScreen }))
@@ -495,6 +498,9 @@ const App = () => (
                   Pri veľkom launchi sa vráti späť tento blok + `<FlowRedress />` v strome vyššie. */}
               {/* Stránka /heroglyph NEEXISTUJE (Matej 7. 10. 2026: „Heroglyph stránka nemá existovať … presmeruj ju na heroglyph sekciu“).
                 Vstup do flow = FLOW_FIRST_STEP (/heroglyph/name), nie /heroglyph. */}
+              {/* NOVÝ ONBOARDING (10. 12. 2026) — za `ONBOARD_V2`, starý vstup ostáva. */}
+              {ONBOARD_V2 && <Route path="/join" element={<Navigate to="/join/count" replace />} />}
+              {ONBOARD_V2 && <Route path="/join/:step" element={<OnboardFlow />} />}
               <Route path="/heroglyph" element={<Navigate to="/#heroglyph" replace />} />
               {/* ── NOVÝ VSTUP (DEV) — poradie z `cdb9df2` (31. 8. 2026) ──
                   fotka → meno → ĎALŠÍ PSI → e-mail → prečo heroglyf → plemeno → …

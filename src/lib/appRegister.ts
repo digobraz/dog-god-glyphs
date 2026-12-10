@@ -64,7 +64,8 @@ export type RegisterError = 'photo' | 'email' | 'save' | 'send' | 'lost';
 
 /** Zapíše psov z flowu ako hostí a pošle kód na e-mail z flowu. Store NEČISTÍ — to až po overení kódu
  *  (kým človek nezadá kód, môže sa vrátiť opraviť e-mail a flow má ešte dáta). */
-export async function registerFreeInApp(lang: string): Promise<{ ok: boolean; error?: RegisterError }> {
+/** `opts.onboard` = nový onboarding (10. 12. 2026): psi idú BEZ heroglyfu, server ich označí ako nezapečatených. */
+export async function registerFreeInApp(lang: string, opts: { onboard?: boolean } = {}): Promise<{ ok: boolean; error?: RegisterError }> {
   const s = useDogyptStore.getState();
   const email = s.email.trim();
   if (!s.dogName) return { ok: false, error: 'lost' };
@@ -79,6 +80,7 @@ export async function registerFreeInApp(lang: string): Promise<{ ok: boolean; er
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         tier: 'guest',
+        ...(opts.onboard ? { onboard: true } : {}),
         newsConsent: false,
         email,
         // Pôvodný e-mail zápisu: pri OPRAVE preklepu ním edge preukáže, že riadok psa je náš (viď create-checkout).

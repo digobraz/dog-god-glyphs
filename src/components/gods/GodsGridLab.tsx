@@ -72,6 +72,8 @@ interface RealDog {
   lqip?: string;
   patron_svg: string | null;
   heroglyph_png_url: string | null;
+  /** Nový onboarding (10. 12. 2026): false = heroglyf ešte nie je → silueta z `patron_svg`. Chýba = zapečatený (LIVE feed). */
+  sealed?: boolean;
   share_card_url?: string | null;
   country: string | null;
   owner_message: string | null;
@@ -414,7 +416,7 @@ function toCardData(dog: RealDog, t: (k: string) => string): DogCardData {
     n: dog.pack_number ?? null,
     wallId: member ? null : (dog.wall_id || null),
     photo: planetDetailUrl(dog.cloudinary_main_url),
-    heroglyph: safeUrl(dog.heroglyph_png_url || ''),
+    heroglyph: safeUrl(dog.heroglyph_png_url || unsealedSil(dog)),
     message: pending ? '' : (dog.owner_message || guestLine || (hektor ? t('wall.hektor.msg') : '')),
     birthDate: dog.birth_date || null,
     guest: !member,
@@ -1421,7 +1423,8 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
       const glyphUrl = dog.heroglyph_png_url?.includes('res.cloudinary.com') && dog.heroglyph_png_url.includes('/upload/')
         ? dog.heroglyph_png_url.replace('/upload/', '/upload/c_fit,w_480,q_auto,f_auto/')
         : dog.heroglyph_png_url;
-      const overlayHeroSrc = glyphUrl ? esc(glyphUrl) : '';
+      const sil = glyphUrl ? '' : unsealedSil(dog);
+      const overlayHeroSrc = glyphUrl ? esc(glyphUrl) : sil ? esc(sil) : '';
       const tileSrc = esc(tileImageUrl(dog.cloudinary_main_url));
       // Verejná stránka psa — len keď máme reálne dáta (pack_number + meno) z DB.
       // Fillery bez čísla (edge/transitional stav) tlačidlo nedostanú.
@@ -1434,7 +1437,7 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
         ${cc ? `<img class="card-flag" src="${flagUrl(cc)}" alt="${flagName}" title="${flagName}" loading="lazy" draggable="false">` : ''}
         ${overlayHeroSrc ? `
         <div class="dog-heroglyph-wrap">
-          <img class="dog-heroglyph" src="${overlayHeroSrc}" alt="${safeName} heroglyph" draggable="false">
+          <img class="dog-heroglyph${sil ? ' is-sil' : ''}" src="${overlayHeroSrc}" alt="${safeName} heroglyph" draggable="false">
         </div>` : ''}
         <div class="card-name-block">
           <div class="card-label">${safeName}</div>
@@ -3101,6 +3104,7 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
         }
         .dog-card:not(.is-open):hover .dog-heroglyph-wrap { opacity: 1; }
         .is-dragging .dog-heroglyph-wrap { opacity: 0 !important; }
+        .dog-heroglyph.is-sil { filter: brightness(0) invert(1); opacity: .9; }
         .dog-heroglyph {
           width: 100%;
           height: auto;
@@ -4477,3 +4481,8 @@ const DC_WALL_CSS = `
 @keyframes dcFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dc-panel, .dc-veil { animation: none; } }
 `;
+
+/** Nezapečatený pes (nový onboarding) nosí na stene siluetu plemena, kým heroglyf v appke nezapečatí. */
+function unsealedSil(dog: { sealed?: boolean; patron_svg: string | null }): string {
+  return dog.sealed === false && dog.patron_svg && /^[\w-]{1,32}\.svg$/.test(dog.patron_svg) ? `/patrons/${dog.patron_svg}` : '';
+}
