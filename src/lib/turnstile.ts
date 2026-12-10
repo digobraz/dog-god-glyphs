@@ -1,14 +1,23 @@
 // TURNSTILE — neviditeľná kontrola „nie si bot" pred registráciou a posielaním kódu (10. 12. 2026).
 //
 // Server: `vystupy/supabase/functions/_shared/turnstile.ts` (režim off/soft/hard). Tu len získame token.
-// Bez `VITE_TURNSTILE_SITEKEY` sa nič nenačíta a `turnstileToken()` vráti null — správanie ako doteraz.
 // Token je JEDNORAZOVÝ: každé volanie edge funkcie si pýta nový (`create-checkout` aj `app-login` zvlášť).
 // Nikdy neblokuje človeka: keď Cloudflare neodpovie do 8 s, vráti null a o zvyšku rozhodne server.
 //
 // Appka (Capacitor) beží na hostname `localhost` — ten musí byť vo widgete povolený. Kým to nie je
 // overené na zariadení, server ostáva v režime soft (appka 1.2 token neposiela vôbec).
 
-const SITEKEY = (import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined) ?? '';
+import { SUPABASE_URL } from '@/lib/env';
+
+// Widget `dogypt-registracia` (Cloudflare účet dogypt@, hostnames dogypt.com + localhost, založený 10. 12. 2026).
+// Site key je verejný. Secret: Keychain `dogypt-turnstile-secret` (acct dogypt) + LIVE Supabase `TURNSTILE_SECRET`.
+// Proti DEV Supabase ide testovací kľúč Cloudflare (vždy prejde; DEV server má testovací secret).
+// Prázdny `VITE_TURNSTILE_SITEKEY=` = vypnúť úplne.
+const LIVE_SITEKEY = '0x4AAAAAAGpP7y4d32U9XFty';
+const TEST_SITEKEY = '1x00000000000000000000AA';
+const ENV_KEY = import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined;
+const SITEKEY = ENV_KEY !== undefined ? ENV_KEY
+  : SUPABASE_URL.includes('lnzurwmdgvzlqhsbhrvi') ? LIVE_SITEKEY : TEST_SITEKEY;
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const TIMEOUT_MS = 8000;
 
