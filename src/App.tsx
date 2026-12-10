@@ -339,7 +339,7 @@ function LatePhotoInvite() {
  *  (perf fáza 2, 7. 10. 2026). Zoznam = FLOW_PATHS v flowRedress.tsx + /lab (pri zmene meň oba). */
 function OnFlowPaths({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  return /^\/(heroglyph|checkout|payment|welcome|lab)(\/|$)/.test(pathname) ? <>{children}</> : null;
+  return /^\/(heroglyph|checkout|payment|welcome|lab|join)(\/|$)/.test(pathname) ? <>{children}</> : null;
 }
 
 /** /pack bez session rovno na prihlásenie — nie cez 1,4 MB appky (perf fáza 2, 7. 10. 2026).

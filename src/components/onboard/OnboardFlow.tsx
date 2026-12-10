@@ -149,6 +149,17 @@ const CSS = `
 .ob-big { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:24px; letter-spacing:.06em; color:rgba(35,22,8,.92); text-align:center; }
 .ob-num { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:56px; color:#16307A; text-align:center; line-height:1; }
 .ob-code { width:100%; height:56px; text-align:center; font-size:26px; letter-spacing:.4em; border-radius:12px; border:2px solid rgba(179,130,45,.55); background:#FFFDF7; }
+/* Uvítanie na celú obrazovku (šat heroflowu) — bez bloku, tlačidlo v doku. */
+.ob-hello { display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; padding-bottom:88px; text-align:center; }
+.ob-h1 { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:28px; line-height:1.1; color:#2B2013; margin:4px 0 0; }
+.ob-sub { font-size:16px; color:rgba(43,32,19,.8); margin:0; max-width:320px; }
+.ob-signs { display:grid; grid-template-columns:1fr 1fr; gap:16px; width:100%; max-width:400px; margin-top:8px; }
+.ob-signfig { margin:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.ob-gate { width:100%; max-width:170px; height:auto; filter:drop-shadow(0 6px 10px rgba(60,40,10,.25)); }
+.ob-signfig figcaption { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:14px; letter-spacing:.04em; line-height:1.2; }
+.ob-signfig figcaption.ok { color:#3D7A4E; }
+.ob-signfig figcaption.no { color:#B25640; }
+.ob-small { font-size:14px; color:rgba(43,32,19,.7); margin:4px 0 0; max-width:340px; }
 .ob-sign { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:20px; letter-spacing:.08em; text-transform:uppercase; text-align:center; color:#8E1B12; margin:4px 0 0; line-height:1.15; }
 .ob-nosign { width:min(56vw,200px); height:auto; filter:drop-shadow(0 6px 10px rgba(60,20,0,.28)); }
 .ob-err { color:#B25640; font-size:14px; text-align:center; width:100%; }
@@ -289,17 +300,21 @@ export function OnboardFlow() {
 
   let body: JSX.Element;
   if (step === 'hello') {
-    // UVÍTANIE (Matej 10. 12.: *„ahoj človeče… majú ľudia bez psov vstup zakázaný, vytvoríme takú značku —
-    // zákaz vstupu nepsíčkarom"*). Značka = dopravná zákazová (červený kruh, prečiarknutý človek bez psa).
-    body = (<>
-      {say('hello', 'Hello, human.', 'You are standing at the gate of DOGYPT. Read the sign first.', 'name')}
-      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate" style={{ alignItems: 'center' }}>
-        <NoEntrySign />
-        <p className="ob-sign">{tx('hello.sign', 'No entry for non-dog people')}</p>
-        <p className="hf-lead" style={{ textAlign: 'center', margin: 0 }}>{tx('hello.small', 'Dogs and their humans welcome. Also those whose dog already waits over the rainbow bridge.')}</p>
+    // UVÍTANIE (Matej 10. 12.: *„značka musí byť v našom brande a viac vtipná… dve vedľa seba, zelená človek
+    // a pes a červená len človek"*). Víta HEKTHOR — strážca brány; AINUBIS preberá až v appke.
+    body = (
+      <div className="ob-hello">
+        <FlowMedallion src={hekthorFace('name')} size={132} className="hf-medal" />
+        <h1 className="ob-h1">{tx('hello.title', 'Hello, human.')}</h1>
+        <p className="ob-sub">{tx('hello.sub', 'I am HEKTHOR and I guard the gate. One rule here:')}</p>
+        <div className="ob-signs">
+          <figure className="ob-signfig"><GateSign ok /><figcaption className="ok">{tx('hello.ok', 'With a dog: come in')}</figcaption></figure>
+          <figure className="ob-signfig"><GateSign /><figcaption className="no">{tx('hello.no', 'Without a dog: no entry')}</figcaption></figure>
+        </div>
+        <p className="ob-small">{tx('hello.small', 'Your dog already waits over the rainbow bridge? You are welcome too.')}</p>
         <button type="button" className="hf-cta hf-dock" onClick={() => { track('onboard_hello'); go('count'); }}>{tx('hello.cta', 'I am a dog person')}</button>
-      </div></div>
-    </>);
+      </div>
+    );
   } else if (step === 'count') {
     const nowOpts = [0, 1, 2, 3, 4];
     const passOpts = [0, 1, 2, 3];
@@ -460,27 +475,37 @@ export function OnboardFlow() {
   );
 }
 
-/** ZNAČKA „ZÁKAZ VSTUPU NEPSÍČKAROM" — dopravná zákazová: červený kruh, biele pole, človek BEZ psa, prečiarknutý.
- *  Vedľa neho stopa po psovi, ktorý chýba (vodítko visí naprázdno). */
-function NoEntrySign() {
+/** ZNAČKY BRÁNY (10. 12. 2026) — brandové farby: zelená = SPLNENÉ (#3D7A4E), červená #B25640, papyrusové pole,
+ *  zlatý okraj #C99A3F, kresba atramentom. Zelená: človek so psom. Červená: človek s prázdnym vodítkom, prečiarknutý. */
+function GateSign({ ok = false }: { ok?: boolean }) {
+  const ring = ok ? '#3D7A4E' : '#B25640';
+  const id = ok ? 'gs-ok' : 'gs-no';
   return (
-    <svg className="ob-nosign" viewBox="0 0 200 200" role="img" aria-label="No entry for non-dog people">
-      <circle cx="100" cy="100" r="94" fill="#FFFDF7" stroke="#C8231A" strokeWidth="16" />
-      <circle cx="100" cy="100" r="101" fill="none" stroke="#7A120C" strokeWidth="2" opacity=".5" />
-      {/* chodec — ťahmi ako piktogram na dopravnej značke */}
-      <g fill="none" stroke="#231608" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="78" cy="46" r="10" fill="#231608" stroke="none" />
-        <path d="M80 64 L74 104" />
-        <path d="M74 104 L62 132 L56 158" />
-        <path d="M74 104 L86 130 L94 156" />
-        <path d="M78 74 L62 96" />
-        <path d="M78 74 L100 90" />
+    <svg className="ob-gate" viewBox="0 0 200 200" role="img" aria-label={ok ? 'Dog people welcome' : 'No entry without a dog'}>
+      <defs>
+        <radialGradient id={id} cx="50%" cy="38%" r="70%"><stop offset="0" stopColor="#FFFBF0" /><stop offset="1" stopColor="#EAD6A6" /></radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="97" fill="#C99A3F" />
+      <circle cx="100" cy="100" r="91" fill={ring} />
+      <circle cx="100" cy="100" r="74" fill={`url(#${id})`} />
+      <g fill="none" stroke="#2B2013" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx={ok ? 70 : 84} cy="56" r="8" fill="#2B2013" stroke="none" />
+        <path d={ok ? 'M72 70 L68 104 M68 104 L58 128 L54 148 M68 104 L78 126 L84 146 M71 78 L58 96 M71 78 L92 94' : 'M86 70 L82 104 M82 104 L72 128 L68 148 M82 104 L92 126 L98 146 M85 78 L72 96 M85 78 L106 94'} />
       </g>
-      {/* prázdne vodítko a obojok bez psa */}
-      <path d="M100 90 C 124 92, 140 108, 142 134" fill="none" stroke="#231608" strokeWidth="4" strokeLinecap="round" />
-      <ellipse cx="142" cy="146" rx="13" ry="7" fill="none" stroke="#231608" strokeWidth="5" />
-      {/* prečiarknutie */}
-      <path d="M38 38 L162 162" stroke="#C8231A" strokeWidth="15" strokeLinecap="butt" />
+      {ok ? (
+        <>
+          <path d="M92 94 C 104 96, 112 104, 116 114" fill="none" stroke="#2B2013" strokeWidth="3.5" strokeLinecap="round" />
+          <image href="/patrons/09-01.svg" x="104" y="104" width="62" height="48" style={{ filter: 'brightness(0)' }} opacity=".85" />
+          <path d="M126 70 c-4 -7 -14 -5 -12 3 c1 5 12 11 12 11 c0 0 11 -6 12 -11 c2 -8 -8 -10 -12 -3z" fill="#B25640" />
+        </>
+      ) : (
+        <>
+          <path d="M106 94 C 124 98, 134 116, 132 140" fill="none" stroke="#2B2013" strokeWidth="3.5" strokeLinecap="round" />
+          <ellipse cx="132" cy="148" rx="11" ry="6" fill="none" stroke="#2B2013" strokeWidth="4" />
+          <text x="128" y="78" fontSize="22" fontFamily="LT Museum, serif" fontWeight="700" fill="#2B2013">?</text>
+          <path d="M44 44 L156 156" stroke="#B25640" strokeWidth="14" strokeLinecap="round" />
+        </>
+      )}
     </svg>
   );
 }

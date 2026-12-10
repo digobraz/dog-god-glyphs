@@ -9758,8 +9758,10 @@ export const en = {
   'onboard.code.more': "And the rest of your pack: {list}",
   'onboard.code.enter': "Enter DOGYPT",
   'onboard.hello.title': "Hello, human.",
-  'onboard.hello.sub': "You are standing at the gate of DOGYPT. Read the sign first.",
+  'onboard.hello.sub': "I am HEKTHOR and I guard the gate. One rule here:",
   'onboard.hello.sign': "No entry for non-dog people",
-  'onboard.hello.small': "Dogs and their humans welcome. Also those whose dog already waits over the rainbow bridge.",
+  'onboard.hello.small': "Your dog already waits over the rainbow bridge? You are welcome too.",
   'onboard.hello.cta': "I am a dog person",
+  'onboard.hello.ok': "With a dog: come in",
+  'onboard.hello.no': "Without a dog: no entry",
 } as const;

@@ -53,7 +53,7 @@ import { FLOW_P3D_CSS, flowP3dOn } from '@/components/screens/flowP3dSkin';
  * ⚠️ `/cert-render` sa sem NESMIE dostať: certifikát sa z nej screenshotuje a šat by
  *    sa zapiekol do obrázka. Overené — tá routa `.dark-bg` ani `.papyrus-bg` nemá.
  */
-const FLOW_PATHS = ['/heroglyph', '/checkout', '/payment', '/welcome'];
+const FLOW_PATHS = ['/heroglyph', '/checkout', '/payment', '/welcome', '/join'];
 
 /**
  * PORADIE VSTUPU — zdroj pravdy pre progres (31. 8. 2026).
@@ -152,6 +152,8 @@ const FLOW_ORDER_NEW = [
 
 /** Vyberá poradie podľa toho, ktorý vstup naozaj beží (`@/lib/flowMode`). */
 const FLOW_ORDER = NEW_HEROFLOW ? FLOW_ORDER_NEW : FLOW_ORDER_OLD;
+/** NOVÝ ONBOARDING `/join/*` (10. 12. 2026) — vlastné poradie pre ten istý pruh (`OnboardFlow.tsx`). */
+const JOIN_ORDER = ['/join/hello', '/join/count', '/join/dogs', '/join/you', '/join/kind', '/join/badge', '/join/code'];
 
 const STORAGE_KEY = 'dogypt-flow-skin';
 export type FlowSkin = 'pale' | 'dark';
@@ -478,7 +480,8 @@ export function FlowRedress() {
  *    bezpečná zóna navyše by pruh len zbytočne odsunula nižšie.
  */
 function FlowProgress({ pathname }: { pathname: string }) {
-  const idx = FLOW_ORDER.indexOf(pathname);
+  const order = pathname.startsWith('/join') ? JOIN_ORDER : FLOW_ORDER;
+  const idx = order.indexOf(pathname);
   const [top, setTop] = useState(0);
 
   useEffect(() => {
@@ -535,7 +538,7 @@ function FlowProgress({ pathname }: { pathname: string }) {
   }, [idx, pathname]);
 
   if (idx < 0) return null;
-  const pct = Math.round(((idx + 1) / FLOW_ORDER.length) * 100);
+  const pct = Math.round(((idx + 1) / order.length) * 100);
   return (
     <div
       aria-hidden
