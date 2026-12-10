@@ -44,11 +44,11 @@ const STEPS = ['hello', 'count', 'dogs', 'you', 'kind', 'badge', 'code'] as cons
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
-type Onb = { now: number; passed: number; years: number; bond: string; types: string[] };
+type Onb = { now: number; passed: number; first: boolean; years: number; bond: string; types: string[] };
 const ONB_KEY = 'dogypt_onboard_v1';
 const readOnb = (): Onb => {
   try { return { now: 1, passed: 0, years: 3, bond: '', types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
-  catch { return { now: 1, passed: 0, years: 3, bond: '', types: [] }; }
+  catch { return { now: 1, passed: 0, first: false, years: 3, bond: '', types: [] }; }
 };
 const writeOnb = (o: Onb) => { try { localStorage.setItem(ONB_KEY, JSON.stringify(o)); } catch { /* súkromné okno */ } };
 
@@ -139,7 +139,9 @@ const CSS = `
 .ob-tab { flex:none; padding:6px 12px; border-radius:999px; border:1.5px solid rgba(179,130,45,.55); background:#FBF5E6; font-size:13px; color:rgba(35,22,8,.85); }
 .ob-tab.on { border-color:#1D4F8A; background:rgba(38,97,156,.12); font-weight:600; }
 .ob-tab.ok::after { content:' ✓'; color:#3D7A4E; }
-.ob-photo { flex:none; width:72px; height:72px; border-radius:999px; border:2px dashed rgba(179,130,45,.7); background:#FFFDF7 center/cover no-repeat; display:grid; place-items:center; font-size:11px; color:rgba(60,40,10,.7); text-align:center; }
+.ob-photo { flex:none; width:96px; height:96px; border-radius:999px; border:2.5px dashed #1D4F8A; background:#FFFDF7 center/cover no-repeat; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:12px; font-weight:600; color:#1D4F8A; text-align:center; cursor:pointer; }
+.ob-photo img { width:40px; height:40px; object-fit:contain; }
+.ob-photo.has { border:3px solid #C99A3F; }
 .ob-sils { display:flex; gap:6px; width:100%; overflow-x:auto; padding-bottom:2px; }
 .ob-sil { flex:none; width:58px; height:48px; border-radius:12px; border:1.5px solid rgba(179,130,45,.55); background:#FFFDF7; display:grid; place-items:center; }
 .ob-sil img { width:50px; height:38px; object-fit:contain; filter:brightness(0) opacity(.75); }
@@ -150,16 +152,21 @@ const CSS = `
 .ob-num { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:56px; color:#16307A; text-align:center; line-height:1; }
 .ob-code { width:100%; height:56px; text-align:center; font-size:26px; letter-spacing:.4em; border-radius:12px; border:2px solid rgba(179,130,45,.55); background:#FFFDF7; }
 /* Uvítanie na celú obrazovku (šat heroflowu) — bez bloku, tlačidlo v doku. */
-.ob-hello { display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; padding-bottom:88px; text-align:center; }
+.ob-hello { display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; padding-bottom:72px; text-align:center; }
 .ob-h1 { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:28px; line-height:1.1; color:#2B2013; margin:4px 0 0; }
 .ob-sub { font-size:16px; color:rgba(43,32,19,.8); margin:0; max-width:320px; }
 .ob-signs { display:grid; grid-template-columns:1fr 1fr; gap:16px; width:100%; max-width:400px; margin-top:8px; }
 .ob-signfig { margin:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
 .ob-gate { width:100%; max-width:170px; height:auto; filter:drop-shadow(0 6px 10px rgba(60,40,10,.25)); }
-.ob-signfig figcaption { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:14px; letter-spacing:.04em; line-height:1.2; }
+.ob-signfig figcaption { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:16px; letter-spacing:.04em; line-height:1.2; }
 .ob-signfig figcaption.ok { color:#3D7A4E; }
 .ob-signfig figcaption.no { color:#B25640; }
 .ob-small { font-size:14px; color:rgba(43,32,19,.7); margin:4px 0 0; max-width:340px; }
+.ob-stk { position:relative; width:min(34vw,150px); aspect-ratio:1; display:block; }
+.ob-stk .big { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.ob-stk .who { position:absolute; left:-6%; bottom:-4%; width:46%; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(60,40,10,.3)); }
+.ob-stk .mark { position:absolute; right:-6%; top:-4%; width:36%; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(60,40,10,.3)); }
+.ob-add { border-style:dashed; color:#1D4F8A; font-weight:600; }
 .ob-sign { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:20px; letter-spacing:.08em; text-transform:uppercase; text-align:center; color:#8E1B12; margin:4px 0 0; line-height:1.15; }
 .ob-nosign { width:min(56vw,200px); height:auto; filter:drop-shadow(0 6px 10px rgba(60,20,0,.28)); }
 .ob-err { color:#B25640; font-size:14px; text-align:center; width:100%; }
@@ -195,18 +202,20 @@ export function OnboardFlow() {
 
   // ── KROK 1 → 2: podľa počtu pripraví karty (prvý pes = store, ďalší = extraDogs) ──
   const toDogs = () => {
+    // Matej 10. 12.: *„detail psa aspoň jedného, môže pridať aj viac… rýchly zápis"* — počty z kroku 2
+    // sú informácia (pripomienka „čakajú"), karty nevytvárajú. Začína sa jedným psom, ďalší cez „+".
     const st = useDogyptStore.getState();
-    const total = Math.max(1, onb.now + onb.passed);
-    if (onb.now === 0) st.setLifeStatus('deceased');
-    else if (st.lifeStatus === 'deceased' && onb.now > 0) st.setLifeStatus('alive');
-    const extras: ExtraDog[] = [...st.extraDogs].slice(0, total - 1);
-    while (extras.length < total - 1) extras.push(newExtraDog());
-    // Poradie: najprv žijúci, potom psi za dúhovým mostom.
-    const aliveExtra = Math.max(0, onb.now - 1);
-    st.setExtraDogs(extras.map((d, i) => ({ ...d, lifeStatus: (onb.now === 0 ? i < onb.passed - 1 : i >= aliveExtra) ? 'deceased' : 'alive' })));
+    if (onb.now === 0 && st.lifeStatus !== 'deceased') st.setLifeStatus('deceased');
+    if (onb.now > 0 && st.lifeStatus === 'deceased') st.setLifeStatus('alive');
     st.setMainDogPos(0);
-    track('onboard_count', { now: onb.now, passed: onb.passed, years: onb.years });
+    track('onboard_count', { now: onb.now, passed: onb.passed, first: onb.first, years: onb.years });
     go('dogs');
+  };
+  const addDog = (life: 'alive' | 'deceased') => {
+    const st = useDogyptStore.getState();
+    const d = { ...newExtraDog(), lifeStatus: life };
+    st.setExtraDogs([...st.extraDogs, d]);
+    setActive(d.id);
   };
 
   // ── Fotka: tá istá cesta ako `DogsScreen` (náhľad hneď, Cloudinary na pozadí, popup výrezu) ──
@@ -225,7 +234,9 @@ export function OnboardFlow() {
   };
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (file) takeFile(file);
+  };
+  const takeFile = (file: File) => {
     const card = cards.find((c) => c.key === active);
     const target = targetFor(active);
     const { previewUrl, uploaded } = intakePhoto(file, target);
@@ -304,52 +315,65 @@ export function OnboardFlow() {
     // a pes a červená len človek"*). Víta HEKTHOR — strážca brány; AINUBIS preberá až v appke.
     body = (
       <div className="ob-hello">
-        <FlowMedallion src={hekthorFace('name')} size={132} className="hf-medal" />
+        <FlowMedallion src={hekthorFace('name')} size={104} className="hf-medal" />
         <h1 className="ob-h1">{tx('hello.title', 'Hello, human.')}</h1>
-        <p className="ob-sub">{tx('hello.sub', 'I am HEKTHOR and I guard the gate. One rule here:')}</p>
+        <p className="ob-sub">{tx('hello.sub', 'I am HEKTHOR and I guard the gate of DOGYPT. The basic rule:')}</p>
         <div className="ob-signs">
-          <figure className="ob-signfig"><GateSign ok /><figcaption className="ok">{tx('hello.ok', 'With a dog: come in')}</figcaption></figure>
-          <figure className="ob-signfig"><GateSign /><figcaption className="no">{tx('hello.no', 'Without a dog: no entry')}</figcaption></figure>
+          <figure className="ob-signfig">
+            <span className="ob-stk"><img className="big" src="/icons/sys/dvere-otvorene.webp" alt="" /><img className="who" src="/icons/sys/zivuca-legenda.webp" alt="" /><img className="mark" src="/icons/sys/fajka-zelena.webp" alt="" /></span>
+            <figcaption className="ok">{tx('hello.ok', 'Entry only with a dog!')}</figcaption>
+          </figure>
+          <figure className="ob-signfig">
+            <span className="ob-stk"><img className="big" src="/icons/sys/dvere-zamknute.webp" alt="" /><img className="who" src="/icons/sys/ja-muz.webp" alt="" /><img className="mark" src="/icons/sys/krizik.webp" alt="" /></span>
+            <figcaption className="no">{tx('hello.no', 'Without a dog: no entry!')}</figcaption>
+          </figure>
         </div>
-        <p className="ob-small">{tx('hello.small', 'Your dog already waits over the rainbow bridge? You are welcome too.')}</p>
         <button type="button" className="hf-cta hf-dock" onClick={() => { track('onboard_hello'); go('count'); }}>{tx('hello.cta', 'I am a dog person')}</button>
       </div>
     );
   } else if (step === 'count') {
-    const nowOpts = [0, 1, 2, 3, 4];
-    const passOpts = [0, 1, 2, 3];
+    // Matej 10. 12.: *„Koľko psov máš dnes a koľko ich bolo v tvojom živote? Mám jedného psa, prvého v živote…
+    // posuvník na 10 (aktuálne) · mal som tú česť (počet) · celkové roky so psami"*.
     body = (<>
-      {say('count', 'DOGYPT is for people with dogs.', 'How many do you have? And how many walked with you before?')}
-      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-        <p className="ob-label">{tx('count.now', 'I have now')}</p>
-        <div className="ob-row">{nowOpts.map((n) => (
-          <button key={n} type="button" className={`hf-pick${onb.now === n ? ' on' : ''}`} onClick={() => setOnb({ now: n })}><span className="tx">{n === 4 ? '4+' : n}</span></button>
-        ))}</div>
-        <p className="ob-label">{tx('count.passed', 'Over the rainbow bridge')}</p>
-        <div className="ob-row">{passOpts.map((n) => (
-          <button key={n} type="button" className={`hf-pick${onb.passed === n ? ' on' : ''}`} onClick={() => setOnb({ passed: n })}><span className="tx">{n === 3 ? '3+' : n}</span></button>
-        ))}</div>
-        <p className="ob-label">{tx('count.years', 'Years with dogs')}: <b>{onb.years}</b></p>
-        <input className="ob-range" type="range" min={0} max={45} value={onb.years} onChange={(e) => setOnb({ years: +e.target.value })} />
-        <button type="button" className="hf-cta hf-dock" disabled={onb.now + onb.passed < 1} onClick={toDogs}>{tx('continue', 'Continue')}</button>
-      </div></div>
+      {say('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?')}
+      <div className="ob-col" style={{ gap: 10 }}>
+        <p className="ob-label">{tx('count.now', 'I have today')}: <b>{onb.now}</b></p>
+        <input className="ob-range" type="range" min={0} max={10} value={onb.now} onChange={(e) => setOnb({ now: +e.target.value })} />
+        <button type="button" className={`hf-pick${onb.first ? ' on' : ''}`} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
+          <span className="well"><img src="/icons/sys/fajka-zelena.webp" alt="" style={{ width: 22, opacity: onb.first ? 1 : 0.35 }} /></span>
+          <span className="tx">{tx('count.first', 'My first dog ever')}</span>
+        </button>
+        {!onb.first && (<>
+          <p className="ob-label">{tx('count.passed', 'I had the honour of')}: <b>{onb.passed}</b> {tx('count.passedUnit', 'dogs before')}</p>
+          <input className="ob-range" type="range" min={0} max={20} value={onb.passed} onChange={(e) => setOnb({ passed: +e.target.value })} />
+        </>)}
+        <p className="ob-label">{tx('count.years', 'Years with dogs in total')}: <b>{onb.years}</b></p>
+        <input className="ob-range" type="range" min={0} max={60} value={onb.years} onChange={(e) => setOnb({ years: +e.target.value })} />
+      </div>
+      <button type="button" className="hf-cta hf-dock" disabled={onb.now + onb.passed < 1} onClick={toDogs}>{tx('continue', 'Continue')}</button>
     </>);
   } else if (step === 'dogs') {
     const idxOf = (k: string) => cards.findIndex((c) => c.key === k);
     body = (<>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-        {cards.length > 1 && (
+      {say('dogs', 'Write down your dog', 'One is enough. Add more with + or later in the app.')}
+      <div className="ob-col" style={{ gap: 10 }}>
+        {(
           <div className="ob-tabs">{cards.map((c, i) => (
             <button key={c.key} type="button" className={`ob-tab${c.key === active ? ' on' : ''}${cardDone(c) ? ' ok' : ''}`} onClick={() => setActive(c.key)}>
               {c.life === 'deceased' ? '🌈 ' : ''}{c.name || tx('dogN', 'Dog {n}', { n: String(i + 1) })}
             </button>
-          ))}</div>
+          ))}
+            <button type="button" className="ob-tab ob-add" onClick={() => addDog('alive')}>+ {tx('addDog', 'dog')}</button>
+            {onb.passed > 0 && <button type="button" className="ob-tab ob-add" onClick={() => addDog('deceased')}>+ 🌈</button>}
+          </div>
         )}
         <div style={{ display: 'flex', gap: 12, width: '100%', alignItems: 'center' }}>
-          <button type="button" className="ob-photo" style={cur.photo ? { backgroundImage: `url(${cur.photo})`, borderStyle: 'solid' } : undefined}
-            onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}>
-            {!cur.photo && tx('photo', '+ photo')}
+          <button type="button" className={`ob-photo${cur.photo ? ' has' : ''}`} style={cur.photo ? { backgroundImage: `url(${cur.photo})` } : undefined}
+            onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) takeFile(f); }}>
+            {!cur.photo && <><img src="/icons/sys/foto.webp" alt="" /><span>{tx('photo', 'Add a photo')}</span></>}
           </button>
           <input className="hf-field" style={{ flex: 1 }} placeholder={tx('name', 'Name')} value={cur.name} maxLength={60}
             onChange={(e) => patchCard(cur.key, { name: e.target.value })} />
@@ -395,7 +419,7 @@ export function OnboardFlow() {
         {cards.length > 1 && cardDone(main) && cards.some((c) => !cardDone(c)) && (
           <button type="button" className="hf-skip" onClick={toYou}>{tx('later', 'The others later in the app')}</button>
         )}
-      </div></div>
+      </div>
     </>);
   } else if (step === 'you') {
     const ok = !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase()) && !!onb.bond;
@@ -472,40 +496,5 @@ export function OnboardFlow() {
       <div className="hf-topbar flex-shrink-0"><PageTopBar brandBack onBack={back} /></div>
       <div className="hf-stage"><div className="w-full max-w-xl flex flex-col items-center" style={{ gap: 12 }}>{body}</div></div>
     </div>
-  );
-}
-
-/** ZNAČKY BRÁNY (10. 12. 2026) — brandové farby: zelená = SPLNENÉ (#3D7A4E), červená #B25640, papyrusové pole,
- *  zlatý okraj #C99A3F, kresba atramentom. Zelená: človek so psom. Červená: človek s prázdnym vodítkom, prečiarknutý. */
-function GateSign({ ok = false }: { ok?: boolean }) {
-  const ring = ok ? '#3D7A4E' : '#B25640';
-  const id = ok ? 'gs-ok' : 'gs-no';
-  return (
-    <svg className="ob-gate" viewBox="0 0 200 200" role="img" aria-label={ok ? 'Dog people welcome' : 'No entry without a dog'}>
-      <defs>
-        <radialGradient id={id} cx="50%" cy="38%" r="70%"><stop offset="0" stopColor="#FFFBF0" /><stop offset="1" stopColor="#EAD6A6" /></radialGradient>
-      </defs>
-      <circle cx="100" cy="100" r="97" fill="#C99A3F" />
-      <circle cx="100" cy="100" r="91" fill={ring} />
-      <circle cx="100" cy="100" r="74" fill={`url(#${id})`} />
-      <g fill="none" stroke="#2B2013" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx={ok ? 70 : 84} cy="56" r="8" fill="#2B2013" stroke="none" />
-        <path d={ok ? 'M72 70 L68 104 M68 104 L58 128 L54 148 M68 104 L78 126 L84 146 M71 78 L58 96 M71 78 L92 94' : 'M86 70 L82 104 M82 104 L72 128 L68 148 M82 104 L92 126 L98 146 M85 78 L72 96 M85 78 L106 94'} />
-      </g>
-      {ok ? (
-        <>
-          <path d="M92 94 C 104 96, 112 104, 116 114" fill="none" stroke="#2B2013" strokeWidth="3.5" strokeLinecap="round" />
-          <image href="/patrons/09-01.svg" x="104" y="104" width="62" height="48" style={{ filter: 'brightness(0)' }} opacity=".85" />
-          <path d="M126 70 c-4 -7 -14 -5 -12 3 c1 5 12 11 12 11 c0 0 11 -6 12 -11 c2 -8 -8 -10 -12 -3z" fill="#B25640" />
-        </>
-      ) : (
-        <>
-          <path d="M106 94 C 124 98, 134 116, 132 140" fill="none" stroke="#2B2013" strokeWidth="3.5" strokeLinecap="round" />
-          <ellipse cx="132" cy="148" rx="11" ry="6" fill="none" stroke="#2B2013" strokeWidth="4" />
-          <text x="128" y="78" fontSize="22" fontFamily="LT Museum, serif" fontWeight="700" fill="#2B2013">?</text>
-          <path d="M44 44 L156 156" stroke="#B25640" strokeWidth="14" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
   );
 }
