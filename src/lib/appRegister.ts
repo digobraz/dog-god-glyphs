@@ -4,6 +4,7 @@ import { readSvorka, svorkaDogPayload, waitForStablePhotos } from '@/lib/flowSvo
 import { getStoredRef } from '@/lib/refCapture';
 import { getAttribution } from '@/lib/attribution';
 import { track } from '@/lib/analytics';
+import { turnstileToken } from '@/lib/turnstile';
 
 // ════════════════════════════════════════════════════════════════════════════
 // APPKA: REGISTRÁCIA ZADARMO (7. 11. 2026)
@@ -25,6 +26,11 @@ export type Sent = {
 };
 
 export async function callLogin(body: Record<string, unknown>): Promise<{ status: number; data: Record<string, unknown> }> {
+  // Posielanie kódu = mail z nášho Resendu → Turnstile token (bez kľúča null, server vtedy nekontroluje).
+  if (body.action === 'send' && body.cfToken === undefined) {
+    const cfToken = await turnstileToken('applogin_send');
+    if (cfToken) body = { ...body, cfToken };
+  }
   const res = await fetch(`${EDGE_BASE}/app-login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
@@ -82,6 +88,7 @@ export async function registerFreeInApp(lang: string): Promise<{ ok: boolean; er
         cloudinaryExtras: s.extraPhotos.filter((u) => u && !u.startsWith('blob:')),
         refCode: getStoredRef(),
         language: lang,
+        cfToken: (await turnstileToken('guest_register')) ?? undefined,
         ...getAttribution(),
       }),
     });

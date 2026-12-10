@@ -26,6 +26,7 @@ import iconBusiness from '@/assets/icons/council-business.svg';
 import { missingOnTrail } from '@/components/pack/addtrip/addTripModel';
 import { sizedUrl } from '@/services/cloudinaryService';
 import { safeHref } from '@/lib/safeHref';
+import { turnstileToken } from '@/lib/turnstile';
 
 // Admin e-maily — kto sa smie prihlásiť. Drží sa to v synchronizácii s RLS
 // policy "Admin read all" v Supabase (gated na rovnaký e-mail). Pridať admina
@@ -285,6 +286,7 @@ export default function Admin() {
         // založil účet v `auth.users` — bez heroglyfu, bez platby. Doplnené 16. 9. 2026
         // pri rozbore blokera z 15. 9. Admin účty vznikajú ručne, nie touto cestou.
         shouldCreateUser: false,
+        captchaToken: (await turnstileToken('admin_otp')) ?? undefined,
       },
     });
     if (error) setLoginErr(error.message);

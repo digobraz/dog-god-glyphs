@@ -19,6 +19,7 @@ import { EDGE_BASE } from '@/lib/env';
 import { track } from '@/lib/analytics';
 import { getStoredRef } from '@/lib/refCapture';
 import { getAttribution } from '@/lib/attribution';
+import { turnstileToken } from '@/lib/turnstile';
 
 // ════════════════════════════════════════════════════════════════════════════
 // C · ZADRŽANIE — kam vedie „Nechcem platiť" z pokladne (25. 9. 2026)
@@ -172,6 +173,8 @@ export function FlowStayChoice({ done, onDone, onMember, onMore }: {
           cloudinaryExtras: extraPhotos.filter((u) => u && !u.startsWith('blob:')),
           refCode: getStoredRef(),
           language: lang,
+          // Turnstile: hosť = registrácia bez platby (10. 12. 2026); bez kľúča null.
+          cfToken: (await turnstileToken('guest_register')) ?? undefined,
           ...getAttribution(),
         }),
       });

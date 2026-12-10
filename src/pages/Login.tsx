@@ -10,6 +10,7 @@ import { LAPIS, goldFrameCSS } from "@/components/pack/navGoldSkin";
 import { PACK_HEAD, PACK_R, PACK_SPACE, PACK_TEXT } from "@/components/pack/packTheme";
 import { LAB } from "@/lib/labTheme";
 import { IS_APP } from "@/lib/isApp";
+import { turnstileToken } from "@/lib/turnstile";
 import { AINUBIS } from "@/components/pack/ainubisSkin";
 import ainubisEmblem from "@/assets/ainubis-head.webp";
 import { BackButton } from "@/components/pack/BackButton";
@@ -372,7 +373,9 @@ function WebLogin() {
     setPasswordError("");
     setPasswordSending(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password: passwordInput });
+      // captchaToken: keď v Supabase Auth zapneme captchu (Turnstile), bez neho by prihlásenie padlo. Bez kľúča undefined.
+      const captchaToken = (await turnstileToken("login_password")) ?? undefined;
+      const { error } = await supabase.auth.signInWithPassword({ email, password: passwordInput, options: { captchaToken } });
       if (error) {
         setPasswordError(
           error.message?.toLowerCase().includes("network")
@@ -396,6 +399,7 @@ function WebLogin() {
     try {
       await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/login?type=recovery`,
+        captchaToken: (await turnstileToken("login_reset")) ?? undefined,
       });
       oznamZiadneKonto(email);
       setForgotSent(true);
@@ -588,13 +592,14 @@ function WebLogin() {
                           // Platiacich to nerozbije — ucet im zaklada uz `stripe-webhook`
                           // (`generateLink`), pripadne `set-pack-password`. Prvy login teda vzdy
                           // trafi existujuceho pouzivatela.
-                          supabase.auth.signInWithOtp({
+                          turnstileToken("login_otp").then((captchaToken) => supabase.auth.signInWithOtp({
                             email: emailInput.trim(),
                             options: {
                               emailRedirectTo: `${window.location.origin}/login`,
                               shouldCreateUser: false,
+                              captchaToken: captchaToken ?? undefined,
                             },
-                          }).then(({ error }) => {
+                          })).then(({ error }) => {
                             // ⚠️ Chyba tu znamená „takú adresu nepoznáme" — a presne to
                             //    sa NESMIE zobraziť. Do 16. 9. 2026 tu stálo
                             //    `t('login.magicLink.noAccount')`, čím prihlasovacie pole
