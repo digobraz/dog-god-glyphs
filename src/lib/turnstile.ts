@@ -7,7 +7,7 @@
 // Appka (Capacitor) beží na hostname `localhost` — ten musí byť vo widgete povolený. Kým to nie je
 // overené na zariadení, server ostáva v režime soft (appka 1.2 token neposiela vôbec).
 
-import { SUPABASE_URL } from '@/lib/env';
+import { SUPABASE_URL, LIVE_EDGE_BASE } from '@/lib/env';
 
 // Widget `dogypt-registracia` (Cloudflare účet dogypt@, hostnames dogypt.com + localhost, založený 10. 12. 2026).
 // Site key je verejný. Secret: Keychain `dogypt-turnstile-secret` (acct dogypt) + LIVE Supabase `TURNSTILE_SECRET`.
@@ -17,7 +17,8 @@ const LIVE_SITEKEY = '0x4AAAAAAGpP7y4d32U9XFty';
 const TEST_SITEKEY = '1x00000000000000000000AA';
 const ENV_KEY = import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined;
 const SITEKEY = ENV_KEY !== undefined ? ENV_KEY
-  : SUPABASE_URL.includes('lnzurwmdgvzlqhsbhrvi') ? LIVE_SITEKEY : TEST_SITEKEY;
+  // ostrý projekt poznáme podľa konštanty z env.ts — id projektu smie byť v balíku len raz (stráž test-dev.sh)
+  : LIVE_EDGE_BASE.startsWith(SUPABASE_URL) ? LIVE_SITEKEY : TEST_SITEKEY;
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const TIMEOUT_MS = 8000;
 
