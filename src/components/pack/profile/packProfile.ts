@@ -67,7 +67,7 @@ export type ProfileFieldKey =
   | 'region';
 
 export interface HumanProfile {
-  /** NOVÝ ONBOARDING (10. 12. 2026): čo pre mňa pes znamená — roommate|family|best_friend|partner|soulmate. */
+  /** NOVÝ ONBOARDING (10. 12. 2026): čo pre mňa pes znamená — roommate|family|partner (11. 12.: 3 voľby; best_friend/soulmate zo 10. 12. len v starých záznamoch). */
   dogBond?: string;
   /** NOVÝ ONBOARDING: aký som psíčkar (`KINDS` v `components/onboard/OnboardFlow.tsx`). */
   dogKinds?: string[];

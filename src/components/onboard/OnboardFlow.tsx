@@ -41,7 +41,7 @@ import breedsData from '@/data/breeds.json';
 // ════════════════════════════════════════════════════════════════════════════
 
 
-const STEPS = ['hello', 'count', 'dogs', 'you', 'kind', 'badge', 'code'] as const;
+const STEPS = ['hello', 'count', 'dogs', 'bond', 'you', 'kind', 'badge', 'code'] as const;
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
@@ -53,10 +53,18 @@ const readOnb = (): Onb => {
 };
 const writeOnb = (o: Onb) => { try { localStorage.setItem(ONB_KEY, JSON.stringify(o)); } catch { /* súkromné okno */ } };
 
+/**
+ * ČO PRE TEBA ZNAMENÁ PES (Matej 11. 12.): tri vzťahy + „plot twist" psy bez rodiny. Percentá = PODIEL VŠETKÝCH
+ * PSOV SVETA (~1 mld), spolu 100 %. 70 % bez rodiny = Matejovo zadanie (odhady voľne žijúcich psov sa pohybujú
+ * okolo 70–75 %); zvyšných 30 % rozdelené podľa toho, ako ľudia o psoch hovoria v prieskumoch — sú to ODHADY, nie
+ * meranie, a v texte stoja ako „približne".
+ */
 export const BONDS = [
-  { id: 'roommate', icon: '🏠' }, { id: 'family', icon: '👨‍👩‍👧' }, { id: 'best_friend', icon: '🤝' },
-  { id: 'partner', icon: '🎒' }, { id: 'soulmate', icon: '💛' },
+  { id: 'roommate', icon: '/icons/sys/domov.webp', pct: 15 },
+  { id: 'family', icon: '/icons/sys/doma.webp', pct: 12 },
+  { id: 'partner', icon: '/icons/sys/odznak-partak.webp', pct: 3 },
 ] as const;
+const STRAY_PCT = 70;
 export const KINDS = [
   { id: 'trips', icon: '🥾' }, { id: 'sport', icon: '🏃' }, { id: 'chill', icon: '🛋️' }, { id: 'family', icon: '👨‍👩‍👧' },
   { id: 'health', icon: '🥩' }, { id: 'learn', icon: '📚' }, { id: 'help', icon: '🤝' }, { id: 'creator', icon: '📸' },
@@ -148,6 +156,19 @@ const CSS = `
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
 .ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:14px; width:100%; max-width:520px; margin-top:8px; align-items:stretch; }
 .ob-nodog { align-items:center; }
+/* ── kolo 8 (11. 12.): čo pre teba znamená pes ── */
+.ob-rowic { flex:none; width:30px; height:30px; object-fit:contain; margin-right:-2px; }
+.ob-bonds { display:flex; flex-direction:column; gap:8px; width:100%; max-width:560px; }
+.ob-bond, .ob-stray { width:100%; display:flex; align-items:center; gap:12px; padding:7px 12px; text-align:left; }
+.ob-bond img, .ob-stray img { flex:none; width:48px; height:48px; object-fit:contain; }
+.ob-bond .tx, .ob-stray .tx { display:flex; flex-direction:column; gap:3px; min-width:0; text-transform:none !important; letter-spacing:0 !important; }
+.ob-bond .hd, .ob-stray .hd { display:flex; align-items:baseline; gap:8px; justify-content:space-between; }
+html .hf-pale .ob-bond .hd b, html .hf-pale .ob-stray .hd b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.1; color:#2B2013; }
+.ob-bond .pct, .ob-stray .pct { flex:none; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:#1D4F8A; }
+html .hf-pale .ob-bond small, html .hf-pale .ob-stray small { font-size:12.5px !important; line-height:1.3; color:rgba(43,32,19,.8); font-weight:400; }
+/* Plot twist: nevoliteľná doska — červený tón ako zákaz na bráne, tá istá geometria ako voľba. */
+.ob-stray { border-radius:12px; border:2.5px dashed #B25640; background:rgba(178,86,64,.08); }
+.ob-stray .pct { color:#B23A2E; font-size:18px; }
 /* ── kolo 7 (11. 12.) ── */
 .ob-tick { display:inline-flex; align-items:center; gap:8px; margin-left:6px; padding:0; border:0; background:none; cursor:pointer; min-width:0; }
 .ob-tick .box { flex:none; width:28px; height:28px; border-radius:8px; border:2.5px solid #2B2116; background:#FFFDF7; display:grid; place-items:center; box-shadow:0 3px 0 #B3822D; transition:background .15s; }
@@ -466,6 +487,7 @@ export function OnboardFlow() {
         {head('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?', 56)}
         <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate ob-plate">
           <div className="ob-line">
+            <img className="ob-rowic" src="/icons/sys/zivuca-legenda.webp" alt="" />
             <span>{tx('count.now', 'I have today')}</span>
             <PaleSelect width={84} value={onb.now} ariaLabel={tx('count.now', 'I have today')} options={num(10)}
               onChange={(v) => setOnb({ now: +v, ...(+v !== 1 ? { first: false } : {}) })} />
@@ -480,6 +502,7 @@ export function OnboardFlow() {
           </div>
           {!onb.first && (
             <div className="ob-line">
+              <img className="ob-rowic" src="/icons/sys/psi-anjel.webp" alt="" />
               <span>{tx('count.passed', 'I had the honour of')}</span>
               <PaleSelect width={84} value={onb.passed} ariaLabel={tx('count.passed', 'I had the honour of')} options={num(20)}
                 onChange={(v) => setOnb({ passed: +v })} />
@@ -520,6 +543,7 @@ export function OnboardFlow() {
       </div>
     );
   } else if (step === 'dogs') {
+    // Matej 11. 12. (kolo 8): *„možnosť pridať psa daj preč… pilsy podľa počtu hneď"* — karty určuje krok 2, „+" nie je.
     // Matej 11. 12. (kolo 6): *„rýchly zápis skonsolidovať a uzavrieť… bez plemena a siluety, iba foto, meno a
     // narodenie… pri zomrelých len meno a foto… snažíme sa, aby bol onboarding rýchly"*. Plemeno a siluetu
     // doplní heroflow/krst (pes ostáva NEZAPEČATENÝ, server to pustí — povinná je len fotka).
@@ -528,7 +552,7 @@ export function OnboardFlow() {
       {/* AINUBIS v strede ako na predchádzajúcich obrazovkách (Matej 11. 12.: *„bublinku daj preč, nech je to konzistentné"*). */}
       <div className="ob-hello ob-head">{head('dogs', 'Quick entry', 'Your dogs are ready below. One is enough, the rest can wait for the app.', 56)}</div>
       <div className="hf-block hf-carved pt-stack ob-dogs"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-        {cards.length > 1 && <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
+        <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
           {cards.map((c, i) => (
             <span key={c.key} className={`pt-chip ob-dogchip is-${cardState(c)}${c.key === active ? ' on' : ''}`}>
               <button type="button" className="nm" onClick={() => setActive(c.key)}>
@@ -539,9 +563,7 @@ export function OnboardFlow() {
               {c.key !== MAIN_DOG_ID && <button type="button" className="x" aria-label={tx('removeDog', 'Remove')} onClick={() => removeDog(c.key)}>×</button>}
             </span>
           ))}
-          <button type="button" className="pt-chip" onClick={() => addDog('alive')}>+ {tx('addDog', 'dog')}</button>
-          {onb.passed > 0 && <button type="button" className="pt-chip ob-dogchip" onClick={() => addDog('deceased')}>+ <img src="/icons/sys/psi-anjel.webp" alt="" /></button>}
-        </Scroller>}
+        </Scroller>
         <div className="ob-who">
           <button type="button" className={`ob-photo${cur.photo ? ' has' : ''}`} style={cur.photo ? { backgroundImage: `url(${cur.photo})` } : undefined}
             onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}
@@ -551,7 +573,6 @@ export function OnboardFlow() {
           </button>
           <input className="hf-field ob-name" style={{ flex: 1 }} placeholder={tx('name', 'Name')} value={cur.name} maxLength={60}
             onChange={(e) => patchCard(cur.key, { name: e.target.value })} />
-          {cards.length === 1 && <button type="button" className="pt-chip" onClick={() => addDog('alive')}>+ {tx('addDog', 'dog')}</button>}
         </div>
         {cur.life !== 'deceased' && (<>
           <p className="hf-legend">{tx('born', 'Born')}</p>
@@ -569,22 +590,45 @@ export function OnboardFlow() {
         <button type="button" className="hf-cta hf-dock" disabled={!cardDone(main)} onClick={toYou}>{tx('continue', 'Continue')}</button>
       </div></div>
     </>);
+  } else if (step === 'bond') {
+    // Matej 11. 12.: *„čo pre teba znamená pes… zaujímavejšie, vysvetľovacia veta… % populácie… plot twist psy bez
+    // rodiny… a až po tomto dáme meno a email"*. Tri voľby + nevoliteľná doska 70 % (misia DOGYPTU).
+    body = (
+      <div className="ob-hello has-dock">
+        {head('bond', 'What does a dog mean to you?', 'Pick the one closest to you. The numbers show how dogs live around the world.', 48)}
+        <div className="ob-bonds">
+          {BONDS.map((b) => (
+            <button key={b.id} type="button" className={`hf-pick is-pale ob-bond${onb.bond === b.id ? ' on' : ''}`} aria-pressed={onb.bond === b.id} onClick={() => setOnb({ bond: b.id })}>
+              <img src={b.icon} alt="" />
+              <span className="tx">
+                <span className="hd"><b>{tx(`bond.${b.id}`, b.id)}</b><span className="pct">≈ {b.pct} %</span></span>
+                <small>{tx(`bond.${b.id}Why`, '')}</small>
+              </span>
+            </button>
+          ))}
+          <div className="ob-stray" role="note">
+            <img src="/icons/sys/sos-strateny.webp" alt="" />
+            <span className="tx">
+              <span className="hd"><b>{tx('bond.stray', 'Dogs without a family')}</b><span className="pct">≈ {STRAY_PCT} %</span></span>
+              <small>{tx('bond.strayWhy', 'There are about a billion dogs in the world. Roughly 700 million of them have no family and no care, and many suffer. The task of DOGYPT is to bring this number down: to make life with a dog a trend everyone wants to join.')}</small>
+            </span>
+          </div>
+        </div>
+        <button type="button" className="hf-cta hf-dock" disabled={!onb.bond} onClick={() => { track('onboard_bond', { bond: onb.bond }); go('you'); }}>{tx('continue', 'Continue')}</button>
+      </div>
+    );
   } else if (step === 'you') {
-    const ok = !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase()) && !!onb.bond;
-    body = (<>
-      {say('you', 'And you?', 'What does {dog} mean to you?')}
-      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-        <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
-        <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
-        <p className="ob-label">{tx('bond.lead', '{dog} is my…', { dog: dogName })}</p>
-        <div className="ob-col">{BONDS.map((b) => (
-          <button key={b.id} type="button" className={`hf-pick${onb.bond === b.id ? ' on' : ''}`} onClick={() => setOnb({ bond: b.id })}>
-            <span className="well"><span className="ob-emo">{b.icon}</span></span><span className="tx">{tx(`bond.${b.id}`, b.id)}</span>
-          </button>
-        ))}</div>
+    const ok = !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase());
+    body = (
+      <div className="ob-hello has-dock">
+        {head('you', 'And who are you?', 'Your name and e-mail. We send the code for the app there.', 56)}
+        <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
+          <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
+          <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
+        </div></div>
         <button type="button" className="hf-cta hf-dock" disabled={!ok} onClick={() => go('kind')}>{tx('continue', 'Continue')}</button>
-      </div></div>
-    </>);
+      </div>
+    );
   } else if (step === 'kind') {
     body = (<>
       {say('kind', 'What kind of dog person are you?', 'Pick any. We show you what fits first.')}
