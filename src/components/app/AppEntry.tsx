@@ -25,7 +25,7 @@ import hlava2026 from '@/assets/app/hlava-2026.svg';
 import { RulesSheet, termsOk } from '@/components/app/TermsGate';
 import { AppWelcome } from '@/components/app/AppWelcome';
 import { callLogin, readPending, registerFreeInApp, savePending, type PubDog, type Sent } from '@/lib/appRegister';
-import { FLOW_FIRST_STEP } from '@/lib/flowMode';
+import { FLOW_FIRST_STEP, ONBOARD_V2 } from '@/lib/flowMode';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { clearFlowDraft } from '@/lib/flowDraft';
@@ -50,7 +50,7 @@ import { requestAppPush } from '@/lib/appPush';
 // Hosť dostane namiesto kódu mail s odkazom na platbu — appka to nevie a neukáže.
 // ════════════════════════════════════════════════════════════════════════════
 
-type Step = 'gate' | 'touch' | 'roz' | 'number' | 'code' | 'welcome' | 'rules' | 'perm';
+type Step = 'wait' | 'gate' | 'touch' | 'roz' | 'number' | 'code' | 'welcome' | 'rules' | 'perm';
 
 /** Povolenia sa pýtajú raz na zariadení — potom už len DOMOV. */
 const PERM_KEY = 'dogypt_app_perm_v1';
@@ -145,7 +145,7 @@ function Roz({ onHave }: { onHave: () => void }) {
           <img className="ae-roz-medal" src={hekthorFace('name')} alt="" />
           <h1 className="ae-title">{t('appEntry.roz.title')}</h1>
           <p className="ae-sub">{t('appEntry.roz.sub')}</p>
-          <button type="button" className="ae-cta" onClick={() => navigate(FLOW_FIRST_STEP)}>{t('appEntry.roz.create')}</button>
+          <button type="button" className="ae-cta" onClick={() => navigate(ONBOARD_V2 ? '/join/hello' : FLOW_FIRST_STEP)}>{ONBOARD_V2 ? t('appEntry.roz.join') : t('appEntry.roz.create')}</button>
           <button type="button" className="ae-cta ae-cta--ghost" onClick={onHave}>{t('appEntry.roz.have')}</button>
         </div>
       </div>
@@ -381,6 +381,11 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
         </button>
         {/* Krok sa po návrate z mailu otvorí sám — bez tohto by preklep v čísle zamkol človeka na hodinu. */}
         {!sent.save && <button type="button" className="ae-link ae-link--quiet" onClick={onOther}>{t('appEntry.code.other')}</button>}
+        {/* Záchrana neznámeho e-mailu (12. 12. 2026): kód nepríde tomu, kto ešte nie je v DOGYPTe (`app-login send` odpovedá vždy rovnako). */}
+        {ONBOARD_V2 && sent.entered === undefined && !sent.save && sent.email && (
+          <p className="ae-sub">{t('appEntry.code.noMail')}{' '}
+            <a className="ae-link ae-link--inl" href={`/join/hello?email=${encodeURIComponent(sent.email)}`}>{t('appEntry.code.signup')}</a></p>
+        )}
         </>}
       </form>
     </div>
@@ -455,7 +460,7 @@ export default function AppEntry() {
   const [sent, setSent] = useState<Sent | null>(readPending);
   // DEV náhľad Vitaj (`/login?app=1&vitaj=1`) — produkčný build tento kľúč ignoruje.
   const devVitaj = import.meta.env.DEV && params.get('vitaj') === '1';
-  const [step, setStep] = useState<Step>(() => (devVitaj ? 'welcome' : readPending() ? 'code' : 'gate'));
+  const [step, setStep] = useState<Step>(() => (devVitaj ? 'welcome' : params.get('joined') === '1' ? 'wait' : readPending() ? 'code' : 'gate'));
 
   const nextParam = params.get('next') ?? params.get('return');
   const target = nextParam && nextParam.startsWith('/pack') ? nextParam : '/pack';
@@ -470,7 +475,9 @@ export default function AppEntry() {
   useEffect(() => {
     let off = false;
     void supabase.auth.getSession().then(({ data }) => {
-      if (off || !data.session) return;
+      if (off) return;
+      // Po /join (`joined=1`) čakáme na session; keď chýba, ide sa bežnou cestou cez bránu.
+      if (!data.session) { setStep((st) => (st === 'wait' ? 'gate' : st)); return; }
       if (!termsOk(data.session.user)) setStep('rules');
       else if (permAsked()) goHome();
       else setStep('perm');

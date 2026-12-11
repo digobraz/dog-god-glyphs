@@ -17,7 +17,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
 import { HandTrash } from '@/components/pack/HandIcons';
 import { appTarget } from '@/lib/appStores';
+import type { PubDog } from '@/lib/appRegister';
 import { IS_APP } from '@/lib/isApp';
+import { clearFlowDraft } from '@/lib/flowDraft';
 import { EMAIL_RE } from '@/lib/checkoutDraft';
 import { track } from '@/lib/analytics';
 import breedsData from '@/data/breeds.json';
@@ -32,6 +34,7 @@ import breedsData from '@/data/breeds.json';
 //   /join/count  koľko psov mám a mal som + roky so psami
 //   /join/dogs   karta na psa: meno, fotka, narodeniny, plemeno/kríženec + silueta
 //                (povinný je prvý pes; ostatní „neskôr v appke")
+//   /join/needs  čo ťa zaujíma (multi, najviac 3)
 //   /join/you    meno, e-mail, čo pre mňa pes znamená
 //   /join/kind   aký som psíčkar (10 typov)
 //   /join/badge  štít SLUŽOBNÍK podľa rokov → zápis (hosť, NEZAPEČATENÝ) + kód
@@ -46,15 +49,15 @@ import breedsData from '@/data/breeds.json';
 
 // Krok „Aký si psíčkar" (`kind`) z /join ODIŠIEL 11. 12. 2026: onboarding je rýchly úlovok e-mailu (Matej:
 // *„onboarding má byť rýchly catch človeka a jeho emailu"*), psíčkar patrí do druhého onboardingu (heroflow/wizard v appke).
-const STEPS = ['hello', 'count', 'dogs', 'bond', 'you', 'badge', 'code'] as const;
+const STEPS = ['hello', 'count', 'dogs', 'bond', 'needs', 'you', 'badge', 'code'] as const;
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
-type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number } };
+type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number } };
 const ONB_KEY = 'dogypt_onboard_v1';
 const readOnb = (): Onb => {
-  try { return { now: 1, passed: 0, years: 3, bond: '', types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
-  catch { return { now: 1, passed: 0, first: false, years: 3, bond: '', types: [] }; }
+  try { return { now: 1, passed: 0, years: 3, bond: '', needs: [], types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
+  catch { return { now: 1, passed: 0, first: false, years: 3, bond: '', needs: [], types: [] }; }
 };
 const writeOnb = (o: Onb) => { try { localStorage.setItem(ONB_KEY, JSON.stringify(o)); } catch { /* súkromné okno */ } };
 
@@ -75,6 +78,21 @@ export const BONDS = [
 ] as const;
 /** Matej 11. 12. (kolo 11): *„dajme 71 % 16 % 11 % 2 %"*. Ikonky majú vlastné okná v továrni (`onb-*`). */
 const STRAY_PCT = 71;
+
+/** ČO ŤA ZAUJÍMA (12. 12. 2026): multi-výber, najviac 3. Ikonky = existujúce systémové nálepky (bez nových kresieb). */
+export const NEEDS = [
+  { id: 'trips', icon: '/icons/sys/pridaj-vylet.webp' },
+  { id: 'local', icon: '/icons/sys/pridaj-podujatie.webp' },
+  { id: 'health', icon: '/icons/sys/zdravie.webp' },
+  { id: 'sos', icon: '/icons/sys/sos-pomoc.webp' },
+  { id: 'nutrition', icon: '/icons/sys/krmenie.webp' },
+  { id: 'training', icon: '/icons/sys/den-training.webp' },
+  { id: 'meet', icon: '/icons/sys/svorka.webp' },
+  { id: 'help', icon: '/icons/sys/misia-help.webp' },
+  { id: 'manage', icon: '/icons/sys/kalendar.webp' },
+  { id: 'fun', icon: '/icons/sys/den-play.webp' },
+] as const;
+const NEEDS_MAX = 3;
 
 /** SLUŽOBNÍK — ten istý rebrík ako `rankBadge.tsx` (`S_FROM`). */
 const S_FROM = [0, 4, 9, 14, 19, 24, 30, 40];
@@ -183,6 +201,14 @@ html .hf-pale .ob-q select { height:46px !important; border:2.5px solid #2B2116 
 .ob-servant { flex-direction:column; align-items:stretch !important; max-width:560px; }
 .ob-servant .ob-slide { margin-top:2px; }
 .ob-servant.is-wait .top { opacity:.55; }
+/* ── krok „Čo ťa zaujíma" (12. 12.): 2 stĺpce, PC 5 — dlaždica .hf-pick, ikonka + názov ── */
+.ob-needs { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; width:100%; max-width:560px; }
+@media (min-width:768px) { .ob-needs { grid-template-columns:repeat(5,1fr); gap:10px; } html .hf-pale .ob-need { flex-direction:column; text-align:center; min-height:112px; } .ob-need img { width:44px !important; height:44px !important; } }
+html .hf-pale .ob-need { padding:6px 10px; gap:8px; min-height:54px; justify-content:flex-start; }
+.ob-need img { flex:none; width:34px; height:34px; object-fit:contain; }
+.ob-need .tx { text-transform:none !important; letter-spacing:0 !important; font-size:13px; line-height:1.15; color:#2B2013; font-weight:600; }
+.ob-need.is-off { opacity:.4; }
+@media (max-height:700px) { .ob-needs-head .hf-medal, .ob-needs-head .ob-sub { display:none; } }
 /* ── kolo 8 (11. 12.): čo pre teba znamená pes ── */
 .ob-rowic { flex:none; width:30px; height:30px; object-fit:contain; margin-right:-2px; }
 .ob-bonds { display:flex; flex-direction:column; gap:8px; width:100%; max-width:560px; }
@@ -333,6 +359,8 @@ export function OnboardFlow() {
   const [code, setCode] = useState('');
   const [verified, setVerified] = useState(false);
   const [noDog, setNoDog] = useState(false);
+  /** Psi z odpovede `app-login verify` — čísla sa prideľujú až po overení kódu (12. 12. 2026). */
+  const [numbered, setNumbered] = useState<PubDog[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const tx = (k: string, f: string, v?: Record<string, string>) => {
     const out = t(`onboard.${k}`, v);
@@ -340,6 +368,11 @@ export function OnboardFlow() {
   };
 
   useEffect(() => { setErr(null); window.scrollTo(0, 0); }, [step]);
+  // Záchrana neznámeho e-mailu z appky (`/join/hello?email=…`): predvyplní krok „you“.
+  useEffect(() => {
+    const m = (new URLSearchParams(window.location.search).get('email') || '').trim();
+    if (m && EMAIL_RE.test(m.toLowerCase()) && !useDogyptStore.getState().email) useDogyptStore.getState().setEmail(m);
+  }, []);
   if (!(STEPS as readonly string[]).includes(step)) return <Navigate to="/join/hello" replace />;
   const idx = STEPS.indexOf(step as Step);
   const go = (st: Step) => navigate(`/join/${st}`);
@@ -463,8 +496,18 @@ export function OnboardFlow() {
       if (error) throw error;
       savePending(null);
       // Odpovede o človeku do profilu JA (to isté pole `human`, žiadne nové miesto na údaje o človeku).
-      await saveHuman({ dogBond: onb.bond || undefined, yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
+      await saveHuman({ dogBond: onb.bond || undefined, needs: onb.needs.length ? onb.needs : undefined, yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
       track('onboard_verified');
+      // Čísla pridelil server až teraz (verify → `dogs`). Chýba/prázdne = fotka ešte čaká, ukážeme text bez čísla.
+      const got = (Array.isArray(data.dogs) ? (data.dogs as PubDog[]) : []).filter((d) => d && d.n != null).sort((a, b) => a.n - b.n);
+      setNumbered(got);
+      // V appke sa nekončí na webe: relácia je uložená, ďalej rovnako ako po prihlásení (pravidlá → povolenia → DOMOV) — to vie `AppEntry`.
+      if (IS_APP) {
+        try { localStorage.removeItem(ONB_KEY); } catch { /* */ }
+        useDogyptStore.getState().reset(); clearFlowDraft();
+        window.location.replace('/login?app=1&joined=1');
+        return;
+      }
       setVerified(true);
     } catch {
       setErr(tx('errSave', 'Something went wrong. Try again.'));
@@ -672,7 +715,27 @@ export function OnboardFlow() {
             </span>
           </div>
         </div>
-        <button type="button" className="hf-cta hf-dock" disabled={!onb.bond} onClick={() => { track('onboard_bond', { bond: onb.bond }); go('you'); }}>{tx('continue', 'Continue')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={!onb.bond} onClick={() => { track('onboard_bond', { bond: onb.bond }); go('needs'); }}>{tx('continue', 'Continue')}</button>
+      </div>
+    );
+  } else if (step === 'needs') {
+    // Čo ťa zaujíma (12. 12. 2026): multi-výber, najviac 3; pokračovať sa dá s aspoň jednou voľbou.
+    const picked = onb.needs;
+    const toggle = (id: string) => setOnb({ needs: picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < NEEDS_MAX ? [...picked, id] : picked });
+    body = (
+      <div className="ob-hello has-dock">
+        <div className="ob-hello ob-needs-head">{head('needs', 'What are you into?', 'Pick up to three. They decide what you see first in the app.', 48)}</div>
+        <div className="ob-needs">{NEEDS.map((n) => {
+          const on = picked.includes(n.id);
+          return (
+            <button key={n.id} type="button" className={`hf-pick is-pale ob-need${on ? ' on' : ''}${!on && picked.length >= NEEDS_MAX ? ' is-off' : ''}`} aria-pressed={on} onClick={() => toggle(n.id)}>
+              <img src={n.icon} alt="" />
+              <span className="tx">{tx(`needs.${n.id}`, n.id)}</span>
+            </button>
+          );
+        })}</div>
+        <p className="ob-later">{picked.length}/{NEEDS_MAX}</p>
+        <button type="button" className="hf-cta hf-dock" disabled={picked.length < 1} onClick={() => { track('onboard_needs', { needs: picked }); go('you'); }}>{tx('continue', 'Continue')}</button>
       </div>
     );
   } else if (step === 'you') {
@@ -703,11 +766,13 @@ export function OnboardFlow() {
     );
   } else {
     const pend = readPending();
-    const nums = Object.values(s.guestNumbers || {}).filter(Boolean).sort((a, b) => a - b);
+    const nums = numbered.map((d) => d.n);
     body = verified ? (
       <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate" style={{ alignItems: 'center' }}>
-        <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.is', '{dog} is', { dog: dogName })}</p>
-        <p className="ob-num">#{nums[0] ?? '—'}</p>
+        {nums.length ? (<>
+          <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.is', '{dog} is', { dog: numbered[0].name || dogName })}</p>
+          <p className="ob-num">#{nums[0]}</p>
+        </>) : <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.noNumber', 'We give you the number as soon as AINUBIS checks the photo. You will find it in the app.')}</p>}
         <p className="ob-big">{tx('code.welcome', 'Welcome to the universe')}</p>
         {nums.length > 1 && <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.more', 'And the rest of your pack: {list}', { list: nums.slice(1).map((n) => `#${n}`).join(', ') })}</p>}
         {/* Koniec onboardingu = čísla + stiahnutie appky (Matej 11. 12. 2026). Kým appka nie je v obchodoch
