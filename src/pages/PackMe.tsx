@@ -29,6 +29,8 @@ import { PackLayout } from '@/components/pack/PackLayout';
 import { usePackIdentity } from '@/components/pack/usePackIdentity';
 import { usePackUser, type PackDogFull } from '@/hooks/usePackUser';
 import { usePilgrimStats, usePublishPilgrimLevel, usePublishProfileStats } from '@/components/pack/usePilgrimStats';
+import { NEED_OPTIONS, bondOf, needsOf } from '@/components/pack/profile/onbBond';
+import { SysIcon } from '@/components/pack/SysIcon';
 import { useProfile, customPills, roleLabels, humanPills } from '@/components/pack/profile/packProfile';
 import { useLiked, useSaved, useReads, useDemoScrolls, pickText, scrollThumb, type DemoScroll } from '@/components/pack/vault/vaultScrolls';
 import { FEED_QUOTES, feedQuoteText, type FeedQuote } from '@/data/feedQuotes';
@@ -558,6 +560,21 @@ export default function PackMe() {
           {pills.length > 0 && (
             <div className="me-strip">
               {pills.map((p) => <span key={p.k} className="pk-pill">{p.emoji && <i>{p.emoji}</i>}{p.label}</span>)}
+            </div>
+          )}
+
+          {/* VZŤAH + ZÁUJMY z onboardingu (11. 12. 2026) — vidí len majiteľ (PackMe je vždy vlastný profil), mení sa v UPRAVIŤ PROFIL. */}
+          {(bondOf(human?.dogBond) || needsOf(human).length > 0) && (
+            <div className="me-strip">
+              {bondOf(human?.dogBond) && (
+                <span className="pk-pill">
+                  <SysIcon name={bondOf(human?.dogBond)!.icon} size={16} />
+                  {tx(`pack.onb.bond.${human?.dogBond}`, bondOf(human?.dogBond)!.fallback)}
+                </span>
+              )}
+              {NEED_OPTIONS.filter((o) => needsOf(human).includes(o.value)).map((o) => (
+                <span key={o.value} className="pk-pill">{tx(`pack.onb.need.${o.value}`, o.fallback)}</span>
+              ))}
             </div>
           )}
 

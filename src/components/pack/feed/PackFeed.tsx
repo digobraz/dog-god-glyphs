@@ -29,6 +29,7 @@ import { useLang, useT } from '@/i18n/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { usePackIdentity } from '@/components/pack/usePackIdentity';
 import { usePackUser } from '@/hooks/usePackUser';
+import { PendingDogsCard } from '@/components/pack/PendingDogsCard';
 import { useProfile } from '@/components/pack/profile/packProfile';
 import { PACK_THEME, PACK_R, PACK_SPACE, PACK_TEXT, PACK_HEAD, PACK_COL_PAD, FONT_TITLE, FONT_UI, PILL_CSS, MEDALLION_CSS, PAPER_BG } from '@/components/pack/packTheme';
 import { AINUBIS } from '@/components/pack/ainubisSkin';
@@ -238,7 +239,7 @@ export function PackFeed() {
   const { toast } = useToast();
   const { session, avatarUrl } = usePackIdentity();
   const uid = session?.user?.id ?? null;
-  const { dogs } = usePackUser(uid);
+  const { dogs, loading: dogsLoading } = usePackUser(uid);
 
   const [myPosts, setMyPosts] = useState<MePost[]>([]);
   const [topic, setTopic] = useState<string | null>(null);
@@ -662,6 +663,8 @@ export function PackFeed() {
       <div ref={colRef} className="pkf-col">
         {/* SOS (4. 11. 2026): červený blok stratených psov NAD VŠETKÝM, mimo `weave()`. Len TEST_BUILD (hook inak nevolá nič). */}
         {!searching && <FeedSosBlock rows={sosRows} />}
+        {/* ČAKAJÚ NA ZÁPIS (11. 12. 2026) — psy z /join, ktoré človek nezapísal; až po načítaní psov (inak by sa východisko zapísalo ako 0). */}
+        {!searching && <PendingDogsCard dogs={dogsLoading ? null : dogs} />}
         {searching ? (<>
           <div className="pkf-sb" role="search">
             <SearchMark size={20} />

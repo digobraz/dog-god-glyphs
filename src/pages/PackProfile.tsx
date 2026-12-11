@@ -73,6 +73,7 @@ import {
   type DogTemperamentTag,
   type ProfileFieldKey,
 } from '@/components/pack/profile/packProfile';
+import { BOND_OPTIONS, NEED_OPTIONS, needsOf } from '@/components/pack/profile/onbBond';
 import { HandCamera } from '@/components/pack/HandIcons';
 import { MisiaBody, MISIA_ON } from '@/components/pack/profile/MisiaGroup';
 import { useBeside, type Beside } from '@/components/pack/profile/profileMates';
@@ -735,6 +736,7 @@ export default function PackProfile() {
             </div>
 
             <PillPicker human={human} patchHuman={patchHuman} />
+            <BondNeedsEdit human={human} patchHuman={patchHuman} />
           </div>
 
           {/* ── 2 · MOJA SVORKA — podľa Matejovej skice 23. 10.: v rámiku KAŽDÝ ČLEN = vlastný riadok
@@ -1388,6 +1390,44 @@ function PillPicker({ human, patchHuman }: { human: HumanProfile | undefined; pa
         {ordered.map((opt) => {
           const on = selected.includes(opt.value);
           return <ProfilePill key={opt.value} option={opt} selected={on} disabled={!on && atMax} onClick={() => toggle(opt.value)} />;
+        })}
+      </div>
+    </>
+  );
+}
+
+// VZŤAH K PSOVI + ZÁUJMY z onboardingu (11. 12. 2026) — úprava na mieste prvku, rovnakou cestou (`patchHuman`) ako povaha.
+function BondNeedsEdit({ human, patchHuman }: { human: HumanProfile | undefined; patchHuman: (p: Partial<HumanProfile>) => void }) {
+  const t = useT();
+  const tx = (key: string, fallback: string) => { const v = t(key); return v === key ? fallback : v; };
+  const needs = needsOf(human);
+  const toggleNeed = (v: string) => patchHuman({ needs: needs.includes(v) ? needs.filter((x) => x !== v) : [...needs, v] } as Partial<HumanProfile>);
+  return (
+    <>
+      <div className="pe-pills-h"><span>{tx('pack.onb.bondTitle', 'What my dog means to me')}</span><span /></div>
+      <div className="pe-pills" style={{ gridTemplateRows: 'auto' }}>
+        {BOND_OPTIONS.map((o) => {
+          const on = human?.dogBond === o.value;
+          return (
+            <button key={o.value} type="button" aria-pressed={on} onClick={() => patchHuman({ dogBond: on ? undefined : o.value })}
+              className={`pf-pill inline-flex items-center gap-1${on ? ' is-selected' : ''}`}
+              style={{ borderRadius: 999, padding: '4px 8px', fontFamily: FONT_UI, fontSize: PACK_TEXT.micro, fontWeight: 600, cursor: 'pointer' }}>
+              <SysIcon name={o.icon} size={16} />{tx(`pack.onb.bond.${o.value}`, o.fallback)}
+            </button>
+          );
+        })}
+      </div>
+      <div className="pe-pills-h"><span>{tx('pack.onb.needsTitle', 'What interests me')}</span><span /></div>
+      <div className="pe-pills" style={{ gridTemplateRows: 'repeat(2,auto)' }}>
+        {NEED_OPTIONS.map((o) => {
+          const on = needs.includes(o.value);
+          return (
+            <button key={o.value} type="button" aria-pressed={on} onClick={() => toggleNeed(o.value)}
+              className={`pf-pill inline-flex items-center gap-1${on ? ' is-selected' : ''}`}
+              style={{ borderRadius: 999, padding: '4px 8px', fontFamily: FONT_UI, fontSize: PACK_TEXT.micro, fontWeight: 600, cursor: 'pointer' }}>
+              {tx(`pack.onb.need.${o.value}`, o.fallback)}
+            </button>
+          );
         })}
       </div>
     </>

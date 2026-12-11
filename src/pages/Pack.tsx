@@ -22,6 +22,7 @@ const VerseOfTheDay = lazy(() => import('@/components/pack/VerseOfTheDay').then(
 const PlanAskCard = lazy(() => import('@/components/pack/PlanAskCard').then((m) => ({ default: m.PlanAskCard })));
 import { Gateways } from '@/components/pack/Gateways';
 import { useProfile } from '@/components/pack/profile/packProfile';
+import { PendingDogsCard } from '@/components/pack/PendingDogsCard';
 import { DEV_FULL, PLANNING_LIVE, APP_NEW } from '@/lib/packFlags';
 import { DEV_NOAUTH, DEV_MOCK_DOGS, DEV_MOCK_USER } from '@/lib/devMockDogs';
 import { getAccessibleDogIds } from '@/lib/dogRights';
@@ -69,6 +70,7 @@ interface DogRow {
   created_at: string;
   pack_number?: number | null;
   owner_gender?: string | null;
+  life_status?: string | null;
 }
 
 interface PackStats {
@@ -245,7 +247,7 @@ function PackLegacy() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let dogsQuery = (supabase as any)
         .from('dogs')
-        .select('id, dog_name, owner_name, cloudinary_main_url, share_card_url, country, pack_number, created_at, owner_gender:selections->>ownerGender')
+        .select('id, dog_name, owner_name, cloudinary_main_url, share_card_url, country, pack_number, created_at, life_status, owner_gender:selections->>ownerGender')
         .in('payment_status', ['paid', 'guest']);
       dogsQuery = accessIds ? dogsQuery.in('id', accessIds) : dogsQuery.eq('user_id', u.id);
       // Poradie = psie číslo vzostupne (13. 10. 2026, Danka #42: „pri mojom profile
@@ -300,6 +302,9 @@ function PackLegacy() {
       <div className="relative flex flex-col gap-6">
         {/* Ambient drifting orbs */}
         <AmbientOrbs />
+
+        {/* ČAKAJÚ NA ZÁPIS (11. 12. 2026) — psy z /join, ktorých človek nezapísal; počet klesá s každým pridaným psom, × ju schová. */}
+        <PendingDogsCard dogs={dogs} />
 
         {/* ── JA + SVORKA (`HeroCard`) z DOMOVA ODIŠLO 23. 10. 2026 — Matej: „1blok je už teraz
             aplikovaný v /profile = vymaž ho z homepage". Meno, psy, DEVOTION a BONES nesie
