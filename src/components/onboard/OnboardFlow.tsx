@@ -15,6 +15,9 @@ import { uploadPackDogPhoto } from '@/services/cloudinaryService';
 import { callLogin, readPending, registerFreeInApp, savePending } from '@/lib/appRegister';
 import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
+import { HandTrash } from '@/components/pack/HandIcons';
+import { appTarget } from '@/lib/appStores';
+import { IS_APP } from '@/lib/isApp';
 import { EMAIL_RE } from '@/lib/checkoutDraft';
 import { track } from '@/lib/analytics';
 import breedsData from '@/data/breeds.json';
@@ -41,11 +44,13 @@ import breedsData from '@/data/breeds.json';
 // ════════════════════════════════════════════════════════════════════════════
 
 
-const STEPS = ['hello', 'count', 'dogs', 'bond', 'you', 'kind', 'badge', 'code'] as const;
+// Krok „Aký si psíčkar" (`kind`) z /join ODIŠIEL 11. 12. 2026: onboarding je rýchly úlovok e-mailu (Matej:
+// *„onboarding má byť rýchly catch človeka a jeho emailu"*), psíčkar patrí do druhého onboardingu (heroflow/wizard v appke).
+const STEPS = ['hello', 'count', 'dogs', 'bond', 'you', 'badge', 'code'] as const;
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
-type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; types: string[] };
+type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number } };
 const ONB_KEY = 'dogypt_onboard_v1';
 const readOnb = (): Onb => {
   try { return { now: 1, passed: 0, years: 3, bond: '', types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
@@ -70,11 +75,6 @@ export const BONDS = [
 ] as const;
 /** Matej 11. 12. (kolo 11): *„dajme 71 % 16 % 11 % 2 %"*. Ikonky majú vlastné okná v továrni (`onb-*`). */
 const STRAY_PCT = 71;
-export const KINDS = [
-  { id: 'trips', icon: '🥾' }, { id: 'sport', icon: '🏃' }, { id: 'chill', icon: '🛋️' }, { id: 'family', icon: '👨‍👩‍👧' },
-  { id: 'health', icon: '🥩' }, { id: 'learn', icon: '📚' }, { id: 'help', icon: '🤝' }, { id: 'creator', icon: '📸' },
-  { id: 'craft', icon: '✂️' }, { id: 'heal', icon: '🩺' },
-] as const;
 
 /** SLUŽOBNÍK — ten istý rebrík ako `rankBadge.tsx` (`S_FROM`). */
 const S_FROM = [0, 4, 9, 14, 19, 24, 30, 40];
@@ -401,6 +401,7 @@ export function OnboardFlow() {
     if (file) takeFile(file);
   };
   const takeFile = (file: File) => {
+    if (onb.rejected?.includes(active)) setOnb({ rejected: onb.rejected.filter((k) => k !== active) });
     const card = cards.find((c) => c.key === active);
     const target = targetFor(active);
     const { previewUrl, uploaded } = intakePhoto(file, target);
@@ -420,6 +421,11 @@ export function OnboardFlow() {
     st.setExtraDogs(st.extraDogs.filter((d) => done.includes(d.id)));
     track('onboard_dogs', { filled: done.length + 1, waiting });
     try { localStorage.setItem('dogypt_onboard_waiting', String(waiting)); } catch { /* */ }
+    // Po overení kódu ide do profilu (`human.dogsPending`) — appka podľa neho pripomenie psov, ktorí čakajú na zápis.
+    const kept = cards.filter((c) => c.key === MAIN_DOG_ID || done.includes(c.key));
+    const angels = kept.filter((c) => c.life === 'deceased').length;
+    setOnb({ pending: { alive: Math.max(0, onb.now - (kept.length - angels)), angels: Math.max(0, onb.passed - angels) } } as Partial<Onb>);
+    if (onb.recheck) { void register(); return; }
     go('bond');
   };
 
@@ -429,10 +435,19 @@ export function OnboardFlow() {
     setBusy(true); setErr(null);
     const r = await registerFreeInApp(lang, { onboard: true });
     setBusy(false);
+    // AINUBIS fotku zamietol ⇒ späť na fotku toho psa, ďalej to nepustí (Matej 11. 12. 2026).
+    if (!r.ok && r.error === 'rejected' && r.rejected?.length) {
+      setOnb({ rejected: r.rejected, recheck: true });
+      setActive(r.rejected[0]);
+      track('onboard_photo_rejected', { dogs: r.rejected.length });
+      go('dogs');
+      return;
+    }
     if (!r.ok) {
       setErr(r.error === 'email' ? tx('errEmail', 'Check your e-mail address.') : r.error === 'photo' ? tx('errPhoto', 'The photo is still uploading. Try again in a moment.') : tx('errSave', 'Something went wrong. Try again.'));
       return;
     }
+    setOnb({ rejected: [], recheck: false });
     track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length });
     go('code');
   };
@@ -448,7 +463,7 @@ export function OnboardFlow() {
       if (error) throw error;
       savePending(null);
       // Odpovede o človeku do profilu JA (to isté pole `human`, žiadne nové miesto na údaje o človeku).
-      await saveHuman({ dogBond: onb.bond || undefined, dogKinds: onb.types, yearsWithDogs: onb.years }).catch(() => null);
+      await saveHuman({ dogBond: onb.bond || undefined, yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
       track('onboard_verified');
       setVerified(true);
     } catch {
@@ -463,6 +478,8 @@ export function OnboardFlow() {
 
   const main = cards[0];
   const cur = cards.find((c) => c.key === active) || main;
+  /** Psi, ktorých fotku AINUBIS zamietol a človek ju ešte nevymenil (zmazaný pes sa nepočíta). */
+  const rejectedNow = (onb.rejected || []).filter((k) => cards.some((c) => c.key === k));
 
   /** Hlas onboardingu je AINUBIS (Matej 11. 12.: *„hektora dáme na heroflow/krst"*). */
   const say = (key: string, title: string, sub?: string, vars: Record<string, string> = {}, size = 88) => (
@@ -586,13 +603,13 @@ export function OnboardFlow() {
       <div className="hf-block hf-carved pt-stack ob-dogs"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         {cards.length > 1 && <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
           {cards.map((c, i) => (
-            <span key={c.key} className={`pt-chip ob-dogchip is-${cardState(c)}${c.key === active ? ' on' : ''}`}>
+            <span key={c.key} className={`pt-chip ob-dogchip is-${rejectedNow.includes(c.key) ? 'empty' : cardState(c)}${c.key === active ? ' on' : ''}`}>
               <button type="button" className="nm" onClick={() => setActive(c.key)}>
                 <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
                 {c.name || tx('dogN', 'Dog {n}', { n: String(i + 1) })}
               </button>
               {/* Ďalšieho psa sa dá zmazať (Matej: *„pri + psoch sa nedajú zmazať, ak by niekto omylom klikol"*). Prvý pes nie. */}
-              {c.key !== MAIN_DOG_ID && <button type="button" className="x" aria-label={tx('removeDog', 'Remove')} onClick={() => removeDog(c.key)}>×</button>}
+              {c.key !== MAIN_DOG_ID && <button type="button" className="x" aria-label={tx('removeDog', 'Remove')} onClick={() => removeDog(c.key)}><HandTrash size={12} /></button>}
             </span>
           ))}
         </Scroller>}
@@ -625,7 +642,11 @@ export function OnboardFlow() {
           </>);
         })()}
         {cardDone(main) && cards.some((c) => !cardDone(c)) && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={!cardDone(main)} onClick={toYou}>{tx('continue', 'Continue')}</button>
+        {rejectedNow.includes(cur.key) && <p className="ob-err">{tx('rejected', 'AINUBIS did not accept this photo. Upload one where {dog} is clearly visible.', { dog: cur.name || tx('yourDog', 'your dog') })}</p>}
+        {err && <p className="ob-err">{err}</p>}
+        <button type="button" className="hf-cta hf-dock" disabled={!cardDone(main) || busy || rejectedNow.length > 0} onClick={toYou}>
+          {busy ? tx('checking', 'AINUBIS is checking the photos…') : onb.recheck ? tx('recheck', 'Check again') : tx('continue', 'Continue')}
+        </button>
       </div></div>
     </>);
   } else if (step === 'bond') {
@@ -663,25 +684,9 @@ export function OnboardFlow() {
           <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
           <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
         </div></div>
-        <button type="button" className="hf-cta hf-dock" disabled={!ok} onClick={() => go('kind')}>{tx('continue', 'Continue')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={!ok} onClick={() => go('badge')}>{tx('continue', 'Continue')}</button>
       </div>
     );
-  } else if (step === 'kind') {
-    body = (<>
-      {say('kind', 'What kind of dog person are you?', 'Pick any. We show you what fits first.')}
-      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-        <div className="ob-grid">{KINDS.map((k) => {
-          const on = onb.types.includes(k.id);
-          return (
-            <button key={k.id} type="button" className={`hf-pick${on ? ' on' : ''}`}
-              onClick={() => setOnb({ types: on ? onb.types.filter((x) => x !== k.id) : [...onb.types, k.id] })}>
-              <span className="ob-emo">{k.icon}</span><span className="tx">{tx(`kind.${k.id}`, k.id)}</span>
-            </button>
-          );
-        })}</div>
-        <button type="button" className="hf-cta hf-dock" disabled={!onb.types.length} onClick={() => go('badge')}>{tx('continue', 'Continue')}</button>
-      </div></div>
-    </>);
   } else if (step === 'badge') {
     const y = onb.years;
     body = (
@@ -693,7 +698,7 @@ export function OnboardFlow() {
           {tx(`badge.bond.${onb.bond || 'family'}`, '')} {tx('badge.poop', 'Every poop COUNTS.')}
         </p>
         {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={register}>{busy ? '…' : tx('badge.cta', 'Get {dog}’s number', { dog: dogName })}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={register}>{busy ? tx('checking', 'AINUBIS is checking the photos…') : tx('badge.cta', 'Get {dog}’s number', { dog: dogName })}</button>
       </div></div>
     );
   } else {
@@ -705,7 +710,17 @@ export function OnboardFlow() {
         <p className="ob-num">#{nums[0] ?? '—'}</p>
         <p className="ob-big">{tx('code.welcome', 'Welcome to the universe')}</p>
         {nums.length > 1 && <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.more', 'And the rest of your pack: {list}', { list: nums.slice(1).map((n) => `#${n}`).join(', ') })}</p>}
-        <button type="button" className="hf-cta hf-dock" onClick={() => { try { localStorage.removeItem(ONB_KEY); } catch { /* */ } navigate('/pack', { replace: true }); }}>{tx('code.enter', 'Enter DOGYPT')}</button>
+        {/* Koniec onboardingu = čísla + stiahnutie appky (Matej 11. 12. 2026). Kým appka nie je v obchodoch
+            (`APP_IN_STORES`), vedie do webovej appky `/pack`; v natívnej appke vždy rovno dnu. */}
+        {(() => {
+          const tgt = IS_APP ? { href: '/pack', store: false } : appTarget();
+          const leave = () => { try { localStorage.removeItem(ONB_KEY); } catch { /* */ } track('onboard_done', { store: tgt.store });
+            if (tgt.store) window.location.href = tgt.href; else navigate(tgt.href, { replace: true }); };
+          return (<>
+            <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.next', 'Next step is in the app: there {dog} gets the heroglyph and a place on the wall.', { dog: dogName })}</p>
+            <button type="button" className="hf-cta hf-dock" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('code.enter', 'Enter DOGYPT')}</button>
+          </>);
+        })()}
       </div></div>
     ) : (<>
       {say('code', 'One last thing', 'We sent a code to {mail}.', { mail: pend?.masked || '' })}

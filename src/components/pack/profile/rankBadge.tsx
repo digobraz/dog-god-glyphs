@@ -16,6 +16,7 @@ import { pluralKey } from '@/lib/plural';
 import { PILGRIM_FROM as P_FROM, stepOf, pilgrimColors, pilgrimImg } from '@/lib/packTiers';
 import { BrandIcon } from '@/components/pack/BrandIcon';
 import { ThinArrow } from '@/components/pack/ThinArrow';
+import { useProfile } from './packProfile';
 import { BADGE_SHELF_CSS, BadgeShelf, BadgeDetail, badgeCounts, daysWithin, useMyActivity } from './badgeShelf';
 
 /** Odznaky namiesto pilulky DEVOTION + PÚTNIK. Členovia na webe ich nevidia. */
@@ -160,6 +161,11 @@ export function useServantSpan(dogs: ServDog[], enabled: boolean): { years: numb
     }).catch(() => {});
     return () => { alive = false; };
   }, [key, enabled, rev]);
+  // NOVÝ ONBOARDING (11. 12. 2026): roky, ktoré človek zadal v /join, sú DNO — SLUŽOBNÍK = vyššie z nich
+  // a z „Spolu od". Inak onboarding ukáže LVL 12 a appka 0, kým nikto nevyplní „Spolu od".
+  const { profile } = useProfile();
+  const claimed = enabled ? profile?.human?.yearsWithDogs : undefined;
+  if (typeof claimed === 'number' && claimed > 0 && (years == null || claimed > years)) return { years: claimed, days, toNext: null };
   return { years, days, toNext };
 }
 

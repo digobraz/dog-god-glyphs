@@ -69,8 +69,10 @@ export type ProfileFieldKey =
 export interface HumanProfile {
   /** NOVÝ ONBOARDING (10. 12. 2026): čo pre mňa pes znamená — roommate|family|soulmate (11. 12.; best_friend/partner zo starších kôl len v starých záznamoch). */
   dogBond?: string;
-  /** NOVÝ ONBOARDING: aký som psíčkar (`KINDS` v `components/onboard/OnboardFlow.tsx`). */
+  /** NOVÝ ONBOARDING (10. 12.): aký som psíčkar. Od 11. 12. sa v /join nezbiera (presun do heroflowu/wizardu), ostáva pre staré záznamy. */
   dogKinds?: string[];
+  /** NOVÝ ONBOARDING (11. 12.): psi z kroku „Tvoji psi", ktorých človek v /join nezapísal — appka ich pripomenie. */
+  dogsPending?: { alive: number; angels: number };
   /** NOVÝ ONBOARDING: roky so psami, ako ich človek zadal. SLUŽOBNÍK = vyššie z tohto a z „Spolu od“. */
   yearsWithDogs?: number;
   interests: ActivityTag[];
