@@ -64,11 +64,12 @@ const writeOnb = (o: Onb) => { try { localStorage.setItem(ONB_KEY, JSON.stringif
 // 11. 12. (kolo 10) Matej: *„len 3, namiesto parťáka dušu… spolubývajúci 21 %, člen rodiny 14 %, duša 2 %, ostatní bez domova"*.
 // 63 % bez rodiny sedí so zdrojmi: ~75 % psov žije voľne, ale časť z nich má majiteľa (dedinské a dvorové psy).
 export const BONDS = [
-  { id: 'roommate', icon: '/icons/sys/domov.webp', pct: 21 },
-  { id: 'family', icon: '/icons/sys/doma.webp', pct: 14 },
-  { id: 'soulmate', icon: '/icons/sys/kviz-vztahy.webp', pct: 2 },
+  { id: 'roommate', icon: '/icons/sys/onb-spolubyvajuci.webp', pct: 16 },
+  { id: 'family', icon: '/icons/sys/onb-rodina.webp', pct: 11 },
+  { id: 'soulmate', icon: '/icons/sys/onb-dusa.webp', pct: 2 },
 ] as const;
-const STRAY_PCT = 63;
+/** Matej 11. 12. (kolo 11): *„dajme 71 % 16 % 11 % 2 %"*. Ikonky majú vlastné okná v továrni (`onb-*`). */
+const STRAY_PCT = 71;
 export const KINDS = [
   { id: 'trips', icon: '🥾' }, { id: 'sport', icon: '🏃' }, { id: 'chill', icon: '🛋️' }, { id: 'family', icon: '👨‍👩‍👧' },
   { id: 'health', icon: '🥩' }, { id: 'learn', icon: '📚' }, { id: 'help', icon: '🤝' }, { id: 'creator', icon: '📸' },
@@ -96,7 +97,7 @@ type Breed = { id: number; en: string; sk: string; patron: string; group: string
 const BREEDS = (breedsData as { breeds: Breed[] }).breeds;
 
 /** Jeden pes v onboardingu — hlavný (store polia) alebo ďalší (`extraDogs`). */
-type Card = { key: string; name: string; photo: string | null; birthday: string; life: 'alive' | 'deceased'; breed: string; patron: string; cat: string; mix: boolean };
+type Card = { key: string; name: string; photo: string | null; birthday: string; death: string; life: 'alive' | 'deceased'; breed: string; patron: string; cat: string; mix: boolean };
 
 /** Plemeno a silueta v TÝCH ISTÝCH kľúčoch ako heroflow (`PatronScreen`): `breedType` · `breed` (`Mixed` pri krížencovi) · `mixBreed1` · `patronSvg` · `patronCategory`. */
 const breedOf = (e: Record<string, string>) => {
@@ -111,11 +112,11 @@ function useCards(): Card[] {
     const sel = s.selections;
     const mainBd = sel.birthdayYear ? `${sel.birthdayYear}-${sel.birthdayMonth || '01'}-${sel.birthdayDay || '01'}` : '';
     const main: Card = {
-      key: MAIN_DOG_ID, name: s.dogName, photo: s.dogPhotoUrl || null, birthday: mainBd, life: s.lifeStatus,
+      key: MAIN_DOG_ID, name: s.dogName, photo: s.dogPhotoUrl || null, birthday: mainBd, death: s.deathDate || '', life: s.lifeStatus,
       ...breedOf(ess(MAIN_DOG_ID)),
     };
     return [main, ...s.extraDogs.map((d) => ({
-      key: d.id, name: d.name, photo: d.photoUrl, birthday: d.birthday, life: d.lifeStatus,
+      key: d.id, name: d.name, photo: d.photoUrl, birthday: d.birthday, death: d.deathDate || '', life: d.lifeStatus,
       ...breedOf(ess(d.id)),
     }))];
   }, [s]);
@@ -130,6 +131,10 @@ function patchCard(key: string, p: Partial<Card>) {
   if ('life' in p) {
     if (key === MAIN_DOG_ID) st.setLifeStatus(p.life!);
     else st.setExtraDogs(useDogyptStore.getState().extraDogs.map((d) => (d.id === key ? { ...d, lifeStatus: p.life! } : d)));
+  }
+  if ('death' in p) {
+    if (key === MAIN_DOG_ID) st.setDeathDate(p.death || null);
+    else st.setExtraDogs(useDogyptStore.getState().extraDogs.map((d) => (d.id === key ? { ...d, deathDate: p.death || null } : d)));
   }
   if ('birthday' in p) {
     const bd = p.birthday!;
@@ -160,6 +165,8 @@ const CSS = `
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
 .ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:14px; width:100%; max-width:520px; margin-top:8px; align-items:stretch; }
 .ob-nodog { align-items:center; }
+/* Krajný odznak posuvníka: miesto ostáva (koľaj sa nehýbe), obrázok len zmizne. */
+.ob-slide .end.is-gone { visibility:hidden; }
 /* ── kolo 9 (11. 12.): krok 2 vzdušne — tri dlaždice s číslom + doska SLUŽOBNÍKA ── */
 .ob-qs { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; max-width:560px; }
 .ob-q { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px 14px; border-radius:16px;
@@ -553,14 +560,15 @@ export function OnboardFlow() {
             </div>
           </div>
           <div className="ob-slide">
-            <img className="end" src="/icons/pack/rank/servant-0.webp" alt="" />
+            {/* Krajný odznak zmizne, keď na ňom stojí jazdec (Matej 11. 12.: *„aby neboli dva vedľa seba"*). */}
+            <img className={`end${onb.yearsSet && tier === 0 ? ' is-gone' : ''}`} src="/icons/pack/rank/servant-0.webp" alt="" />
             <div className="trk" style={{ ['--p' as string]: `${pct}%` }}>
               <span className="fill" />
               {onb.yearsSet ? <img className="thumb" src={`/icons/pack/rank/servant-${tier}.webp`} alt="" /> : <span className="knob" />}
               <input type="range" min={0} max={YEARS_MAX} value={Math.min(y, YEARS_MAX)} aria-label={tx('count.qYears', 'Years with dogs')}
                 onChange={(e) => setOnb({ years: +e.target.value, yearsSet: true })} />
             </div>
-            <img className="end" src="/icons/pack/rank/servant-7.webp" alt="" />
+            <img className={`end${onb.yearsSet && tier === S_FROM.length - 1 ? ' is-gone' : ''}`} src="/icons/pack/rank/servant-7.webp" alt="" />
           </div>
         </div>
         <button type="button" className="hf-cta hf-dock" disabled={onb.now + onb.passed < 1 || !onb.yearsSet} onClick={toDogs}>{tx('continue', 'Continue')}</button>
@@ -576,7 +584,7 @@ export function OnboardFlow() {
       {/* AINUBIS v strede ako na predchádzajúcich obrazovkách (Matej 11. 12.: *„bublinku daj preč, nech je to konzistentné"*). */}
       <div className="ob-hello ob-head">{head('dogs', 'Quick entry', 'Your dogs are ready below. One is enough, the rest can wait for the app.', 56)}</div>
       <div className="hf-block hf-carved pt-stack ob-dogs"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-        <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
+        {cards.length > 1 && <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
           {cards.map((c, i) => (
             <span key={c.key} className={`pt-chip ob-dogchip is-${cardState(c)}${c.key === active ? ' on' : ''}`}>
               <button type="button" className="nm" onClick={() => setActive(c.key)}>
@@ -587,7 +595,7 @@ export function OnboardFlow() {
               {c.key !== MAIN_DOG_ID && <button type="button" className="x" aria-label={tx('removeDog', 'Remove')} onClick={() => removeDog(c.key)}>×</button>}
             </span>
           ))}
-        </Scroller>
+        </Scroller>}
         <div className="ob-who">
           <button type="button" className={`ob-photo${cur.photo ? ' has' : ''}`} style={cur.photo ? { backgroundImage: `url(${cur.photo})` } : undefined}
             onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}
@@ -598,18 +606,24 @@ export function OnboardFlow() {
           <input className="hf-field ob-name" style={{ flex: 1 }} placeholder={tx('name', 'Name')} value={cur.name} maxLength={60}
             onChange={(e) => patchCard(cur.key, { name: e.target.value })} />
         </div>
-        {cur.life !== 'deceased' && (<>
-          <p className="hf-legend">{tx('born', 'Born')}</p>
-          <DateDropdowns
-            {...(() => { const [yy, m, d] = (cur.birthday || '').split('-').map(Number); return { day: d || 1, month: m || 1, year: yy || new Date().getFullYear() }; })()}
-            key={cur.key}
-            empty={!cur.birthday}
-            emptyLabels={{ day: t('heroglyph.flow.dogs.phDay'), month: t('heroglyph.flow.dogs.phMonth'), year: t('heroglyph.flow.dogs.phYear') }}
-            minYear={new Date().getFullYear() - 30} maxYear={new Date().getFullYear()} maxDate={new Date()} skin="pale"
-            onChange={(d, m, yy) => patchCard(cur.key, { birthday: `${yy}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` })}
-          />
-        </>)}
-        {cur.life === 'deceased' && <p className="hf-legend">{tx('rainbowNote', 'Across the rainbow bridge. A name and a photo are enough.')}</p>}
+        {/* Psí anjel má narodenie AJ úmrtie (Matej 11. 12.), obe nepovinné; živý pes narodenie povinne. */}
+        {(() => {
+          const dd = (v: string, key: string, onPick: (iso: string) => void) => {
+            const [yy, m, d] = (v || '').split('-').map(Number);
+            return <DateDropdowns key={key} day={d || 1} month={m || 1} year={yy || new Date().getFullYear()} empty={!v}
+              emptyLabels={{ day: t('heroglyph.flow.dogs.phDay'), month: t('heroglyph.flow.dogs.phMonth'), year: t('heroglyph.flow.dogs.phYear') }}
+              minYear={new Date().getFullYear() - 40} maxYear={new Date().getFullYear()} maxDate={new Date()} skin="pale"
+              onChange={(d2, m2, y2) => onPick(`${y2}-${String(m2).padStart(2, '0')}-${String(d2).padStart(2, '0')}`)} />;
+          };
+          return (<>
+            <p className="hf-legend">{tx('born', 'Born')}</p>
+            {dd(cur.birthday, `b-${cur.key}`, (iso) => patchCard(cur.key, { birthday: iso }))}
+            {cur.life === 'deceased' && (<>
+              <p className="hf-legend">{tx('died', 'Crossed the rainbow bridge')}</p>
+              {dd(cur.death, `d-${cur.key}`, (iso) => patchCard(cur.key, { death: iso }))}
+            </>)}
+          </>);
+        })()}
         {cardDone(main) && cards.some((c) => !cardDone(c)) && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
         <button type="button" className="hf-cta hf-dock" disabled={!cardDone(main)} onClick={toYou}>{tx('continue', 'Continue')}</button>
       </div></div>
@@ -630,7 +644,7 @@ export function OnboardFlow() {
           ))}</div>
           <p className={`ob-bondwhy${onb.bond ? '' : ' is-hint'}`}>{onb.bond ? tx(`bond.${onb.bond}Why`, '') : tx('bond.pick', 'Tap the one that fits you.')}</p>
           <div className="ob-stray" role="note">
-            <img src="/icons/sys/sos-strateny.webp" alt="" />
+            <img src="/icons/sys/onb-bez-rodiny.webp" alt="" />
             <span className="tx">
               <span className="hd"><b>{tx('bond.stray', 'Dogs without a family')}</b><span className="pct">≈ {STRAY_PCT} %</span></span>
               <small>{tx('bond.strayWhy', 'There are about a billion dogs in the world. Roughly 700 million of them have no family and no care, and many suffer. The task of DOGYPT is to bring this number down: to make life with a dog a trend everyone wants to join.')}</small>
