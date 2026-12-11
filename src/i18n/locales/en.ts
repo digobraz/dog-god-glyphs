@@ -9768,6 +9768,8 @@ export const en = {
   'onboard.addDog': "dog",
   'onboard.dogs.title': "Quick entry",
   'onboard.dogs.sub': "One dog is enough. Add more with + or later in the app.",
+  'onboard.removeDog': "Remove",
+  'onboard.rainbowNote': "Across the rainbow bridge. A name and a photo are enough.",
   'onboard.count.servantLabel': "Servant badge",
   'onboard.count.servantWhy': "This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!",
   'onboard.count.servantName': "SERVANT {n}",

@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useDogyptStore, newExtraDog, MAIN_DOG_ID, type ExtraDog } from '@/store/dogyptStore';
 import { PageTopBar } from '@/components/PageTopBar';
 import { DateDropdowns, PaleSelect } from '@/components/DateDropdowns';
-import { BreedField, CAT_IDS, svgsFor, patronUrl, PATRON_CSS } from '@/components/screens/PatronScreen';
+import { PATRON_CSS } from '@/components/screens/PatronScreen';
 import { Scroller, FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
 import ainubisHead from '@/assets/ainubis-head.webp';
 import { useLang, useT } from '@/i18n/LanguageContext';
@@ -135,16 +135,17 @@ function putEss(key: string, k: string, v: string) {
 }
 
 // Fotka je povinná aj pri psovi za mostom — bez nej AINUBIS psa zamietne a číslo sa uvoľní.
-const cardDone = (c: Card) => !!c.name.trim() && !!c.photo && (c.life === 'deceased' || (!!c.birthday && !!c.patron && (c.mix || !!c.breed)));
+/** Rýchly zápis (11. 12.): živý pes = fotka + meno + narodenie; pes za mostom = fotka + meno. */
+const cardDone = (c: Card) => !!c.name.trim() && !!c.photo && (c.life === 'deceased' || !!c.birthday);
 
 const CSS = `
 /* ── 11. 12. 2026: brána AINUBIS + počty + rýchly zápis — materiál z heroflowu, nové sú len rozloženia ── */
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
-.ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:12px; width:100%; max-width:440px; margin-top:8px; align-items:stretch; }
+.ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:14px; width:100%; max-width:520px; margin-top:8px; align-items:stretch; }
 .ob-nodog { align-items:center; }
 /* Druhá voľba = appkové tlačidlo .pk-b3--paper (papyrus3d.ts), len šírka a výška CTA. */
 .ob-ghost { width:100%; height:40px; font-size:18px; letter-spacing:.04em; text-transform:uppercase; }
-.ob-sub b { font-weight:700; color:#2B2013; }
+html .hf-pale .ob-sub b { font-weight:800 !important; color:#1E150B; }
 .ob-plate { gap:8px; text-align:left; }
 .ob-line { display:flex; align-items:center; gap:10px; width:100%; font-family:'Space Grotesk',sans-serif; font-size:16px; color:rgba(43,32,19,.9); flex-wrap:wrap; }
 .ob-yv { margin-left:auto; color:#1D4F8A; font-size:20px; }
@@ -167,8 +168,9 @@ const CSS = `
 html .hf-pale .ob-servant .nm { margin:2px 0 4px; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:22px; line-height:1.1; color:#2B2013; }
 .ob-servant .tx { margin:0; font-family:'Space Grotesk',sans-serif; font-size:14px; line-height:1.4; color:rgba(43,32,19,.88); }
 /* Brána: dve klikateľné dlaždice pod sebou — značka + popis. */
-.ob-door { width:100%; min-height:88px; gap:16px; padding:8px 16px; }
-.ob-door img { flex:none; width:76px; height:76px; object-fit:contain; }
+.ob-door { width:100%; min-height:112px; gap:18px; padding:10px 18px; }
+.ob-door img { flex:none; width:96px; height:96px; object-fit:contain; }
+@media (min-width:768px) { .ob-door { min-height:140px; } .ob-door img { width:124px; height:124px; } html .hf-pale .ob-door .tx b { font-size:30px !important; } }
 .ob-door .tx { display:flex; flex-direction:column; gap:2px; text-transform:none !important; letter-spacing:0 !important; }
 html .hf-pale .ob-door .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:24px; white-space:nowrap; line-height:1.1; color:#2B2013; }
 .ob-door .tx small { font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600; white-space:nowrap; }
@@ -176,8 +178,19 @@ html .hf-pale .ob-door .tx b { font-family:'LT Museum','Cinzel',serif !important
 .ob-door.no .tx small { color:#B23A2E; }
 /* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.). */
 .ob-gap { display:block; flex:none; height:20px; }
-.ob-first { margin-left:auto; }
-.ob-first .lbl { font-size:14px !important; }
+.ob-line { flex-wrap:nowrap; }
+.ob-line > span { white-space:nowrap; }
+/* Prvý pes: holé zaškrtnutie v riadku, BEZ bloku (Matej 11. 12.) — blok patrí roletám s číslom. */
+html .hf-pale .ob-first { width:auto; flex:1 1 auto; min-width:0; margin-left:4px; padding:0; border:0 !important; background:none !important; box-shadow:none !important; }
+html .hf-pale .ob-first .lbl { font-size:14px !important; line-height:1.2; white-space:normal; }
+/* Roleta s číslom = blok ako pole formulára v šate P3D (tmavý lem + zlatý spodok). */
+html .hf-pale .ob-line select { height:46px !important; border:2.5px solid #2B2116 !important; border-radius:12px !important; background:linear-gradient(180deg,#fff,#F7EBCF) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D !important; font-size:17px !important; }
+.ob-servant .lvl { display:inline-block; vertical-align:middle; margin-left:6px; padding:3px 9px; border-radius:999px; font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:700; letter-spacing:.08em; color:#EFD79A; background:linear-gradient(180deg,#26619C,#0A1A4A); }
+.ob-dogchip { display:inline-flex; align-items:center; gap:2px; padding-right:4px; }
+.ob-dogchip button { background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; }
+.ob-dogchip .x { width:22px; height:22px; border-radius:999px; font-size:16px; line-height:1; opacity:.6; }
+.ob-dogchip .x:hover { opacity:1; background:rgba(178,86,64,.15); }
 .ob-who { display:flex; gap:12px; width:100%; align-items:center; }
 .ob-row { display:flex; gap:8px; width:100%; flex-wrap:wrap; }
 .ob-row .hf-pick { width:auto; flex:1 1 0; justify-content:center; padding:10px 8px; }
@@ -242,8 +255,6 @@ export function OnboardFlow() {
   const [code, setCode] = useState('');
   const [verified, setVerified] = useState(false);
   const [noDog, setNoDog] = useState(false);
-  const [catOpen, setCatOpen] = useState<Record<string, string>>({});
-  const setCat = (k: string, c: string) => setCatOpen((m) => ({ ...m, [k]: c }));
   const fileRef = useRef<HTMLInputElement>(null);
   const tx = (k: string, f: string, v?: Record<string, string>) => {
     const out = t(`onboard.${k}`, v);
@@ -267,6 +278,11 @@ export function OnboardFlow() {
     st.setMainDogPos(0);
     track('onboard_count', { now: onb.now, passed: onb.passed, first: onb.first, years: onb.years });
     go('dogs');
+  };
+  const removeDog = (key: string) => {
+    const st = useDogyptStore.getState();
+    st.setExtraDogs(st.extraDogs.filter((d) => d.id !== key));
+    if (active === key) setActive(MAIN_DOG_ID);
   };
   const addDog = (life: 'alive' | 'deceased') => {
     const st = useDogyptStore.getState();
@@ -356,7 +372,6 @@ export function OnboardFlow() {
 
   const main = cards[0];
   const cur = cards.find((c) => c.key === active) || main;
-  const cat = catOpen[cur.key] || cur.cat || CAT_IDS[0];
 
   /** Hlas onboardingu je AINUBIS (Matej 11. 12.: *„hektora dáme na heroflow/krst"*). */
   const say = (key: string, title: string, sub?: string, vars: Record<string, string> = {}, size = 88) => (
@@ -421,7 +436,7 @@ export function OnboardFlow() {
             <span>{onb.now === 1 ? tx('count.dog1', 'dog') : tx('count.dogN', 'dogs')}</span>
             {/* Prvý pes = zaškrtnutie v TOM ISTOM riadku (`.hf-chk--inline`, variant z heroflowu). */}
             {onb.now === 1 && (
-              <button type="button" className={`hf-chk hf-chk--inline ob-first${onb.first ? ' on' : ''}`} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
+              <button type="button" className={`hf-chk ob-first${onb.first ? ' on' : ''}`} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
                 {CHECK}<span className="lbl">{tx('count.first', 'My first dog ever')}</span>
               </button>
             )}
@@ -458,7 +473,7 @@ export function OnboardFlow() {
               <img src={`/icons/pack/rank/servant-${tier}.webp`} alt="" />
               <div>
                 <p className="lbl">{tx('count.servantLabel', 'Servant badge')}</p>
-                <h3 className="nm">{tx('count.servantName', 'SERVANT {n}', { n: String(y) })}</h3>
+                <h3 className="nm">{tx('count.servantName', 'SERVANT {n}', { n: String(y) })} <span className="lvl">LVL {tier + 1}</span></h3>
                 <p className="tx">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
               </div>
             </div>
@@ -468,19 +483,22 @@ export function OnboardFlow() {
       </div>
     );
   } else if (step === 'dogs') {
-    // Matej 11. 12.: *„jednoduchý zápis… ikonky psov musia mať aj kategórie ako v heroflow, hore nadpis rýchly
-    // zápis a pod pokračovať, stačí jeden… chýba kríženec"*. Pole plemena, kategórie aj siluety sú TIE ISTÉ
-    // komponenty ako v heroflowe (`PatronScreen`) — žiadny nový dizajn.
-    const breedVal = cur.breed;
+    // Matej 11. 12. (kolo 6): *„rýchly zápis skonsolidovať a uzavrieť… bez plemena a siluety, iba foto, meno a
+    // narodenie… pri zomrelých len meno a foto… snažíme sa, aby bol onboarding rýchly"*. Plemeno a siluetu
+    // doplní heroflow/krst (pes ostáva NEZAPEČATENÝ, server to pustí — povinná je len fotka).
     body = (<>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       {say('dogs', 'Quick entry', 'One dog is enough. Add more with + or later in the app.', {}, 64)}
       <div className="hf-block hf-carved pt-stack ob-dogs"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         {cards.length > 1 && <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
           {cards.map((c, i) => (
-            <button key={c.key} type="button" className={`pt-chip${c.key === active ? ' on' : ''}`} onClick={() => setActive(c.key)}>
-              {c.life === 'deceased' ? '🌈 ' : ''}{c.name || tx('dogN', 'Dog {n}', { n: String(i + 1) })}{cardDone(c) ? ' ✓' : ''}
-            </button>
+            <span key={c.key} className={`pt-chip ob-dogchip${c.key === active ? ' on' : ''}`}>
+              <button type="button" className="nm" onClick={() => setActive(c.key)}>
+                {c.life === 'deceased' ? '🌈 ' : ''}{c.name || tx('dogN', 'Dog {n}', { n: String(i + 1) })}{cardDone(c) ? ' ✓' : ''}
+              </button>
+              {/* Ďalšieho psa sa dá zmazať (Matej: *„pri + psoch sa nedajú zmazať, ak by niekto omylom klikol"*). Prvý pes nie. */}
+              {c.key !== MAIN_DOG_ID && <button type="button" className="x" aria-label={tx('removeDog', 'Remove')} onClick={() => removeDog(c.key)}>×</button>}
+            </span>
           ))}
           <button type="button" className="pt-chip" onClick={() => addDog('alive')}>+ {tx('addDog', 'dog')}</button>
           {onb.passed > 0 && <button type="button" className="pt-chip" onClick={() => addDog('deceased')}>+ 🌈</button>}
@@ -496,50 +514,18 @@ export function OnboardFlow() {
             onChange={(e) => patchCard(cur.key, { name: e.target.value })} />
           {cards.length === 1 && <button type="button" className="pt-chip" onClick={() => addDog('alive')}>+ {tx('addDog', 'dog')}</button>}
         </div>
-        <p className="hf-legend">{cur.life === 'deceased' ? tx('bornOpt', 'Born (optional)') : tx('born', 'Born')}</p>
-        <DateDropdowns
-          {...(() => { const [yy, m, d] = (cur.birthday || '').split('-').map(Number); return { day: d || 1, month: m || 1, year: yy || new Date().getFullYear() }; })()}
-          key={cur.key}
-          empty={!cur.birthday}
-          emptyLabels={{ day: t('heroglyph.flow.dogs.phDay'), month: t('heroglyph.flow.dogs.phMonth'), year: t('heroglyph.flow.dogs.phYear') }}
-          minYear={new Date().getFullYear() - 30} maxYear={new Date().getFullYear()} maxDate={new Date()} skin="pale"
-          onChange={(d, m, yy) => patchCard(cur.key, { birthday: `${yy}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` })}
-        />
-        <div className="pt-breedrow">
-          <BreedField key={`${cur.key}|${cur.mix}`} value={breedVal}
-            placeholder={cur.mix ? t('heroglyph.flow.breed.mix.placeholder1') : t('heroglyph.flow.breed.one.placeholder')}
-            onPick={(name, group) => {
-              putEss(cur.key, cur.mix ? 'mixBreed1' : 'breed', name);
-              if (cur.mix) putEss(cur.key, 'breed', 'Mixed');
-              if (group) setCat(cur.key, group);
-              const b = BREEDS.find((x) => x.en === name && x.group === group);
-              if (b && !cur.patron) { putEss(cur.key, 'patronCategory', group); putEss(cur.key, 'patronSvg', `${b.patron}.svg`); }
-            }}
-            onClear={() => putEss(cur.key, cur.mix ? 'mixBreed1' : 'breed', '')} />
-          <button type="button" className={`pt-mix${cur.mix ? ' on' : ''}`} aria-pressed={cur.mix}
-            onClick={() => {
-              const next = !cur.mix;
-              putEss(cur.key, 'breedType', next ? 'mix' : 'purebred');
-              if (next) { putEss(cur.key, 'mixBreed1', cur.breed); putEss(cur.key, 'breed', 'Mixed'); }
-              else { putEss(cur.key, 'breed', cur.breed); putEss(cur.key, 'mixBreed2', ''); }
-            }}>{t('heroglyph.flow.breed.type.mix')}</button>
-        </div>
-        <p className="hf-legend">{t('heroglyph.flow.breed.legend')}</p>
-        <Scroller rowClass="pt-cats" measureKey={`${cur.key}|${cat}`} centerSel=".pt-chip.on">
-          {CAT_IDS.map((c) => (
-            <button key={c} type="button" data-cat={c} className={`pt-chip${c === cat ? ' on' : ''}`} onClick={() => setCat(cur.key, c)}>
-              {t(`heroglyph.flow.breed.cat.${c}`)}
-            </button>
-          ))}
-        </Scroller>
-        <Scroller rowClass="pt-sils" measureKey={`${cur.key}|${cat}|${cur.patron}`} centerSel=".pt-sil.on">
-          {svgsFor(cat).map((svg) => (
-            <button key={svg} type="button" className={`hf-pick is-pale pt-sil${svg === cur.patron ? ' on' : ''}`} aria-pressed={svg === cur.patron}
-              onClick={() => { putEss(cur.key, 'patronCategory', cat); putEss(cur.key, 'patronSvg', svg); }}>
-              <img src={patronUrl(svg)} alt="" />
-            </button>
-          ))}
-        </Scroller>
+        {cur.life !== 'deceased' && (<>
+          <p className="hf-legend">{tx('born', 'Born')}</p>
+          <DateDropdowns
+            {...(() => { const [yy, m, d] = (cur.birthday || '').split('-').map(Number); return { day: d || 1, month: m || 1, year: yy || new Date().getFullYear() }; })()}
+            key={cur.key}
+            empty={!cur.birthday}
+            emptyLabels={{ day: t('heroglyph.flow.dogs.phDay'), month: t('heroglyph.flow.dogs.phMonth'), year: t('heroglyph.flow.dogs.phYear') }}
+            minYear={new Date().getFullYear() - 30} maxYear={new Date().getFullYear()} maxDate={new Date()} skin="pale"
+            onChange={(d, m, yy) => patchCard(cur.key, { birthday: `${yy}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` })}
+          />
+        </>)}
+        {cur.life === 'deceased' && <p className="hf-legend">{tx('rainbowNote', 'Across the rainbow bridge. A name and a photo are enough.')}</p>}
         <button type="button" className="hf-cta hf-dock" disabled={!cardDone(main)} onClick={toYou}>{tx('continue', 'Continue')}</button>
       </div></div>
     </>);
