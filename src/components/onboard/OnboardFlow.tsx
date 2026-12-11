@@ -420,7 +420,7 @@ export function OnboardFlow() {
     st.setExtraDogs(st.extraDogs.filter((d) => done.includes(d.id)));
     track('onboard_dogs', { filled: done.length + 1, waiting });
     try { localStorage.setItem('dogypt_onboard_waiting', String(waiting)); } catch { /* */ }
-    go('you');
+    go('bond');
   };
 
   // ── ŠTÍT → zápis + kód ──
