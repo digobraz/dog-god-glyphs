@@ -724,7 +724,7 @@ export function OnboardFlow() {
     const toggle = (id: string) => setOnb({ needs: picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < NEEDS_MAX ? [...picked, id] : picked });
     body = (
       <div className="ob-hello has-dock">
-        <div className="ob-hello ob-needs-head">{head('needs', 'What are you into?', 'Pick up to three. They decide what you see first in the app.', 48)}</div>
+        <div className="ob-hello ob-needs-head">{head('needs', 'What are you into?', 'Pick up to three. AINUBIS will guide you and write to you based on them.', 48)}</div>
         <div className="ob-needs">{NEEDS.map((n) => {
           const on = picked.includes(n.id);
           return (

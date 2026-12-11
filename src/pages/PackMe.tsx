@@ -569,11 +569,11 @@ export default function PackMe() {
               {bondOf(human?.dogBond) && (
                 <span className="pk-pill">
                   <SysIcon name={bondOf(human?.dogBond)!.icon} size={16} />
-                  {tx(`pack.onb.bond.${human?.dogBond}`, bondOf(human?.dogBond)!.fallback)}
+                  {tx(`onboard.bond.${human?.dogBond}`, bondOf(human?.dogBond)!.fallback)}
                 </span>
               )}
               {NEED_OPTIONS.filter((o) => needsOf(human).includes(o.value)).map((o) => (
-                <span key={o.value} className="pk-pill">{tx(`pack.onb.need.${o.value}`, o.fallback)}</span>
+                <span key={o.value} className="pk-pill">{tx(`onboard.needs.${o.value}`, o.fallback)}</span>
               ))}
             </div>
           )}

@@ -1412,7 +1412,7 @@ function BondNeedsEdit({ human, patchHuman }: { human: HumanProfile | undefined;
             <button key={o.value} type="button" aria-pressed={on} onClick={() => patchHuman({ dogBond: on ? undefined : o.value })}
               className={`pf-pill inline-flex items-center gap-1${on ? ' is-selected' : ''}`}
               style={{ borderRadius: 999, padding: '4px 8px', fontFamily: FONT_UI, fontSize: PACK_TEXT.micro, fontWeight: 600, cursor: 'pointer' }}>
-              <SysIcon name={o.icon} size={16} />{tx(`pack.onb.bond.${o.value}`, o.fallback)}
+              <SysIcon name={o.icon} size={16} />{tx(`onboard.bond.${o.value}`, o.fallback)}
             </button>
           );
         })}
@@ -1425,7 +1425,7 @@ function BondNeedsEdit({ human, patchHuman }: { human: HumanProfile | undefined;
             <button key={o.value} type="button" aria-pressed={on} onClick={() => toggleNeed(o.value)}
               className={`pf-pill inline-flex items-center gap-1${on ? ' is-selected' : ''}`}
               style={{ borderRadius: 999, padding: '4px 8px', fontFamily: FONT_UI, fontSize: PACK_TEXT.micro, fontWeight: 600, cursor: 'pointer' }}>
-              {tx(`pack.onb.need.${o.value}`, o.fallback)}
+              {tx(`onboard.needs.${o.value}`, o.fallback)}
             </button>
           );
         })}
