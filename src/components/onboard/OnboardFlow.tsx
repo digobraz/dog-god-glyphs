@@ -54,17 +54,20 @@ const readOnb = (): Onb => {
 const writeOnb = (o: Onb) => { try { localStorage.setItem(ONB_KEY, JSON.stringify(o)); } catch { /* súkromné okno */ } };
 
 /**
- * ČO PRE TEBA ZNAMENÁ PES (Matej 11. 12.): tri vzťahy + „plot twist" psy bez rodiny. Percentá = PODIEL VŠETKÝCH
- * PSOV SVETA (~1 mld), spolu 100 %. 70 % bez rodiny = Matejovo zadanie (odhady voľne žijúcich psov sa pohybujú
- * okolo 70–75 %); zvyšných 30 % rozdelené podľa toho, ako ľudia o psoch hovoria v prieskumoch — sú to ODHADY, nie
- * meranie, a v texte stoja ako „približne".
+ * ČO PRE TEBA ZNAMENÁ PES (Matej 11. 12.): štyri vzťahy + „plot twist" psy bez rodiny. Percentá = PODIEL VŠETKÝCH
+ * PSOV SVETA, spolu 100 %.
+ * 🔎 Zdroje (11. 12.): psov je 700–900 mil., z toho ~75 % (75–85 %) voľne sa pohybujúcich, ~20–25 % vlastnených
+ *    domácich (Wikipedia „Free-ranging dog", PMC6940938, WorldAtlas). Globálny prieskum, ktorý by delil vlastnené psy
+ *    na „spolubývajúci / rodina / parťák", NEEXISTUJE (US prieskumy: 88–97 % majiteľov hovorí „člen rodiny").
+ *    Delenie 25 % je preto ODHAD podľa Matejovho zadania (*„spolubývajúci musí byť viac ako člen rodiny"*) — v texte „≈".
  */
 export const BONDS = [
-  { id: 'roommate', icon: '/icons/sys/domov.webp', pct: 15 },
-  { id: 'family', icon: '/icons/sys/doma.webp', pct: 12 },
+  { id: 'roommate', icon: '/icons/sys/domov.webp', pct: 13 },
+  { id: 'family', icon: '/icons/sys/doma.webp', pct: 8 },
   { id: 'partner', icon: '/icons/sys/odznak-partak.webp', pct: 3 },
+  { id: 'soulmate', icon: '/icons/sys/kviz-vztahy.webp', pct: 1 },
 ] as const;
-const STRAY_PCT = 70;
+const STRAY_PCT = 75;
 export const KINDS = [
   { id: 'trips', icon: '🥾' }, { id: 'sport', icon: '🏃' }, { id: 'chill', icon: '🛋️' }, { id: 'family', icon: '👨‍👩‍👧' },
   { id: 'health', icon: '🥩' }, { id: 'learn', icon: '📚' }, { id: 'help', icon: '🤝' }, { id: 'creator', icon: '📸' },
@@ -156,16 +159,40 @@ const CSS = `
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
 .ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:14px; width:100%; max-width:520px; margin-top:8px; align-items:stretch; }
 .ob-nodog { align-items:center; }
+/* ── kolo 9 (11. 12.): krok 2 vzdušne — tri dlaždice s číslom + doska SLUŽOBNÍKA ── */
+.ob-qs { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; max-width:560px; }
+.ob-q { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px 14px; border-radius:16px;
+  background:linear-gradient(180deg,#FFFDF7,#F6EAD0); border:2px solid rgba(179,130,45,.45); transition:opacity .2s; }
+.ob-q > img { width:52px; height:52px; object-fit:contain; }
+.ob-q > img[src*='/rank/'] { scale:1.35; }
+.ob-q .q { font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600; line-height:1.2; text-align:center; color:#2B2013; }
+.ob-q.is-off { opacity:.4; pointer-events:none; }
+html .hf-pale .ob-q select { height:46px !important; border:2.5px solid #2B2116 !important; border-radius:12px !important; background:linear-gradient(180deg,#fff,#F7EBCF) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D !important; font-size:18px !important; }
+.ob-hello > .ob-tick { margin:2px 0 0; }
+@media (max-height:760px) { .ob-q { padding:8px 6px 12px; } .ob-q > img { width:44px; height:44px; } .ob-gap { height:12px; } .ob-servant { padding:8px 14px !important; } }
+.ob-servant .top { display:flex; align-items:center; gap:14px; }
+.ob-servant { flex-direction:column; align-items:stretch !important; max-width:560px; }
+.ob-servant .ob-slide { margin-top:2px; }
+.ob-servant.is-wait .top { opacity:.55; }
 /* ── kolo 8 (11. 12.): čo pre teba znamená pes ── */
 .ob-rowic { flex:none; width:30px; height:30px; object-fit:contain; margin-right:-2px; }
 .ob-bonds { display:flex; flex-direction:column; gap:8px; width:100%; max-width:560px; }
-.ob-bond, .ob-stray { width:100%; display:flex; align-items:center; gap:12px; padding:7px 12px; text-align:left; }
-.ob-bond img, .ob-stray img { flex:none; width:48px; height:48px; object-fit:contain; }
-.ob-bond .tx, .ob-stray .tx { display:flex; flex-direction:column; gap:3px; min-width:0; text-transform:none !important; letter-spacing:0 !important; }
-.ob-bond .hd, .ob-stray .hd { display:flex; align-items:baseline; gap:8px; justify-content:space-between; }
-html .hf-pale .ob-bond .hd b, html .hf-pale .ob-stray .hd b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.1; color:#2B2013; }
+.ob-bondgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
+@media (min-width:768px) { .ob-bondgrid { grid-template-columns:repeat(4,1fr); } }
+html .hf-pale .ob-bond { flex-direction:column; justify-content:center; gap:2px; padding:8px 6px; text-align:center; min-height:96px; }
+.ob-bond .tx { display:flex; flex-direction:column; align-items:center; gap:1px; text-transform:none !important; letter-spacing:0 !important; }
+.ob-bond img { flex:none; width:44px; height:44px; object-fit:contain; }
+html .hf-pale .ob-bond .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.1; color:#2B2013; text-transform:none; letter-spacing:0; }
+.ob-bondwhy { margin:0; min-height:38px; text-align:center; font-family:'Space Grotesk',sans-serif; font-size:14px; line-height:1.4; color:#2B2013; }
+.ob-bondwhy.is-hint { color:rgba(43,32,19,.55); }
+.ob-stray { width:100%; display:flex; align-items:center; gap:12px; padding:8px 12px; text-align:left; }
+.ob-stray img { flex:none; width:48px; height:48px; object-fit:contain; }
+.ob-stray .tx { display:flex; flex-direction:column; gap:3px; min-width:0; text-transform:none !important; letter-spacing:0 !important; }
+.ob-stray .hd { display:flex; align-items:baseline; gap:8px; justify-content:space-between; }
+html .hf-pale .ob-stray .hd b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.1; color:#2B2013; }
 .ob-bond .pct, .ob-stray .pct { flex:none; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:#1D4F8A; }
-html .hf-pale .ob-bond small, html .hf-pale .ob-stray small { font-size:12.5px !important; line-height:1.3; color:rgba(43,32,19,.8); font-weight:400; }
+html .hf-pale .ob-stray small { font-size:12.5px !important; line-height:1.3; color:rgba(43,32,19,.8); font-weight:400; }
 /* Plot twist: nevoliteľná doska — červený tón ako zákaz na bráne, tá istá geometria ako voľba. */
 .ob-stray { border-radius:12px; border:2.5px dashed #B25640; background:rgba(178,86,64,.08); }
 .ob-stray .pct { color:#B23A2E; font-size:18px; }
@@ -205,7 +232,7 @@ html .hf-pale .ob-sub b { font-weight:800 !important; color:#1E150B; }
 .ob-servant { display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px; border-radius:14px; text-align:left;
   background:linear-gradient(135deg,#FBF5E6 0%,#F2E2BD 100%); border:2px solid #C99A3F;
   box-shadow:inset 0 0 0 3px rgba(255,252,240,.7), 0 4px 0 rgba(150,108,40,.35); }
-.ob-servant img { flex:none; width:84px; height:84px; object-fit:contain; scale:1.3; filter:drop-shadow(0 0 14px rgba(201,154,63,.55)); }
+.ob-servant .top > img { flex:none; width:68px; height:68px; object-fit:contain; scale:1.3; filter:drop-shadow(0 0 14px rgba(201,154,63,.55)); }
 .ob-servant .lbl { margin:0; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:#8A6420; }
 html .hf-pale .ob-servant .nm { margin:2px 0 4px; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:22px; line-height:1.1; color:#2B2013; }
 .ob-servant .tx { margin:0; font-family:'Space Grotesk',sans-serif; font-size:14px; line-height:1.4; color:rgba(43,32,19,.88); }
@@ -482,63 +509,59 @@ export function OnboardFlow() {
     const y = onb.years;
     const tier = servantTier(y);
     const pct = (Math.min(y, YEARS_MAX) / YEARS_MAX) * 100;
+    // Kolo 9 (Matej 11. 12.: *„všetko na sebe natlačené a malinké… aby to vyzeralo ľahko a jednoducho"*): DVE skupiny —
+    // tri rovnaké dlaždice s číslom (ikonka · otázka · roleta) a pod nimi doska SLUŽOBNÍKA s posuvníkom.
+    const yearOpts = [...(onb.yearsSet ? [] : [{ value: '', label: '—' }]), ...Array.from({ length: YEARS_SELECT + 1 }, (_, i) => ({ value: i, label: String(i) }))];
     body = (
       <div className="ob-hello has-dock">
         {head('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?', 56)}
-        <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate ob-plate">
-          <div className="ob-line">
-            <img className="ob-rowic" src="/icons/sys/zivuca-legenda.webp" alt="" />
-            <span>{tx('count.now', 'I have today')}</span>
-            <PaleSelect width={84} value={onb.now} ariaLabel={tx('count.now', 'I have today')} options={num(10)}
+        <div className="ob-qs">
+          <div className="ob-q">
+            <img src="/icons/sys/zivuca-legenda.webp" alt="" />
+            <span className="q">{tx('count.qNow', 'Dogs today')}</span>
+            <PaleSelect width={92} value={onb.now} ariaLabel={tx('count.qNow', 'Dogs today')} options={num(10)}
               onChange={(v) => setOnb({ now: +v, ...(+v !== 1 ? { first: false } : {}) })} />
-            <span>{onb.now === 1 ? tx('count.dog1', 'dog') : tx('count.dogN', 'dogs')}</span>
-            {/* Prvý pes = zaškrtnutie v TOM ISTOM riadku (`.hf-chk--inline`, variant z heroflowu). */}
-            {onb.now === 1 && (
-              <button type="button" className={`ob-tick${onb.first ? ' on' : ''}`} aria-pressed={onb.first} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
-                <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#F4ECD6" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
-                <span className="lbl">{tx('count.firstShort', 'My first dog')}</span>
-              </button>
-            )}
           </div>
-          {!onb.first && (
-            <div className="ob-line">
-              <img className="ob-rowic" src="/icons/sys/psi-anjel.webp" alt="" />
-              <span>{tx('count.passed', 'I had the honour of')}</span>
-              <PaleSelect width={84} value={onb.passed} ariaLabel={tx('count.passed', 'I had the honour of')} options={num(20)}
-                onChange={(v) => setOnb({ passed: +v })} />
-              <span>{tx('count.passedUnit', 'dogs before')}</span>
-            </div>
-          )}
-          {/* Matej 11. 12.: *„rokov so psami tiež vyberací drop… ak by bol niekto 60, aby mal možnosť dať presné číslo"* —
-              roleta 0–80 a posuvník sú to isté číslo; posuvník končí pri svetle (40), roleta ide ďalej. */}
-          <div className="ob-line">
-            <span>{tx('count.years', 'Years with dogs in total')}</span>
-            <PaleSelect width={84} value={onb.yearsSet ? y : ''} ariaLabel={tx('count.years', 'Years with dogs in total')}
-              options={[...(onb.yearsSet ? [] : [{ value: '', label: '—' }]), ...Array.from({ length: YEARS_SELECT + 1 }, (_, i) => ({ value: i, label: String(i) }))]}
+          <div className={`ob-q${onb.first ? ' is-off' : ''}`}>
+            <img src="/icons/sys/psi-anjel.webp" alt="" />
+            <span className="q">{tx('count.qPassed', 'Dogs before')}</span>
+            <PaleSelect width={92} value={onb.first ? 0 : onb.passed} ariaLabel={tx('count.qPassed', 'Dogs before')} options={num(20)}
+              onChange={(v) => setOnb({ passed: +v, first: false })} />
+          </div>
+          <div className="ob-q">
+            <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
+            <span className="q">{tx('count.qYears', 'Years with dogs')}</span>
+            <PaleSelect width={92} value={onb.yearsSet ? y : ''} ariaLabel={tx('count.qYears', 'Years with dogs')} options={yearOpts}
               onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
+          </div>
+        </div>
+        {onb.now === 1 && (
+          <button type="button" className={`ob-tick${onb.first ? ' on' : ''}`} aria-pressed={onb.first} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
+            <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#F4ECD6" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
+            <span className="lbl">{tx('count.firstShort', 'My first dog')}</span>
+          </button>
+        )}
+        {/* Roleta rokov ide do 80, posuvník končí pri svetle (40) — to isté číslo. */}
+        <div className={`ob-servant${onb.yearsSet ? '' : ' is-wait'}`}>
+          <div className="top">
+            <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
+            <div>
+              <p className="lbl">{tx('count.servantLabel', 'Servant badge')}</p>
+              <h3 className="nm">{tx('count.servantTitle', 'SERVANT')} <span className="lvl">LVL {onb.yearsSet ? y : '?'}</span></h3>
+              <p className="tx">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
+            </div>
           </div>
           <div className="ob-slide">
             <img className="end" src="/icons/pack/rank/servant-0.webp" alt="" />
             <div className="trk" style={{ ['--p' as string]: `${pct}%` }}>
               <span className="fill" />
-              {onb.yearsSet && <img className="thumb" src={`/icons/pack/rank/servant-${tier}.webp`} alt="" />}
-              {!onb.yearsSet && <span className="knob" />}
-              <input type="range" min={0} max={YEARS_MAX} value={Math.min(y, YEARS_MAX)} aria-label={tx('count.years', 'Years with dogs in total')}
+              {onb.yearsSet ? <img className="thumb" src={`/icons/pack/rank/servant-${tier}.webp`} alt="" /> : <span className="knob" />}
+              <input type="range" min={0} max={YEARS_MAX} value={Math.min(y, YEARS_MAX)} aria-label={tx('count.qYears', 'Years with dogs')}
                 onChange={(e) => setOnb({ years: +e.target.value, yearsSet: true })} />
             </div>
             <img className="end" src="/icons/pack/rank/servant-7.webp" alt="" />
           </div>
-          {onb.yearsSet && (
-            <div className="ob-servant">
-              <img src={`/icons/pack/rank/servant-${tier}.webp`} alt="" />
-              <div>
-                <p className="lbl">{tx('count.servantLabel', 'Servant badge')}</p>
-                <h3 className="nm">{tx('count.servantTitle', 'SERVANT')} <span className="lvl">LVL {y}</span></h3>
-                <p className="tx">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
-              </div>
-            </div>
-          )}
-        </div></div>
+        </div>
         <button type="button" className="hf-cta hf-dock" disabled={onb.now + onb.passed < 1 || !onb.yearsSet} onClick={toDogs}>{tx('continue', 'Continue')}</button>
       </div>
     );
@@ -597,15 +620,14 @@ export function OnboardFlow() {
       <div className="ob-hello has-dock">
         {head('bond', 'What does a dog mean to you?', 'Pick the one closest to you. The numbers show how dogs live around the world.', 48)}
         <div className="ob-bonds">
-          {BONDS.map((b) => (
+          {/* 2×2 mriežka: ikonka · názov · % — vysvetlenie len pri VYBRANEJ voľbe (päť kariet s textom sa do mobilu nezmestí). */}
+          <div className="ob-bondgrid">{BONDS.map((b) => (
             <button key={b.id} type="button" className={`hf-pick is-pale ob-bond${onb.bond === b.id ? ' on' : ''}`} aria-pressed={onb.bond === b.id} onClick={() => setOnb({ bond: b.id })}>
               <img src={b.icon} alt="" />
-              <span className="tx">
-                <span className="hd"><b>{tx(`bond.${b.id}`, b.id)}</b><span className="pct">≈ {b.pct} %</span></span>
-                <small>{tx(`bond.${b.id}Why`, '')}</small>
-              </span>
+              <span className="tx"><b>{tx(`bond.${b.id}`, b.id)}</b><span className="pct">≈ {b.pct} %</span></span>
             </button>
-          ))}
+          ))}</div>
+          <p className={`ob-bondwhy${onb.bond ? '' : ' is-hint'}`}>{onb.bond ? tx(`bond.${onb.bond}Why`, '') : tx('bond.pick', 'Tap the one that fits you.')}</p>
           <div className="ob-stray" role="note">
             <img src="/icons/sys/sos-strateny.webp" alt="" />
             <span className="tx">
