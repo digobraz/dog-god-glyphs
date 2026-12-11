@@ -61,13 +61,14 @@ const writeOnb = (o: Onb) => { try { localStorage.setItem(ONB_KEY, JSON.stringif
  *    na „spolubývajúci / rodina / parťák", NEEXISTUJE (US prieskumy: 88–97 % majiteľov hovorí „člen rodiny").
  *    Delenie 25 % je preto ODHAD podľa Matejovho zadania (*„spolubývajúci musí byť viac ako člen rodiny"*) — v texte „≈".
  */
+// 11. 12. (kolo 10) Matej: *„len 3, namiesto parťáka dušu… spolubývajúci 21 %, člen rodiny 14 %, duša 2 %, ostatní bez domova"*.
+// 63 % bez rodiny sedí so zdrojmi: ~75 % psov žije voľne, ale časť z nich má majiteľa (dedinské a dvorové psy).
 export const BONDS = [
-  { id: 'roommate', icon: '/icons/sys/domov.webp', pct: 13 },
-  { id: 'family', icon: '/icons/sys/doma.webp', pct: 8 },
-  { id: 'partner', icon: '/icons/sys/odznak-partak.webp', pct: 3 },
-  { id: 'soulmate', icon: '/icons/sys/kviz-vztahy.webp', pct: 1 },
+  { id: 'roommate', icon: '/icons/sys/domov.webp', pct: 21 },
+  { id: 'family', icon: '/icons/sys/doma.webp', pct: 14 },
+  { id: 'soulmate', icon: '/icons/sys/kviz-vztahy.webp', pct: 2 },
 ] as const;
-const STRAY_PCT = 75;
+const STRAY_PCT = 63;
 export const KINDS = [
   { id: 'trips', icon: '🥾' }, { id: 'sport', icon: '🏃' }, { id: 'chill', icon: '🛋️' }, { id: 'family', icon: '👨‍👩‍👧' },
   { id: 'health', icon: '🥩' }, { id: 'learn', icon: '📚' }, { id: 'help', icon: '🤝' }, { id: 'creator', icon: '📸' },
@@ -178,12 +179,11 @@ html .hf-pale .ob-q select { height:46px !important; border:2.5px solid #2B2116 
 /* ── kolo 8 (11. 12.): čo pre teba znamená pes ── */
 .ob-rowic { flex:none; width:30px; height:30px; object-fit:contain; margin-right:-2px; }
 .ob-bonds { display:flex; flex-direction:column; gap:8px; width:100%; max-width:560px; }
-.ob-bondgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
-@media (min-width:768px) { .ob-bondgrid { grid-template-columns:repeat(4,1fr); } }
+.ob-bondgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; }
 html .hf-pale .ob-bond { flex-direction:column; justify-content:center; gap:2px; padding:8px 6px; text-align:center; min-height:96px; }
 .ob-bond .tx { display:flex; flex-direction:column; align-items:center; gap:1px; text-transform:none !important; letter-spacing:0 !important; }
 .ob-bond img { flex:none; width:44px; height:44px; object-fit:contain; }
-html .hf-pale .ob-bond .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.1; color:#2B2013; text-transform:none; letter-spacing:0; }
+html .hf-pale .ob-bond .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:clamp(14px,4vw,18px); line-height:1.1; color:#2B2013; text-transform:none; letter-spacing:0; }
 .ob-bondwhy { margin:0; min-height:38px; text-align:center; font-family:'Space Grotesk',sans-serif; font-size:14px; line-height:1.4; color:#2B2013; }
 .ob-bondwhy.is-hint { color:rgba(43,32,19,.55); }
 .ob-stray { width:100%; display:flex; align-items:center; gap:12px; padding:8px 12px; text-align:left; }
@@ -526,7 +526,7 @@ export function OnboardFlow() {
             <img src="/icons/sys/psi-anjel.webp" alt="" />
             <span className="q">{tx('count.qPassed', 'Dogs before')}</span>
             <PaleSelect width={92} value={onb.first ? 0 : onb.passed} ariaLabel={tx('count.qPassed', 'Dogs before')} options={num(20)}
-              onChange={(v) => setOnb({ passed: +v, first: false })} />
+              onChange={(v) => setOnb({ passed: +v, ...(+v > 0 ? { first: false } : {}) })} />
           </div>
           <div className="ob-q">
             <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
@@ -535,7 +535,8 @@ export function OnboardFlow() {
               onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
           </div>
         </div>
-        {onb.now === 1 && (
+        {/* Prvý pes v živote dáva zmysel LEN pri jedinom psovi a nule psov predtým (Matej: *„ako môže byť prvý, keď predtým už mal?"*). */}
+        {onb.now === 1 && onb.passed === 0 && (
           <button type="button" className={`ob-tick${onb.first ? ' on' : ''}`} aria-pressed={onb.first} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
             <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#F4ECD6" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
             <span className="lbl">{tx('count.firstShort', 'My first dog')}</span>
