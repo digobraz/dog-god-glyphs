@@ -68,6 +68,8 @@ const S_FROM = [0, 4, 9, 14, 19, 24, 30, 40];
 const servantTier = (y: number) => S_FROM.reduce((t, f, i) => (y >= f ? i : t), 0);
 /** Posuvník rokov končí pri poslednom stupni SLUŽOBNÍKA (svetlo = 40 rokov). */
 const YEARS_MAX = 40;
+/** Roleta rokov ide ďalej než posuvník — kto má 60 rokov so psami, zadá presné číslo. */
+const YEARS_SELECT = 80;
 /** Fajka zaškrtávacieho poľa `.hf-chk` — tá istá kresba ako vo FlowStayScreen. */
 const CHECK = (
   <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#16307A" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
@@ -138,11 +140,12 @@ const cardDone = (c: Card) => !!c.name.trim() && !!c.photo && (c.life === 'decea
 const CSS = `
 /* ── 11. 12. 2026: brána AINUBIS + počty + rýchly zápis — materiál z heroflowu, nové sú len rozloženia ── */
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
-.ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:10px; width:100%; max-width:400px; margin-top:8px; align-items:center; }
+.ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:12px; width:100%; max-width:440px; margin-top:8px; align-items:stretch; }
+.ob-nodog { align-items:center; }
 /* Druhá voľba = appkové tlačidlo .pk-b3--paper (papyrus3d.ts), len šírka a výška CTA. */
 .ob-ghost { width:100%; height:40px; font-size:18px; letter-spacing:.04em; text-transform:uppercase; }
 .ob-sub b { font-weight:700; color:#2B2013; }
-.ob-plate { gap:10px; text-align:left; }
+.ob-plate { gap:8px; text-align:left; }
 .ob-line { display:flex; align-items:center; gap:10px; width:100%; font-family:'Space Grotesk',sans-serif; font-size:16px; color:rgba(43,32,19,.9); flex-wrap:wrap; }
 .ob-yv { margin-left:auto; color:#1D4F8A; font-size:20px; }
 .ob-slide { display:flex; align-items:center; gap:10px; width:100%; }
@@ -155,11 +158,26 @@ const CSS = `
 .ob-slide .thumb { width:56px; height:56px; object-fit:contain; filter:drop-shadow(0 3px 5px rgba(60,40,10,.3)); }
 .ob-slide .knob { width:26px; height:26px; border-radius:999px; background:linear-gradient(180deg,#26619C,#16307A); border:3px solid #FFFDF7; box-shadow:0 0 0 2px rgba(179,130,45,.6); }
 .ob-slide input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
-.ob-servant { display:flex; align-items:center; gap:10px; width:100%; padding:8px 12px; border-radius:12px; background:rgba(255,253,247,.7); border:1px solid rgba(179,130,45,.35); }
-.ob-servant img { flex:none; width:40px; height:40px; object-fit:contain; }
-.ob-servant b { font-weight:700; color:#2B2013; }
-.ob-servant p { margin:0; font-family:'Space Grotesk',sans-serif; font-size:13px; line-height:1.35; color:rgba(43,32,19,.85); }
-.ob-dogs .hf-plate { gap:7px; }
+/* Vysvetlivka SLUŽOBNÍKA — papyrusová doska so zlatým rámom, veľký odznak (Matej 11. 12.: *„krajšie, viac v brande, výraznejšia, aj ikonka veľká"*). */
+.ob-servant { display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px; border-radius:14px; text-align:left;
+  background:linear-gradient(135deg,#FBF5E6 0%,#F2E2BD 100%); border:2px solid #C99A3F;
+  box-shadow:inset 0 0 0 3px rgba(255,252,240,.7), 0 4px 0 rgba(150,108,40,.35); }
+.ob-servant img { flex:none; width:84px; height:84px; object-fit:contain; scale:1.3; filter:drop-shadow(0 0 14px rgba(201,154,63,.55)); }
+.ob-servant .lbl { margin:0; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:#8A6420; }
+html .hf-pale .ob-servant .nm { margin:2px 0 4px; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:22px; line-height:1.1; color:#2B2013; }
+.ob-servant .tx { margin:0; font-family:'Space Grotesk',sans-serif; font-size:14px; line-height:1.4; color:rgba(43,32,19,.88); }
+/* Brána: dve klikateľné dlaždice pod sebou — značka + popis. */
+.ob-door { width:100%; min-height:88px; gap:16px; padding:8px 16px; }
+.ob-door img { flex:none; width:76px; height:76px; object-fit:contain; }
+.ob-door .tx { display:flex; flex-direction:column; gap:2px; text-transform:none !important; letter-spacing:0 !important; }
+html .hf-pale .ob-door .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:24px; white-space:nowrap; line-height:1.1; color:#2B2013; }
+.ob-door .tx small { font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600; white-space:nowrap; }
+.ob-door.ok .tx small { color:#2E7D3F; }
+.ob-door.no .tx small { color:#B23A2E; }
+/* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.). */
+.ob-gap { display:block; flex:none; height:20px; }
+.ob-first { margin-left:auto; }
+.ob-first .lbl { font-size:14px !important; }
 .ob-who { display:flex; gap:12px; width:100%; align-items:center; }
 .ob-row { display:flex; gap:8px; width:100%; flex-wrap:wrap; }
 .ob-row .hf-pick { width:auto; flex:1 1 0; justify-content:center; padding:10px 8px; }
@@ -352,6 +370,8 @@ export function OnboardFlow() {
     <FlowMedallion src={ainubisHead} size={size} className="hf-medal" />
     <h1 className="ob-h1">{tx(`${key}.title`, title)}</h1>
     <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(`${key}.sub`, sub) }} />
+    {/* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.) — prvok, lebo šat P3D nuluje okraje. */}
+    <span className="ob-gap" aria-hidden />
   </>);
   const num = (max: number) => Array.from({ length: max + 1 }, (_, i) => ({ value: i, label: i === max ? `${i}+` : String(i) }));
 
@@ -362,10 +382,6 @@ export function OnboardFlow() {
     body = (
       <div className="ob-hello">
         {head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>', 96)}
-        <div className="ob-signs">
-          <img className="ob-sign2" src="/icons/sys/brana-so-psom.webp" alt={tx('hello.ok', 'Entry only with a dog')} />
-          <img className="ob-sign2" src="/icons/sys/brana-bez-psa.webp" alt={tx('hello.no', 'Without a dog: no entry')} />
-        </div>
         {noDog ? (
           <div className="ob-nodog">
             <p className="ob-sub">{tx('hello.noDog', 'A rule is a rule. The day a dog comes into your life, the gate opens. Until then you can look at the wall of dogs.')}</p>
@@ -373,9 +389,17 @@ export function OnboardFlow() {
             <button type="button" className="hf-skip" onClick={() => setNoDog(false)}>{tx('hello.back', 'Wait, I do have a dog')}</button>
           </div>
         ) : (
+          // Matej 11. 12.: *„obrázky by mali byť v jednotlivých CTA = klikateľné bloky obrázok + popis"* —
+          // dlaždica `.hf-pick` (materiál voľby z heroflowu), značka = dopravná (biely kruh, zelený/červený lem).
           <div className="ob-choice">
-            <button type="button" className="hf-cta" onClick={() => { track('onboard_hello', { dog: true }); go('count'); }}>{tx('hello.yes', 'I have a dog')}</button>
-            <button type="button" className="pk-b3 pk-b3--paper ob-ghost" onClick={() => { track('onboard_hello', { dog: false }); setNoDog(true); }}>{tx('hello.nope', 'I have no dog')}</button>
+            <button type="button" className="hf-pick is-pale ob-door ok" onClick={() => { track('onboard_hello', { dog: true }); go('count'); }}>
+              <img src="/icons/sys/brana-so-psom.webp" alt="" />
+              <span className="tx"><b>{tx('hello.yes', 'I have a dog')}</b><small>{tx('hello.ok', 'Entry allowed')}</small></span>
+            </button>
+            <button type="button" className="hf-pick is-pale ob-door no" onClick={() => { track('onboard_hello', { dog: false }); setNoDog(true); }}>
+              <img src="/icons/sys/brana-bez-psa.webp" alt="" />
+              <span className="tx"><b>{tx('hello.nope', 'I have no dog')}</b><small>{tx('hello.no', 'No entry')}</small></span>
+            </button>
           </div>
         )}
       </div>
@@ -388,19 +412,20 @@ export function OnboardFlow() {
     const pct = (Math.min(y, YEARS_MAX) / YEARS_MAX) * 100;
     body = (
       <div className="ob-hello has-dock">
-        {head('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?', 80)}
+        {head('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?', 56)}
         <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate ob-plate">
           <div className="ob-line">
             <span>{tx('count.now', 'I have today')}</span>
             <PaleSelect width={84} value={onb.now} ariaLabel={tx('count.now', 'I have today')} options={num(10)}
               onChange={(v) => setOnb({ now: +v, ...(+v !== 1 ? { first: false } : {}) })} />
             <span>{onb.now === 1 ? tx('count.dog1', 'dog') : tx('count.dogN', 'dogs')}</span>
+            {/* Prvý pes = zaškrtnutie v TOM ISTOM riadku (`.hf-chk--inline`, variant z heroflowu). */}
+            {onb.now === 1 && (
+              <button type="button" className={`hf-chk hf-chk--inline ob-first${onb.first ? ' on' : ''}`} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
+                {CHECK}<span className="lbl">{tx('count.first', 'My first dog ever')}</span>
+              </button>
+            )}
           </div>
-          {onb.now === 1 && (
-            <button type="button" className={`hf-chk${onb.first ? ' on' : ''}`} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
-              {CHECK}<span className="lbl">{tx('count.first', 'My first dog ever')}</span>
-            </button>
-          )}
           {!onb.first && (
             <div className="ob-line">
               <span>{tx('count.passed', 'I had the honour of')}</span>
@@ -409,7 +434,14 @@ export function OnboardFlow() {
               <span>{tx('count.passedUnit', 'dogs before')}</span>
             </div>
           )}
-          <div className="ob-line"><span>{tx('count.years', 'Years with dogs in total')}</span><b className="ob-yv">{onb.yearsSet ? (y >= YEARS_MAX ? `${YEARS_MAX}+` : y) : '?'}</b></div>
+          {/* Matej 11. 12.: *„rokov so psami tiež vyberací drop… ak by bol niekto 60, aby mal možnosť dať presné číslo"* —
+              roleta 0–80 a posuvník sú to isté číslo; posuvník končí pri svetle (40), roleta ide ďalej. */}
+          <div className="ob-line">
+            <span>{tx('count.years', 'Years with dogs in total')}</span>
+            <PaleSelect width={84} value={onb.yearsSet ? y : ''} ariaLabel={tx('count.years', 'Years with dogs in total')}
+              options={[...(onb.yearsSet ? [] : [{ value: '', label: '—' }]), ...Array.from({ length: YEARS_SELECT + 1 }, (_, i) => ({ value: i, label: String(i) }))]}
+              onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
+          </div>
           <div className="ob-slide">
             <img className="end" src="/icons/pack/rank/servant-0.webp" alt="" />
             <div className="trk" style={{ ['--p' as string]: `${pct}%` }}>
@@ -424,7 +456,11 @@ export function OnboardFlow() {
           {onb.yearsSet && (
             <div className="ob-servant">
               <img src={`/icons/pack/rank/servant-${tier}.webp`} alt="" />
-              <p><b>{tx('count.servantName', 'SERVANT {n}', { n: String(Math.min(y, YEARS_MAX)) })}</b> {tx('count.servantWhy', 'Your first badge in DOGYPT. It grows with every year you have lived with a dog, from a wooden shield all the way to light. Every poop you ever picked up COUNTS.')}</p>
+              <div>
+                <p className="lbl">{tx('count.servantLabel', 'Servant badge')}</p>
+                <h3 className="nm">{tx('count.servantName', 'SERVANT {n}', { n: String(y) })}</h3>
+                <p className="tx">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
+              </div>
             </div>
           )}
         </div></div>
