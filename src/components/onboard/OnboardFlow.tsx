@@ -70,6 +70,11 @@ const servantTier = (y: number) => S_FROM.reduce((t, f, i) => (y >= f ? i : t), 
 const YEARS_MAX = 40;
 /** Roleta rokov ide ďalej než posuvník — kto má 60 rokov so psami, zadá presné číslo. */
 const YEARS_SELECT = 80;
+/** Najviac kariet navyše v rýchlom zápise — kto mal 20 psov, zvyšok pridá v appke. */
+const MAX_EXTRA = 12;
+/** Stav karty pre farbu pilulky: hotová · rozpísaná (oranžová) · prázdna (červená). */
+const cardState = (c: { name: string; photo: string | null; birthday: string; life: string }) =>
+  (!!c.name.trim() && !!c.photo && (c.life === 'deceased' || !!c.birthday)) ? 'done' : (c.name.trim() || c.photo || c.birthday) ? 'part' : 'empty';
 /** Fajka zaškrtávacieho poľa `.hf-chk` — tá istá kresba ako vo FlowStayScreen. */
 const CHECK = (
   <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#16307A" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
@@ -143,6 +148,22 @@ const CSS = `
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
 .ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:14px; width:100%; max-width:520px; margin-top:8px; align-items:stretch; }
 .ob-nodog { align-items:center; }
+/* ── kolo 7 (11. 12.) ── */
+.ob-tick { display:inline-flex; align-items:center; gap:8px; margin-left:6px; padding:0; border:0; background:none; cursor:pointer; min-width:0; }
+.ob-tick .box { flex:none; width:28px; height:28px; border-radius:8px; border:2.5px solid #2B2116; background:#FFFDF7; display:grid; place-items:center; box-shadow:0 3px 0 #B3822D; transition:background .15s; }
+.ob-tick .box svg { width:18px; height:18px; opacity:0; transition:opacity .15s; }
+.ob-tick.on .box { background:linear-gradient(180deg,#26619C,#0A1A4A); }
+.ob-tick.on .box svg { opacity:1; }
+html .hf-pale .ob-tick .lbl { font-size:15px !important; white-space:nowrap; color:#2B2013; }
+.ob-head { margin-bottom:4px; }
+html .hf-pale .ob-name { text-transform:uppercase; letter-spacing:.06em; }
+html .hf-pale .ob-dogchip, html .hf-pale .ob-dogchip button { text-transform:uppercase !important; letter-spacing:.04em; }
+.ob-dogchip .nm { display:inline-flex !important; align-items:center; gap:6px; white-space:nowrap; }
+.ob-dogchip img { flex:none; width:22px; height:22px; object-fit:contain; }
+.ob-dogchip.is-empty { border-color:#B25640 !important; color:#8E2E1E !important; background:rgba(178,86,64,.10) !important; }
+.ob-dogchip.is-part { border-color:#D98A1F !important; color:#8A5208 !important; background:rgba(217,138,31,.12) !important; }
+.ob-dogchip.on { box-shadow:0 0 0 3px rgba(38,97,156,.35) !important; }
+.ob-later { margin:0; text-align:center; font-family:'Space Grotesk',sans-serif; font-size:13px; color:rgba(43,32,19,.7); }
 /* Druhá voľba = appkové tlačidlo .pk-b3--paper (papyrus3d.ts), len šírka a výška CTA. */
 .ob-ghost { width:100%; height:40px; font-size:18px; letter-spacing:.04em; text-transform:uppercase; }
 html .hf-pale .ob-sub b { font-weight:800 !important; color:#1E150B; }
@@ -168,11 +189,13 @@ html .hf-pale .ob-sub b { font-weight:800 !important; color:#1E150B; }
 html .hf-pale .ob-servant .nm { margin:2px 0 4px; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:22px; line-height:1.1; color:#2B2013; }
 .ob-servant .tx { margin:0; font-family:'Space Grotesk',sans-serif; font-size:14px; line-height:1.4; color:rgba(43,32,19,.88); }
 /* Brána: dve klikateľné dlaždice pod sebou — značka + popis. */
-.ob-door { width:100%; min-height:112px; gap:18px; padding:10px 18px; }
-.ob-door img { flex:none; width:96px; height:96px; object-fit:contain; }
-@media (min-width:768px) { .ob-door { min-height:140px; } .ob-door img { width:124px; height:124px; } html .hf-pale .ob-door .tx b { font-size:30px !important; } }
+.ob-door { width:100%; min-height:132px; gap:18px; padding:10px 18px; }
+.ob-door img { flex:none; width:116px; height:116px; object-fit:contain; }
+html .hf-pale .ob-door .tx b { font-size:26px !important; }
+@media (max-height:720px) and (max-width:767px) { .ob-door { min-height:108px; } .ob-door img { width:92px; height:92px; } }
+@media (min-width:768px) { .ob-door { min-height:156px; } .ob-door img { width:140px; height:140px; } html .hf-pale .hf-pale .ob-door .tx b, html body .hf-pale .ob-door .tx b { font-size:30px !important; } }
 .ob-door .tx { display:flex; flex-direction:column; gap:2px; text-transform:none !important; letter-spacing:0 !important; }
-html .hf-pale .ob-door .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:24px; white-space:nowrap; line-height:1.1; color:#2B2013; }
+html .hf-pale .ob-door .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; white-space:nowrap; line-height:1.1; color:#2B2013; }
 .ob-door .tx small { font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600; white-space:nowrap; }
 .ob-door.ok .tx small { color:#2E7D3F; }
 .ob-door.no .tx small { color:#B23A2E; }
@@ -187,7 +210,7 @@ html .hf-pale .ob-first .lbl { font-size:14px !important; line-height:1.2; white
 html .hf-pale .ob-line select { height:46px !important; border:2.5px solid #2B2116 !important; border-radius:12px !important; background:linear-gradient(180deg,#fff,#F7EBCF) !important;
   box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D !important; font-size:17px !important; }
 .ob-servant .lvl { display:inline-block; vertical-align:middle; margin-left:6px; padding:3px 9px; border-radius:999px; font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:700; letter-spacing:.08em; color:#EFD79A; background:linear-gradient(180deg,#26619C,#0A1A4A); }
-.ob-dogchip { display:inline-flex; align-items:center; gap:2px; padding-right:4px; }
+.ob-dogchip { display:inline-flex !important; align-items:center; gap:4px; padding-right:4px; }
 .ob-dogchip button { background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; }
 .ob-dogchip .x { width:22px; height:22px; border-radius:999px; font-size:16px; line-height:1; opacity:.6; }
 .ob-dogchip .x:hover { opacity:1; background:rgba(178,86,64,.15); }
@@ -276,6 +299,19 @@ export function OnboardFlow() {
     if (onb.now === 0 && st.lifeStatus !== 'deceased') st.setLifeStatus('deceased');
     if (onb.now > 0 && st.lifeStatus === 'deceased') st.setLifeStatus('alive');
     st.setMainDogPos(0);
+    // Matej 11. 12.: *„pri rýchlom zápise sa ukážu presne políčka, ktoré vyberie v Tvoji psi"* — karty = počty.
+    // Vyplnení ďalší psi ostávajú, prázdni sa dorovnajú na počet (živí → živá legenda, zosnulí → psí anjel).
+    const want = { alive: Math.max(0, onb.now - (onb.now > 0 ? 1 : 0)), deceased: Math.max(0, onb.passed - (onb.now > 0 ? 0 : 1)) };
+    const extras = [...st.extraDogs];
+    for (const life of ['alive', 'deceased'] as const) {
+      const mine = extras.filter((d) => d.lifeStatus === life);
+      const cap = Math.min(want[life], MAX_EXTRA);
+      for (let i = mine.length; i < cap; i++) extras.push({ ...newExtraDog(), lifeStatus: life });
+      const empty = mine.filter((d) => !d.name && !d.photoUrl).reverse();
+      for (let i = 0; i < mine.length - cap && i < empty.length; i++) extras.splice(extras.indexOf(empty[i]), 1);
+    }
+    st.setExtraDogs(extras);
+    setActive(MAIN_DOG_ID);
     track('onboard_count', { now: onb.now, passed: onb.passed, first: onb.first, years: onb.years });
     go('dogs');
   };
@@ -436,8 +472,9 @@ export function OnboardFlow() {
             <span>{onb.now === 1 ? tx('count.dog1', 'dog') : tx('count.dogN', 'dogs')}</span>
             {/* Prvý pes = zaškrtnutie v TOM ISTOM riadku (`.hf-chk--inline`, variant z heroflowu). */}
             {onb.now === 1 && (
-              <button type="button" className={`hf-chk ob-first${onb.first ? ' on' : ''}`} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
-                {CHECK}<span className="lbl">{tx('count.first', 'My first dog ever')}</span>
+              <button type="button" className={`ob-tick${onb.first ? ' on' : ''}`} aria-pressed={onb.first} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
+                <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#F4ECD6" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
+                <span className="lbl">{tx('count.firstShort', 'My first dog')}</span>
               </button>
             )}
           </div>
@@ -473,7 +510,7 @@ export function OnboardFlow() {
               <img src={`/icons/pack/rank/servant-${tier}.webp`} alt="" />
               <div>
                 <p className="lbl">{tx('count.servantLabel', 'Servant badge')}</p>
-                <h3 className="nm">{tx('count.servantName', 'SERVANT {n}', { n: String(y) })} <span className="lvl">LVL {tier + 1}</span></h3>
+                <h3 className="nm">{tx('count.servantTitle', 'SERVANT')} <span className="lvl">LVL {y}</span></h3>
                 <p className="tx">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
               </div>
             </div>
@@ -488,20 +525,22 @@ export function OnboardFlow() {
     // doplní heroflow/krst (pes ostáva NEZAPEČATENÝ, server to pustí — povinná je len fotka).
     body = (<>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-      {say('dogs', 'Quick entry', 'One dog is enough. Add more with + or later in the app.', {}, 64)}
+      {/* AINUBIS v strede ako na predchádzajúcich obrazovkách (Matej 11. 12.: *„bublinku daj preč, nech je to konzistentné"*). */}
+      <div className="ob-hello ob-head">{head('dogs', 'Quick entry', 'Your dogs are ready below. One is enough, the rest can wait for the app.', 56)}</div>
       <div className="hf-block hf-carved pt-stack ob-dogs"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         {cards.length > 1 && <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
           {cards.map((c, i) => (
-            <span key={c.key} className={`pt-chip ob-dogchip${c.key === active ? ' on' : ''}`}>
+            <span key={c.key} className={`pt-chip ob-dogchip is-${cardState(c)}${c.key === active ? ' on' : ''}`}>
               <button type="button" className="nm" onClick={() => setActive(c.key)}>
-                {c.life === 'deceased' ? '🌈 ' : ''}{c.name || tx('dogN', 'Dog {n}', { n: String(i + 1) })}{cardDone(c) ? ' ✓' : ''}
+                <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
+                {c.name || tx('dogN', 'Dog {n}', { n: String(i + 1) })}
               </button>
               {/* Ďalšieho psa sa dá zmazať (Matej: *„pri + psoch sa nedajú zmazať, ak by niekto omylom klikol"*). Prvý pes nie. */}
               {c.key !== MAIN_DOG_ID && <button type="button" className="x" aria-label={tx('removeDog', 'Remove')} onClick={() => removeDog(c.key)}>×</button>}
             </span>
           ))}
           <button type="button" className="pt-chip" onClick={() => addDog('alive')}>+ {tx('addDog', 'dog')}</button>
-          {onb.passed > 0 && <button type="button" className="pt-chip" onClick={() => addDog('deceased')}>+ 🌈</button>}
+          {onb.passed > 0 && <button type="button" className="pt-chip ob-dogchip" onClick={() => addDog('deceased')}>+ <img src="/icons/sys/psi-anjel.webp" alt="" /></button>}
         </Scroller>}
         <div className="ob-who">
           <button type="button" className={`ob-photo${cur.photo ? ' has' : ''}`} style={cur.photo ? { backgroundImage: `url(${cur.photo})` } : undefined}
@@ -510,7 +549,7 @@ export function OnboardFlow() {
             onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) takeFile(f); }}>
             {!cur.photo && <><img src="/icons/sys/foto.webp" alt="" /><span>{tx('photo', 'Add a photo')}</span></>}
           </button>
-          <input className="hf-field" style={{ flex: 1 }} placeholder={tx('name', 'Name')} value={cur.name} maxLength={60}
+          <input className="hf-field ob-name" style={{ flex: 1 }} placeholder={tx('name', 'Name')} value={cur.name} maxLength={60}
             onChange={(e) => patchCard(cur.key, { name: e.target.value })} />
           {cards.length === 1 && <button type="button" className="pt-chip" onClick={() => addDog('alive')}>+ {tx('addDog', 'dog')}</button>}
         </div>
@@ -526,6 +565,7 @@ export function OnboardFlow() {
           />
         </>)}
         {cur.life === 'deceased' && <p className="hf-legend">{tx('rainbowNote', 'Across the rainbow bridge. A name and a photo are enough.')}</p>}
+        {cardDone(main) && cards.some((c) => !cardDone(c)) && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
         <button type="button" className="hf-cta hf-dock" disabled={!cardDone(main)} onClick={toYou}>{tx('continue', 'Continue')}</button>
       </div></div>
     </>);
