@@ -62,7 +62,7 @@ const BREEDS = (breedsData as BreedsFile).breeds;
 
 /** Desať kategórií patrónov. Názvy hovorí i18n (`heroglyph.flow.breed.cat.NN`),
  *  tu je len poradie — je to poradie súborov v `public/patrons/`. */
-const CAT_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'] as const;
+export const CAT_IDS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'] as const;
 
 /**
  * Koľko siluet má ktorá kategória.
@@ -93,12 +93,12 @@ for (const b of BREEDS) {
   if (cat && Number.isFinite(n)) maxUsedIndex[cat] = Math.max(maxUsedIndex[cat] ?? 0, n);
 }
 
-const svgsFor = (cat: string): string[] => {
+export const svgsFor = (cat: string): string[] => {
   const n = Math.max(SVG_COUNTS[cat] ?? 0, maxUsedIndex[cat] ?? 0);
   return Array.from({ length: n }, (_, i) => `${cat}-${String(i + 1).padStart(2, '0')}.svg`);
 };
 
-const patronUrl = (svg: string) => `/patrons/${svg}`;
+export const patronUrl = (svg: string) => `/patrons/${svg}`;
 
 /** Plemená na hľadanie. Kanonické meno je EN — do store ide ono, nie preklad. */
 const ALL_BREEDS: { name: string; cat: string; patron: string }[] = BREEDS
@@ -123,7 +123,7 @@ const MATCH_LIMIT = 6;
  *    hrana poľa 225 px, klávesnica začína ~514 px), takže ho klávesnica
  *    neprekryje. Modál ostáva v starej obrazovke, kým beží na LIVE.
  */
-function BreedField({
+export function BreedField({
   value, onPick, onClear, placeholder,
 }: {
   value: string;
@@ -655,7 +655,7 @@ export function PatronScreen() {
 // Červená pre chýbajúci údaj, ten istý odtieň ako DOG ID pod 100 % (.dogblk-fill).
 const NEED_RED = '#B25640';
 
-const PATRON_CSS = `
+export const PATRON_CSS = `
 /* Bublina: stupeň písma viazaný na ŠÍRKU BUBLINY (cqw), nie na okno — inak
    nadpis pri zmene šírky ticho pretečie. Tá istá dvojica hodnôt ako PODSTATA,
    aby dva susedné kroky mali to isté písmo. */

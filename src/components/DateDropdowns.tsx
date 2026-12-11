@@ -62,6 +62,23 @@ const PALE_SELECT: React.CSSProperties = {
   color: 'rgba(35,22,8,0.90)',
 };
 
+/** Jedna roleta v bledom šate — tá istá šípka aj pole ako dátum (onboarding 11. 12. 2026:
+ *  Matej *„drop pri plemene má inú ikonku ako pri dátume"* → rolety majú JEDEN recept). */
+export function PaleSelect({ value, onChange, options, ariaLabel, width }: {
+  value: string | number; onChange: (v: string) => void;
+  options: { value: string | number; label: string }[]; ariaLabel: string; width?: number;
+}) {
+  return (
+    <div style={{ width: width ?? '100%', flex: 'none' }}>
+      <SelectWrap>
+        <select value={value} onChange={(e) => onChange(e.target.value)} style={{ ...selectStyle, ...PALE_SELECT }} aria-label={ariaLabel}>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </SelectWrap>
+    </div>
+  );
+}
+
 // ── DateDropdowns (replaces WheelDatePicker) ─────────────────────────────────
 
 export interface DateDropdownsProps {
