@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { FLOW_FIRST_STEP } from '@/lib/flowMode';
+import { isKrst, KRST_START } from '@/lib/krst';
 
 // Route guard — chráni flow screeny pred deep-linkom / refresh uprostred flow.
 // Store nepersistuje buyer dáta (partialize len selectedTier+selectedAmount),
@@ -27,7 +28,8 @@ export function useFlowGuard(enabled = true): boolean {
       return;
     }
     if (enabled && !dogName) {
-      navigate(FLOW_FIRST_STEP, { replace: true });
+      // KRST: stratený store (zatvorená appka) → späť na úvod krstu, ten psov zo Vstupu načíta znova.
+      navigate(isKrst() ? KRST_START : FLOW_FIRST_STEP, { replace: true });
     }
   }, [enabled, dogName, navigate]);
 

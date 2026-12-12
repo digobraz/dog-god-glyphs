@@ -6,6 +6,7 @@ import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { IS_APP } from '@/lib/isApp';
 import { registerFreeInApp } from '@/lib/appRegister';
+import { isKrst } from '@/lib/krst';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { useFlowKeyboardFix } from '@/hooks/useFlowKeyboardFix';
 import { PageTopBar } from '@/components/PageTopBar';
@@ -102,13 +103,14 @@ export function FlowRevealScreen() {
       ? 'plate'
       : 'hero',
   );
-  const titleA = t('heroglyph.flow.revealNew.titlePrefix');
-  const titleB = t('heroglyph.flow.revealNew.titleWord');
-  const titleC = t('heroglyph.flow.revealNew.titleSuffix');
+  const krst = isKrst();
+  const titleA = krst ? t('krst.reveal.a') : t('heroglyph.flow.revealNew.titlePrefix');
+  const titleB = krst ? t('krst.reveal.w') : t('heroglyph.flow.revealNew.titleWord');
+  const titleC = krst ? t('krst.reveal.b') : t('heroglyph.flow.revealNew.titleSuffix');
   /** Koniec vety ide VŽDY na nový riadok (Matej 26. 9. 2026: *„je hotový pôjde
    *  dolu do riadku"*) — inak sa veta lámala podľa šírky okna a „hotový"
    *  zostalo samo. Samostatný kľúč, lebo miesto zlomu je v každom jazyku inde. */
-  const titleD = t('heroglyph.flow.revealNew.titleEnd');
+  const titleD = krst ? '' : t('heroglyph.flow.revealNew.titleEnd');
   /** Čas príchodu sa RÁTA z dĺžky vety (18 jazykov) + chvíľa na prečítanie
    *  podnadpisu — ten istý princíp ako krok 2, strop 4 s. */
   const introMs = useMemo(() => {
@@ -185,9 +187,19 @@ export function FlowRevealScreen() {
     if (r.ok) { navigate('/login'); return; }
     setAppErr(t(r.error === 'photo' ? 'appEntry.save.errPhoto' : r.error === 'email' ? 'appEntry.save.badMail' : r.error === 'send' ? 'appEntry.save.errSend' : 'appEntry.save.errSave'));
   };
+  const saveKrst = async () => {
+    if (appBusy) return;
+    setAppBusy(true); setAppErr('');
+    const r = await registerFreeInApp(lang, { krst: true });
+    setAppBusy(false);
+    if (r.ok) { navigate('/heroglyph/welcome?free=1&krst=1'); return; }
+    setAppErr(t(r.error === 'photo' ? 'appEntry.save.errPhoto' : r.error === 'email' ? 'appEntry.save.badMail' : 'appEntry.save.errSave'));
+  };
   const goOn = () => {
     const i = dogs.findIndex((d) => !msgOf(d.id));
     if (i < 0) {
+      // KRST: človek je prihlásený — psy sa zapíšu (preklopia sa riadky zo Vstupu), dostanú číslo a ide sa na stenu.
+      if (krst) { void saveKrst(); return; }
       // V appke sa nekupuje: hosť zadarmo + kód na e-mail → krok „Ulož heroglyf“ v `AppEntry` (7. 11. 2026).
       if (IS_APP) { void saveInApp(); return; }
       // Web (11. 11. 2026): Dobrovoľné vstupné namiesto pokladne €11 — `FlowVstupneScreen`.
@@ -332,7 +344,10 @@ export function FlowRevealScreen() {
                       (`dogEssence[id].dogMessage` + `selections.dogMessage` pre prvého psa)
                       a limit ostáva 150 znakov (`MESSAGE_MAX_CHARS`). 🚩 300 slov = zmena DB, príde neskôr. */}
                   <h1 className="rv-h1">
-                    {t('heroglyph.flow.revealNew.title2a')}<b>{t('heroglyph.flow.revealNew.title2w')}</b>{t('heroglyph.flow.revealNew.title2b')}
+                    {/* KRST (Matej 12. 12. 2026): *„pri 8 nedáme kľúč, ale Krst je hotový“*. */}
+                    {krst
+                      ? <>{t('krst.reveal.a')}<b>{t('krst.reveal.w')}</b>{t('krst.reveal.b')}</>
+                      : <>{t('heroglyph.flow.revealNew.title2a')}<b>{t('heroglyph.flow.revealNew.title2w')}</b>{t('heroglyph.flow.revealNew.title2b')}</>}
                   </h1>
                   <p className="rv-sub">{t('heroglyph.flow.revealNew.sub2')}</p>
                   <textarea

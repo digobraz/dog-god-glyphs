@@ -30,6 +30,7 @@ import { hekthorFace } from '@/lib/hekthorFaces';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { clearFlowDraft } from '@/lib/flowDraft';
 import { requestAppPush } from '@/lib/appPush';
+import { needsKrst, setKrst, KRST_START } from '@/lib/krst';
 
 // ════════════════════════════════════════════════════════════════════════════
 // PRVÉ OTVORENIE APPKY (20. 10. 2026)
@@ -481,9 +482,14 @@ export default function AppEntry() {
       if (off) return;
       // Po /join (`joined=1`) čakáme na session; keď chýba, ide sa bežnou cestou cez bránu.
       if (!data.session) { setStep((st) => (st === 'wait' ? 'gate' : st)); return; }
-      if (!termsOk(data.session.user)) setStep('rules');
-      else if (permAsked()) goHome();
-      else setStep('perm');
+      // KRST (Matej 12. 12. 2026): brána → krst → až potom pravidlá a FEED. Bez krstu sa appka neotvorí.
+      void needsKrst().then((need) => {
+        if (off) return;
+        if (need) { setKrst(true); window.location.replace(KRST_START); return; }
+        if (!termsOk(data.session!.user)) setStep('rules');
+        else if (permAsked()) goHome();
+        else setStep('perm');
+      });
     });
     return () => { off = true; };
   }, [goHome, devKrok]);

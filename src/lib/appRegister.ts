@@ -65,7 +65,7 @@ export type RegisterError = 'photo' | 'email' | 'save' | 'send' | 'lost' | 'reje
 /** Zapíše psov z flowu ako hostí a pošle kód na e-mail z flowu. Store NEČISTÍ — to až po overení kódu
  *  (kým človek nezadá kód, môže sa vrátiť opraviť e-mail a flow má ešte dáta). */
 /** `opts.onboard` = nový onboarding (10. 12. 2026): psi idú BEZ heroglyfu, server ich označí ako nezapečatených. */
-export async function registerFreeInApp(lang: string, opts: { onboard?: boolean } = {}): Promise<{ ok: boolean; error?: RegisterError; rejected?: string[] }> {
+export async function registerFreeInApp(lang: string, opts: { onboard?: boolean; krst?: boolean } = {}): Promise<{ ok: boolean; error?: RegisterError; rejected?: string[] }> {
   const s = useDogyptStore.getState();
   const email = s.email.trim();
   if (!s.dogName) return { ok: false, error: 'lost' };
@@ -112,6 +112,8 @@ export async function registerFreeInApp(lang: string, opts: { onboard?: boolean 
       const flowOf = new Map(stable.map((d, i) => [ids[i], d.flowId]));
       return { ok: false, error: 'rejected', rejected: rej.map((id) => flowOf.get(id)).filter((x): x is string => !!x) };
     }
+    // KRST (12. 12. 2026): človek je už prihlásený — kód sa neposiela, čísla sú v `guestNumbers`.
+    if (opts.krst) return { ok: true };
   } catch (e) {
     console.error('app register (guest) error:', e);
     return { ok: false, error: 'save' };

@@ -27,6 +27,7 @@ import raisedSvg from '@/assets/fate/FATE-RAISED.svg';
 import rescuedSvg from '@/assets/fate/FATE-RESCUED.svg';
 import aristocratSvg from '@/assets/bloodline/BLOODLINE-ARISTOCRAT.svg';
 import muttSvg from '@/assets/bloodline/BLOODLINE-MUTT.svg';
+import { isKrst } from '@/lib/krst';
 
 // ════════════════════════════════════════════════════════════════════════════
 // PODSTATA — štyri sloty heroglyfu na JEDNEJ obrazovke (24. 9. 2026)
@@ -223,7 +224,7 @@ export function EssenceScreen() {
    */
   const back = () => {
     if (step > 0) { setStep(step - 1); return; }
-    navigate('/heroglyph/email');
+    navigate(isKrst() ? '/heroglyph/dogs' : '/heroglyph/email');
   };
 
   if (!flowOk) return null;

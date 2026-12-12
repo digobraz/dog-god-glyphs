@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode
 import { afterLoad } from "@/lib/afterLoad";
 import { PHOTO_INVITE_NEEDED } from "@/lib/photoInvite";
 import { HelmetProvider } from "react-helmet-async";
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { APP_NEW, DEV_FULL, BUDDY_LIVE, POD_PLAYER_ON, hasStoredSessionOrAuthReturn } from "@/lib/packFlags";
 import { AID_ON, DANGER_ON, SOS_ON, VET_ER_ON, VIZIA_ON } from "@/lib/env";
 // Papyrusový podklad + zoznam prezlečených ciest — jeden zdroj, viď RouteFallback nižšie.
@@ -112,6 +112,13 @@ const OnboardFlow = lazy(() =>
 );
 const EmailScreen = lazy(() =>
   import("@/components/screens/EmailScreen").then((m) => ({ default: m.EmailScreen }))
+);
+// KRST (12. 12. 2026) — úvod a „Čo si získal“; zvyšok krstu sú kroky heroflowu (`lib/krst.ts`).
+const KrstIntroScreen = lazy(() =>
+  import("@/components/screens/KrstScreens").then((m) => ({ default: m.KrstIntroScreen }))
+);
+const KrstGainScreen = lazy(() =>
+  import("@/components/screens/KrstScreens").then((m) => ({ default: m.KrstGainScreen }))
 );
 const EssenceScreen = lazy(() =>
   import("@/components/screens/EssenceScreen").then((m) => ({ default: m.EssenceScreen }))
@@ -370,6 +377,22 @@ function OnPackDeletionGate() {
   return idle && /^\/pack(\/|$)/.test(pathname) ? <QuietSuspense><AccountDeletionGate /><PawmateDepartureGate /></QuietSuspense> : null;
 }
 
+/** KRST JE POVINNÝ (Matej 12. 12. 2026, varianta A): kto má účet, ale ani jedného pokrsteného psa, do /pack
+ *  nevojde — ide na krst. Kontrola raz za načítanie; `lib/krst` (a s ním Supabase) sa ťahá len na /pack. */
+let krstChecked = false;
+function OnPackKrstGate() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!ONBOARD_V2 || NOAUTH_DEV || krstChecked || !/^\/pack(\/|$)/.test(pathname)) return;
+    krstChecked = true;
+    void import('@/lib/krst').then(async (m) => {
+      if (await m.needsKrst()) { m.setKrst(true); navigate(m.KRST_START, { replace: true }); }
+    }).catch(() => { krstChecked = false; });
+  }, [pathname, navigate]);
+  return null;
+}
+
 function RefCapture() {
   const location = useLocation();
   const { lang } = useLang();
@@ -401,6 +424,7 @@ const App = () => (
         <RefCapture />
         <AppRouteGuard />
         <OnPackDeletionGate />
+        <OnPackKrstGate />
         {/* Psia packa + stopy na pozadí verejného webu (len myš; /pack, /admin a appka nie) */}
         <PawTrail />
         <QuietSuspense>
@@ -501,6 +525,8 @@ const App = () => (
               {/* NOVÝ ONBOARDING (10. 12. 2026) — za `ONBOARD_V2`, starý vstup ostáva. */}
               {ONBOARD_V2 && <Route path="/join" element={<Navigate to="/join/hello" replace />} />}
               {ONBOARD_V2 && <Route path="/join/:step" element={<OnboardFlow />} />}
+              {ONBOARD_V2 && <Route path="/heroglyph/krst" element={<KrstIntroScreen />} />}
+              {ONBOARD_V2 && <Route path="/heroglyph/ziskal" element={<KrstGainScreen />} />}
               <Route path="/heroglyph" element={<Navigate to="/#heroglyph" replace />} />
               {/* ── NOVÝ VSTUP (DEV) — poradie z `cdb9df2` (31. 8. 2026) ──
                   fotka → meno → ĎALŠÍ PSI → e-mail → prečo heroglyf → plemeno → …

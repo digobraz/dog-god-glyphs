@@ -10,6 +10,7 @@ import { NEW_HEROFLOW } from '@/lib/flowMode';
 import { prefetchFlowStep } from '@/lib/flowPrefetch';
 import { FLOW_FULL, FLOW_FULL_CSS, FLOW_PROGRESS_FILL } from '@/components/screens/flowFullSkin';
 import { FLOW_P3D_CSS, flowP3dOn } from '@/components/screens/flowP3dSkin';
+import { isKrst, KRST_ORDER } from '@/lib/krst';
 
 // ════════════════════════════════════════════════════════════════════════════
 // PREZLEČENIE STARÝCH OBRAZOVIEK VSTUPU (31. 8. 2026)
@@ -426,8 +427,9 @@ export function FlowRedress() {
   // Za odhalením nasleduje pokladňa, ktorá v poradí pruhu nie je.
   useEffect(() => {
     if (!NEW_HEROFLOW || !onFlow) return;
-    const i = FLOW_ORDER.indexOf(pathname);
-    if (i >= 0) prefetchFlowStep(FLOW_ORDER[i + 1] ?? '/checkout');
+    const ord = isKrst() ? KRST_ORDER : FLOW_ORDER;
+    const i = ord.indexOf(pathname);
+    if (i >= 0) prefetchFlowStep(ord[i + 1] ?? '/checkout');
   }, [onFlow, pathname]);
 
   if (!onFlow) return null;
@@ -480,7 +482,7 @@ export function FlowRedress() {
  *    bezpečná zóna navyše by pruh len zbytočne odsunula nižšie.
  */
 function FlowProgress({ pathname }: { pathname: string }) {
-  const order = pathname.startsWith('/join') ? JOIN_ORDER : FLOW_ORDER;
+  const order = pathname.startsWith('/join') ? JOIN_ORDER : isKrst() ? KRST_ORDER : FLOW_ORDER;
   const idx = order.indexOf(pathname);
   const [top, setTop] = useState(0);
 

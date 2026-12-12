@@ -390,16 +390,7 @@ export function OwnerScreen() {
                   raz, psy sa líšia len číslom a psou časťou rámu. */}
               {/* (i) = POPUP NAD OKNOM, nie panel v doske (Matej 28. 9. 2026: *„po kliku
                   na i sa otvorí popup, nevyplní sa spodný blok"*). */}
-              <FlowModal open={egypt} className="ow-egypt" label={t('heroglyph.flow.ownerFinal.infoTitle')} onClose={() => setEgypt(false)}>
-                    {/* Nadpis v tvare nadpisu otázky, smie na dva riadky (Matej 27. 9.:
-                        *„nadpis treba zväčšiť, kľudne na dva riadky… aby to sedelo s FLOW"*). */}
-                    <h2 className="ow-egypt-h">{t('heroglyph.flow.ownerFinal.infoTitle')}</h2>
-                    <div className="fp-scroll">
-                      <p className="ow-egypt-tx">{t('heroglyph.flow.ownerFinal.infoBody')}</p>
-                      <EgyptSlides alt={t('heroglyph.flow.ownerFinal.cleopatraAlt')} caption={t('heroglyph.flow.ownerFinal.cleopatraCaption')} />
-                    </div>
-                    <button type="button" className="hf-cta" onClick={() => setEgypt(false)}>{t('heroglyph.flow.ownerFinal.back')}</button>
-              </FlowModal>
+              <EgyptModal open={egypt} onClose={() => setEgypt(false)} />
               <FlowDogHeader dogs={dogs} cur={cur} onGo={setCur} />
               <span className="fdh-rule" aria-hidden />
 
@@ -925,3 +916,23 @@ button.ow-name:not(.is-valid) { text-transform: none; letter-spacing: normal; }
 }
 
 `;
+
+/** Popup INŠPIROVANÉ STAROVEKÝM EGYPTOM — jeden zdroj pre krok Majiteľ aj úvod krstu (12. 12. 2026). */
+export function EgyptModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
+  return (
+    <>
+      {open && <style>{OWNER_CSS}</style>}
+      <FlowModal open={open} className="ow-egypt" label={t('heroglyph.flow.ownerFinal.infoTitle')} onClose={onClose}>
+            {/* Nadpis v tvare nadpisu otázky, smie na dva riadky (Matej 27. 9.:
+                *„nadpis treba zväčšiť, kľudne na dva riadky… aby to sedelo s FLOW"*). */}
+            <h2 className="ow-egypt-h">{t('heroglyph.flow.ownerFinal.infoTitle')}</h2>
+            <div className="fp-scroll">
+              <p className="ow-egypt-tx">{t('heroglyph.flow.ownerFinal.infoBody')}</p>
+              <EgyptSlides alt={t('heroglyph.flow.ownerFinal.cleopatraAlt')} caption={t('heroglyph.flow.ownerFinal.cleopatraCaption')} />
+            </div>
+            <button type="button" className="hf-cta" onClick={onClose}>{t('heroglyph.flow.ownerFinal.back')}</button>
+      </FlowModal>
+    </>
+  );
+}

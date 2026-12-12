@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { isKrst } from '@/lib/krst';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
 import { useDogyptStore } from '@/store/dogyptStore';
@@ -200,6 +201,7 @@ export function FlowWelcomeScreen() {
   const rankParam = params.get('rank');
   const rankPaid = rankParam && ['akolyta', 'knaz', 'vezir', 'farao'].includes(rankParam) ? rankParam : null;
   const free = !sessionId && (params.has('free') || !!rankPaid);
+  const krst = isKrst();
   // Návrat zo Stripe ide od 19. 11. 2026 rovno sem (`?rank=…&vstupne=cs_…`), meranie ostáva to isté.
   const paidRet = params.get('vstupne');
   useEffect(() => { if (paidRet && /^cs_(test|live)_/.test(paidRet)) track('vstupne_paid_return'); }, [paidRet]);
@@ -540,7 +542,7 @@ export function FlowWelcomeScreen() {
                     {/* KONIEC HOSŤA = DVERE DO APPKY (Matej 17. 11. 2026: „vyhodilo ma na FAQ… navrhujem, že tam bude
                         tlačítko stiahnuť appku"). „Zapísať na stenu" viedlo na /wall, ktoré nový web presmeroval na
                         sekciu join. Prihlásenie = ten istý e-mail a kód, nie číslo psa (to príde mailom po schválení fotky). */}
-                    {joined && free && (
+                    {joined && free && !krst && (
                       <motion.p className="wl-mail" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.4 }}>
                         {/* Nákres 19. 11. 2026 (Matej: „stačí, že tam bude, čo sa bude diať“): poďakovanie za hodnosť
                             a veta o kontrole fotky preč, ostáva len ako sa dostať do appky — s adresou v tej istej vete. */}
@@ -554,7 +556,20 @@ export function FlowWelcomeScreen() {
                         <span>{clean(t('heroglyph.flow.welcomeNew.mailBtn'))}</span>
                       </motion.p>
                     )}
-                    {free ? (
+                    {free && krst ? (
+                      // KRST (12. 12. 2026): po stene s číslom ide „Čo si získal“, nie odkaz do appky.
+                      <motion.button
+                        type="button"
+                        className="pk-b3 pk-b3--lapis wl-cta"
+                        onClick={() => navigate('/heroglyph/ziskal')}
+                        initial={false}
+                        animate={{ opacity: joined ? 1 : 0, y: joined ? 0 : 8 }}
+                        transition={{ delay: joined ? 0.3 : 0, duration: 0.4 }}
+                        style={{ visibility: joined ? 'visible' : 'hidden' }}
+                      >
+                        {t('heroglyph.flow.breed.continue')}
+                      </motion.button>
+                    ) : free ? (
                       <motion.a
                         className="pk-b3 pk-b3--lapis wl-cta"
                         href={appTarget().href}

@@ -18,6 +18,7 @@ import { hekthorFace } from '@/lib/hekthorFaces';
 import { intakePhoto, finishPhotoChoice, mainPhotoTarget, type PhotoTarget } from '@/lib/photoIntake';
 import { openPhotoConfirm } from '@/components/gods/photoConfirm';
 import { uploadPackDogPhoto } from '@/services/cloudinaryService';
+import { isKrst } from '@/lib/krst';
 // Farebné kresby z továrne ikon (17. 11. 2026) — tie isté ako `LifeStatusPick`.
 const legendIconUrl = '/icons/sys/zivuca-legenda.webp';
 const angelIconUrl = '/icons/sys/psi-anjel.webp';
@@ -338,7 +339,7 @@ export function DogsScreen() {
     track('flow_dogs_continue', { dogs: rows.length });
     // Návrat z MAJITEĽA (PORADIE → ZMENIŤ) ide späť na poradie, nie ďalej na
     // e-mail — Matej 26. 9.: *„musí ho hodiť naspäť na poradie, nie na 3. krok"*.
-    navigate(backToOwner ? '/heroglyph/owner-info?topic=order' : '/heroglyph/email');
+    navigate(backToOwner ? '/heroglyph/owner-info?topic=order' : isKrst() ? '/heroglyph/essence' : '/heroglyph/email');
   };
 
   if (!flowOk) return null;
@@ -370,7 +371,7 @@ export function DogsScreen() {
       <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}</style>
 
       <div className="hf-topbar flex-shrink-0">
-        <PageTopBar brandBack onBack={() => navigate(backToOwner ? '/heroglyph/owner-info?topic=order' : '/heroglyph/name')} />
+        <PageTopBar brandBack onBack={() => navigate(backToOwner ? '/heroglyph/owner-info?topic=order' : isKrst() ? '/heroglyph/krst' : '/heroglyph/name')} />
       </div>
 
       {/* Jeden skrytý výber súboru pre celý zoznam — pre ktorý riadok, drží `pickFor`. */}
@@ -406,7 +407,7 @@ export function DogsScreen() {
               <h2>{t('heroglyph.flow.dogs.packTitle')}</h2>
               {/* ⚠️ JEDNA VETA. Druhá („Nezabudni na žiadneho psa v tvojom
                   živote!") tu ráno bola a Matej ju vzápätí vyhodil. */}
-              <p>{t('heroglyph.flow.dogs.title')}</p>
+              <p>{t(isKrst() ? 'krst.dogs.sub' : 'heroglyph.flow.dogs.title')}</p>
             </span>
           </motion.div>
 
@@ -507,7 +508,7 @@ export function DogsScreen() {
                   tom kroku dať že pridať psa neskôr"*). Otázka „máš aj ďalšieho psa?" bez
                   zjavnej odpovede NIE zastavila jediného človeka, ktorý sem z IG došiel. */}
               <button type="button" className="hf-cta hf-dock" onClick={handleContinue} disabled={!allDone}>
-                {rows.length > 1 ? t('heroglyph.flow.name.continue') : t('heroglyph.flow.dogs.continueOne')}
+                {rows.length > 1 || isKrst() ? t('heroglyph.flow.name.continue') : t('heroglyph.flow.dogs.continueOne')}
               </button>
               {rows.length === 1 && (
                 <p className="hf-ordnote" style={{ textAlign: 'center', flex: 'none' }}>{t('heroglyph.flow.dogs.laterNote')}</p>

@@ -14,13 +14,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
 import { appTarget } from '@/lib/appStores';
 import { IS_APP } from '@/lib/isApp';
-import { clearFlowDraft } from '@/lib/flowDraft';
 import { MOMENT_CSS } from '@/components/pack/moment/momentCss';
 import { B3_CSS } from '@/lib/papyrus3d';
 import { haptika } from '@/lib/momenty';
 import { EMAIL_RE } from '@/lib/checkoutDraft';
 import { track } from '@/lib/analytics';
 import breedsData from '@/data/breeds.json';
+import { setKrst, KRST_START } from '@/lib/krst';
 
 // ════════════════════════════════════════════════════════════════════════════
 // NOVÝ ONBOARDING (10. 12. 2026) — rýchla registrácia, heroglyf až v appke
@@ -734,8 +734,10 @@ export function OnboardFlow() {
     const leave = () => {
       try { localStorage.removeItem(ONB_KEY); } catch { /* */ }
       track('onboard_done', { store: tgt.store, app: IS_APP });
-      if (IS_APP) { useDogyptStore.getState().reset(); clearFlowDraft(); window.location.replace(tgt.href); return; }
-      if (tgt.store) window.location.href = tgt.href; else navigate(tgt.href, { replace: true });
+      // KRST hneď po odznaku (Matej 12. 12. 2026, varianta A: krst je povinný). Store sa NEMAŽE — nesie psov
+      // zo Vstupu, krst ich len doplní. Kto má appku stiahnuť (web, appka v obchodoch), ten krst dostane v appke.
+      if (!tgt.store) { setKrst(true); navigate(KRST_START, { replace: true }); return; }
+      window.location.href = tgt.href;
     };
     return (
       <div className="pkm pkm--obrad ob-rev" role="dialog" aria-modal="true">

@@ -828,19 +828,7 @@ export function NameScreen() {
           popup, nie flip bloku, aby sa nám všetko zmestilo, pozadie stmavne"*).
           Dovtedy sa bublina otáčala a text sa tlačil do jej výšky — na telefóne
           sa dal len dorolovať. Popup berie výšku okna. */}
-      <FlowModal open={showInfo} className="nm-who" label={t('heroglyph.flow.name.infoAria')} onClose={() => setShowInfo(false)}>
-        <video className="nm-who-v" src="/videos/WHO_IS_HEKTHOR.mp4" autoPlay loop muted playsInline />
-        <h2 className="nm-who-h">{t('heroglyph.flow.name.whoTitle')} {t('heroglyph.flow.name.whoTitleName')}</h2>
-        <div className="fp-scroll">
-          <p className="nm-who-tx">{t('heroglyph.flow.name.whoBody')}</p>
-          <dl className="nm-who-facts">
-            <div><dt>{t('heroglyph.flow.name.born')}</dt><dd>2016</dd></div>
-            <div><dt>{t('heroglyph.flow.name.adopted')}</dt><dd>2017</dd></div>
-            <div><dt>{t('heroglyph.flow.name.location')}</dt><dd>{t('heroglyph.flow.name.locationValue')}</dd></div>
-          </dl>
-        </div>
-        <button type="button" className="nm-cta" onClick={() => setShowInfo(false)}>{t('heroglyph.flow.more.close')}</button>
-      </FlowModal>
+      <WhoIsHekthorModal open={showInfo} onClose={() => setShowInfo(false)} />
 
       {/* Dátum odchodu — vysunie sa po kliku na „psí anjel". */}
       {NEW_HEROFLOW && (
@@ -923,3 +911,26 @@ const NAME_TOPIC_CSS = `
 }
 .nm-next.is-done { background: transparent; border-color: ${PACK_THEME.growGreen}; color: ${PACK_THEME.growGreen}; }
 `;
+
+/** Popup KTO JE HEKTHOR — jeden zdroj pre krok Meno aj úvod krstu (12. 12. 2026). CSS nesie so sebou. */
+export function WhoIsHekthorModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
+  return (
+    <>
+      {open && <style>{NAME_TOPIC_CSS}</style>}
+      <FlowModal open={open} className="nm-who" label={t('heroglyph.flow.name.infoAria')} onClose={onClose}>
+        <video className="nm-who-v" src="/videos/WHO_IS_HEKTHOR.mp4" autoPlay loop muted playsInline />
+        <h2 className="nm-who-h">{t('heroglyph.flow.name.whoTitle')} {t('heroglyph.flow.name.whoTitleName')}</h2>
+        <div className="fp-scroll">
+          <p className="nm-who-tx">{t('heroglyph.flow.name.whoBody')}</p>
+          <dl className="nm-who-facts">
+            <div><dt>{t('heroglyph.flow.name.born')}</dt><dd>2016</dd></div>
+            <div><dt>{t('heroglyph.flow.name.adopted')}</dt><dd>2017</dd></div>
+            <div><dt>{t('heroglyph.flow.name.location')}</dt><dd>{t('heroglyph.flow.name.locationValue')}</dd></div>
+          </dl>
+        </div>
+        <button type="button" className="nm-cta" onClick={onClose}>{t('heroglyph.flow.more.close')}</button>
+      </FlowModal>
+    </>
+  );
+}
