@@ -26,6 +26,7 @@ import { initialLetter } from '@/lib/initialLetter';
 import { getChineseZodiac, getWesternZodiac } from '@/lib/zodiac';
 import { ZodiacSheet } from '@/components/screens/zodiacSheet';
 import { useFlowDogs, FlowDogHeader, FLOW_DOG_CSS } from '@/components/screens/flowDogPicker';
+import { isKrst } from '@/lib/krst';  // KRST: (?) Egypt je presunutý na úvod krstu (Matej 12. 12.)
 
 // ════════════════════════════════════════════════════════════════════════════
 // MAJITEĽ — poradie, meno, pohlavie a obidva horoskopy na JEDNEJ obrazovke
@@ -357,7 +358,7 @@ export function OwnerScreen() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28 }}
           >
-            <FlowMedallion src={hekthorFace('owner-info')} size={medal} ask={{ id: 'owner-egypt', label: t('heroglyph.flow.ownerFinal.infoAria'), onClick: () => setEgypt((v) => !v), expanded: egypt }} />
+            <FlowMedallion src={hekthorFace('owner-info')} size={medal} ask={isKrst() ? undefined : { id: 'owner-egypt', label: t('heroglyph.flow.ownerFinal.infoAria'), onClick: () => setEgypt((v) => !v), expanded: egypt }} />
             <span className="say">
               {/* Otázka podkroku, ako na podstate — Hektor sa pýta, doska odpovedá. */}
               <AnimatePresence mode="wait" initial={false}>
