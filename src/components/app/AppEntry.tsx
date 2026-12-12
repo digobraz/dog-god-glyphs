@@ -460,7 +460,9 @@ export default function AppEntry() {
   const [sent, setSent] = useState<Sent | null>(readPending);
   // DEV náhľad Vitaj (`/login?app=1&vitaj=1`) — produkčný build tento kľúč ignoruje.
   const devVitaj = import.meta.env.DEV && params.get('vitaj') === '1';
-  const [step, setStep] = useState<Step>(() => (devVitaj ? 'welcome' : params.get('joined') === '1' ? 'wait' : readPending() ? 'code' : 'gate'));
+  // DEV náhľad jedného kroku pre storyboard (`?nahlad=gate|rules|perm`) — produkčný build ho ignoruje.
+  const devKrok = import.meta.env.DEV ? (params.get('nahlad') as Step | null) : null;
+  const [step, setStep] = useState<Step>(() => (devKrok ? devKrok : devVitaj ? 'welcome' : params.get('joined') === '1' ? 'wait' : readPending() ? 'code' : 'gate'));
 
   const nextParam = params.get('next') ?? params.get('return');
   const target = nextParam && nextParam.startsWith('/pack') ? nextParam : '/pack';
@@ -474,6 +476,7 @@ export default function AppEntry() {
   // So session sa brána nekreslí — rovno DOMOV (alebo povolenia, ak sa ešte nepýtali).
   useEffect(() => {
     let off = false;
+    if (devKrok) return;
     void supabase.auth.getSession().then(({ data }) => {
       if (off) return;
       // Po /join (`joined=1`) čakáme na session; keď chýba, ide sa bežnou cestou cez bránu.
@@ -483,7 +486,7 @@ export default function AppEntry() {
       else setStep('perm');
     });
     return () => { off = true; };
-  }, [goHome]);
+  }, [goHome, devKrok]);
   const goTouch = useCallback(() => setStep('touch'), []);
   const goRoz = useCallback(() => setStep('roz'), []);
   const goNumber = useCallback(() => setStep('number'), []);
