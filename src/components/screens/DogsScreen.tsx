@@ -126,6 +126,14 @@ export function DogsScreen() {
   const setMainDogPos = useDogyptStore((s) => s.setMainDogPos);
   const dogOrderStart = useDogyptStore((s) => s.dogOrderStart);
   const setDogOrderStart = useDogyptStore((s) => s.setDogOrderStart);
+  // DEV náhľad väčšej svorky (`?psi=7`, Matej 12. 12.: *„chcem vidieť nasimulovať 6–7 psov“*). Produkčný build vetvu vyhodí.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const n = Number(new URLSearchParams(window.location.search).get('psi') || 0);
+    if (n < 2 || useDogyptStore.getState().extraDogs.length) return;
+    const names = ['BELLA', 'MAX', 'ARČI', 'LUNA', 'BOBÍK', 'DAISY', 'REX', 'MIA', 'BRUNO'];
+    setExtraDogs(names.slice(0, n - 1).map((name, i) => ({ ...newExtraDog(), name, lifeStatus: i < 2 ? 'deceased' : 'alive' })));
+  }, [setExtraDogs]);
 
   // Národnosť je JEDNA hodnota pre celý vstup; pes sa z nej len vyviaže. Opačne
   // (každý pes vlastnú krajinu + odvodiť „spoločnú") by sa pri troch psoch nedalo
@@ -184,8 +192,11 @@ export function DogsScreen() {
   // Strop plochy + režim riadka. Obe z tej istej rovnice (`LIST` hore), aby
   // sa nemohlo stať, že zoznam je „plný" a pritom pretečie.
   const winH = useWindowH();
+  // KRST (12. 12.): hlavička je malá ako v krokoch 4–7, takže zoznam smie zabrať viac okna (Matej: *„blok je veľký, ale
+  // všetko je tam natlačené“*) — plné riadky s fotkou a pilulkami vydržia pri telefóne do ~6 psov.
+  const krst = isKrst();
   const listMax = Math.round(
-    Math.max(LIST.minPx, Math.min(LIST.maxPx, winH * LIST.share)),
+    Math.max(LIST.minPx, Math.min(krst ? 500 : LIST.maxPx, winH * (krst ? 0.6 : LIST.share))),
   );
   const fullH = rows.length * (LIST.rowFull + LIST.gap) - LIST.gap;
   const slim = fullH > listMax;
@@ -402,7 +413,7 @@ export function DogsScreen() {
             {/* 104 px: Matejova voľba „C" z hárku štyroch veľkostí (24. 9.).
                 Písmo bubliny drží `SPEAK` vo `flowPaleSkin.ts` — vlastné číslo,
                 nie `HF.bubble.title`, ktorý nesie aj pozdrav kroku 2. */}
-            <FlowMedallion src={hekthorFace('dogs')} size={104} className="hf-medal" />
+            <FlowMedallion src={hekthorFace('dogs')} size={krst ? 64 : 104} className="hf-medal" />
             <span className="say">
               <h2>{t('heroglyph.flow.dogs.packTitle')}</h2>
               {/* ⚠️ JEDNA VETA. Druhá („Nezabudni na žiadneho psa v tvojom
@@ -723,7 +734,8 @@ function DogRow({ row, order, first, slim, done, flags, nat, pointPhoto, onOpen,
         {/* ⚠️ V úzkom režime fotka z riadka MIZNE, nezaniká — pýta si ju panel
             psa. Keby zmizla úplne, pes by sa nedal dokončiť a tlačidlo
             POKRAČOVAŤ by ostalo zamknuté bez cesty von. */}
-        {!slim && (
+        {/* KRST: fotka ostáva aj v úzkom riadku (malá) — pri 6–7 psoch je to hlavná vec, ktorú treba doplniť. */}
+        {(!slim || isKrst()) && (
           <span className="hf-picwrap">
             <button
               type="button"

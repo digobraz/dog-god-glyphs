@@ -403,11 +403,20 @@ const REDRESS_CSS = `
 /** KRST — kroky 4–7 držia JEDNU polohu (Matej 12. 12.: *„heroglyph v tej istej úrovni, rovnaká veľkosť a pozícia obsahu…
  *  aby to neskakalo — držme UI polohu naprieč krokmi“*). Dovtedy bol obsah centrovaný na výšku a bublina mala 1–2 riadky,
  *  takže heroglyf skákal medzi 243 a 303 px. Teraz: obsah od hornej hrany, bublina s pevnou výškou. */
-const KRST_ALIGN_PATHS = ['/heroglyph/essence', '/heroglyph/breed', '/heroglyph/dog-character', '/heroglyph/owner-info'];
+const KRST_ALIGN_PATHS = ['/heroglyph/dogs', '/heroglyph/essence', '/heroglyph/breed', '/heroglyph/dog-character', '/heroglyph/owner-info'];
 const KRST_ALIGN_CSS = `
 html body .hf-pale .hf-stage { justify-content: flex-start !important; }
 html body .hf-pale .hf-stage > .w-full { margin-top: 24px !important; margin-bottom: auto !important; }
 html body .hf-pale .hf-speak { min-height: 92px; align-items: center; }
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-dogrow.is-slim .hf-pic { width: 30px !important; height: 30px !important; min-width: 30px; font-size: 14px; }
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-dogrow.is-slim { padding-top: 3px !important; padding-bottom: 3px !important; min-height: 0 !important; }
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-picarrow { display: none; }
+/* Svorka: P3D ju stavia do stĺpca s veľkým Hektorom (.hf-dogfit) — v krste rad ako kroky 4–7, aby sa zmestilo viac psov. */
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-stage:has(.hf-dogfit) .hf-speak:not(.st-speak) { flex-direction: row !important; gap: 16px !important; }
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-stage:has(.hf-dogfit) .hf-speak:not(.st-speak) > .fm { width: 64px !important; height: 64px !important; }
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-stage:has(.hf-dogfit) .hf-speak:not(.st-speak) .say { width: auto !important; text-align: left !important; }
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-stage:has(.hf-dogfit) .hf-speak:not(.st-speak) .say::before { left: -11px !important; top: 50% !important; margin: -8px 0 0 !important; border: 8px solid transparent !important; border-left: 0 !important; border-right: 9px solid var(--p3d-ink, #C99A3F) !important; }
+html[data-flow-p3d] body .hf-pale.hf-pale .hf-stage:has(.hf-dogfit) .hf-speak:not(.st-speak) .say::after { left: -7px !important; top: 50% !important; margin: -7px 0 0 !important; border: 7px solid transparent !important; border-left: 0 !important; border-right: 8px solid var(--p3d-paper-hi, #FAF1DC) !important; }
 `;
 
 export function FlowRedress() {

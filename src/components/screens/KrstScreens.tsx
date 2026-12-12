@@ -45,12 +45,12 @@ html .hf-pale .kr-sub b { font-weight: 800 !important; color: #1E150B; }
 html .hf-pale .kr-li h3 { margin: 0 0 4px; font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700; font-size: 18px; line-height: 1.15; color: #2B2013; }
 .kr-li p { margin: 0; font-size: 14px; line-height: 1.45; color: #2B2013; }
 .kr-help { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.kr-help-cta { width: 100%; }
+html .hf-pale .kr-help-cta { width: 100%; min-height: 48px; font-size: 15px !important; letter-spacing: .1em !important; }
 .kr-rank { display: flex; align-items: center; gap: 8px; }
-.kr-rank img { width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255,200,90,.95)); animation: krGlow 2.4s ease-in-out infinite; }
+.kr-rank img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255,200,90,.95)); animation: krGlow 2.4s ease-in-out infinite; }
 .kr-rank span { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
 .kr-rank small { font-size: 10px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: #A07423; }
-html .hf-pale .kr-rank b { font-family: 'LT Museum', 'Cinzel', serif !important; font-size: 20px; color: #2B2013; }
+html .hf-pale .kr-rank b { font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700 !important; font-size: 22px; color: #2B2013; }
 @keyframes krGlow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255,200,90,.6)); } 50% { filter: drop-shadow(0 0 12px rgba(255,200,90,1)); } }
 @media (prefers-reduced-motion: reduce) { .kr-rank img { animation: none; } }
 .kr-ranks { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
@@ -143,7 +143,7 @@ export function KrstGainScreen() {
               <div><h3>{tx('gain.wallT', '{name} on the wall forever.', { name })}</h3><p>{tx('gain.wall', 'Dogs from all over the world keep joining it, and the photo and message stay there for as long as the internet runs.')}</p></div>
             </div>
             <div className="kr-li">
-              <img src="/icons/sys/kluc.webp" alt="" />
+              <img src="/icons/sys/krst-kluc.webp" alt="" />
               <div><h3>{tx('gain.uniT', 'Entry to the dog universe.')}</h3><p>{tx('gain.uni', 'Trips, health, SOS, AINUBIS and more in one place, with more coming, also from the community’s ideas.')}</p></div>
             </div>
             <div className="kr-li">
