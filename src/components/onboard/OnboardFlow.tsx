@@ -1,23 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { useDogyptStore, newExtraDog, MAIN_DOG_ID, type ExtraDog } from '@/store/dogyptStore';
+import { useDogyptStore, newExtraDog, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { PageTopBar } from '@/components/PageTopBar';
-import { DateDropdowns, PaleSelect } from '@/components/DateDropdowns';
+import { PaleSelect } from '@/components/DateDropdowns';
 import { PATRON_CSS } from '@/components/screens/PatronScreen';
-import { Scroller, FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
+import { FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
 import ainubisHead from '@/assets/ainubis-head.webp';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
 import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
-import { intakePhoto, finishPhotoChoice, mainPhotoTarget, type PhotoTarget } from '@/lib/photoIntake';
-import { openPhotoConfirm } from '@/components/gods/photoConfirm';
-import { uploadPackDogPhoto } from '@/services/cloudinaryService';
 import { callLogin, readPending, registerFreeInApp, savePending } from '@/lib/appRegister';
 import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
-import { HandTrash } from '@/components/pack/HandIcons';
 import { appTarget } from '@/lib/appStores';
-import type { PubDog } from '@/lib/appRegister';
 import { IS_APP } from '@/lib/isApp';
 import { clearFlowDraft } from '@/lib/flowDraft';
 import { EMAIL_RE } from '@/lib/checkoutDraft';
@@ -49,7 +44,11 @@ import breedsData from '@/data/breeds.json';
 
 // Krok „Aký si psíčkar" (`kind`) z /join ODIŠIEL 11. 12. 2026: onboarding je rýchly úlovok e-mailu (Matej:
 // *„onboarding má byť rýchly catch človeka a jeho emailu"*), psíčkar patrí do druhého onboardingu (heroflow/wizard v appke).
-const STEPS = ['hello', 'count', 'dogs', 'bond', 'needs', 'you', 'badge', 'code'] as const;
+// Poradie (Matej 12. 12. 2026): najprv vzťah a záujmy, potom počty; mená psov + človek na JEDNEJ obrazovke („Tvoja svorka");
+// odznak SLUŽOBNÍK = odhalenie na konci, po overení kódu. Fotka, narodenie a číslo psa patria krstu.
+const STEPS = ['hello', 'bond', 'needs', 'count', 'pack', 'code', 'badge'] as const;
+/** Staré adresy krokov (záložky, rozpísaný zápis) → nová obrazovka. */
+const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
@@ -103,9 +102,6 @@ const YEARS_MAX = 40;
 const YEARS_SELECT = 80;
 /** Najviac kariet navyše v rýchlom zápise — kto mal 20 psov, zvyšok pridá v appke. */
 const MAX_EXTRA = 12;
-/** Stav karty pre farbu pilulky: hotová · rozpísaná (oranžová) · prázdna (červená). */
-const cardState = (c: { name: string; photo: string | null; birthday: string; life: string }) =>
-  (!!c.name.trim() && !!c.photo && (c.life === 'deceased' || !!c.birthday)) ? 'done' : (c.name.trim() || c.photo || c.birthday) ? 'part' : 'empty';
 /** Fajka zaškrtávacieho poľa `.hf-chk` — tá istá kresba ako vo FlowStayScreen. */
 const CHECK = (
   <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#16307A" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
@@ -176,7 +172,8 @@ function putEss(key: string, k: string, v: string) {
 
 // Fotka je povinná aj pri psovi za mostom — bez nej AINUBIS psa zamietne a číslo sa uvoľní.
 /** Rýchly zápis (11. 12.): živý pes = fotka + meno + narodenie; pes za mostom = fotka + meno. */
-const cardDone = (c: Card) => !!c.name.trim() && !!c.photo && (c.life === 'deceased' || !!c.birthday);
+// Vstup od 12. 12. 2026 zapisuje len MENO psa — fotku a narodenie prinesie krst.
+const cardDone = (c: Card) => !!c.name.trim();
 
 /** Jedna veľkosť AINUBISA na všetkých krokoch; nízke okno (iPhone SE, PC 724 px) dostane menší, ale zase všade rovnaký. */
 const MEDAL = typeof window !== 'undefined' && window.innerHeight < 760 ? 56 : 72;
@@ -326,14 +323,24 @@ html .hf-pale .ob-line select { height:46px !important; border:2.5px solid #2B21
 .ob-code { width:100%; height:56px; text-align:center; font-size:26px; letter-spacing:.4em; border-radius:12px; border:2px solid rgba(179,130,45,.55); background:#FFFDF7; }
 /* ── JEDNA HLAVIČKA (12. 12.): tá istá veľkosť AINUBISA, tá istá výška nadpisu, podnadpis drží dva riadky ── */
 /* Šat P3D centruje prvé dieťa (.hf-stage:not(.wl-page) > :first-child) — vstup drží hlavičku HORE. */
-html body .hf-stage.ob-top-stage > * { margin-top:0 !important; }
+/* Hlavička stojí na JEDNOM mieste; na vysokom okne zíde o kúsok nižšie (Matej 12. 12.: *„ainubis je moc hore"*) —
+   štvrtina voľnej výšky nad 680 px, najviac 48 px. Najvyššia obrazovka (odznak) sa stále zmestí nad dok. */
+html body .hf-stage.ob-top-stage > * { margin-top:clamp(0px, (100dvh - 680px) * .25, 48px) !important; }
 .ob-top { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; flex:none; }
 .ob-top .ob-sub { min-height:calc(2 * 1.45em); line-height:1.45; }
 .ob-hello { gap:12px !important; }
 /* Nízke okno (iPhone SE, PC 724 px): hlavička sa stiahne, ale ZASE ROVNAKO na všetkých krokoch. */
 @media (max-height:760px) { .ob-top { gap:4px; } .ob-top .ob-h1 { font-size:24px; } .ob-top .ob-sub { font-size:15px; } .ob-top .ob-gap { height:4px; }
-  .ob-servant .tx { display:none; } }
+  .ob-servant .tx { display:none; } .ob-shield { width:128px; height:128px; } }
 @media (max-height:760px) and (min-width:768px) { .ob-door { min-height:128px; } .ob-door img { width:112px; height:112px; } }
+/* Tvoja svorka (12. 12.): riadok = ikonka (živý/anjel) + meno; pod nimi človek. */
+.ob-pk { display:flex; align-items:center; gap:10px; width:100%; }
+.ob-pk img { flex:none; width:40px; height:40px; object-fit:contain; }
+.ob-pk input { flex:1; min-width:0; }
+.ob-pk-you { margin-top:6px !important; }
+.ob-pack { width:100%; max-width:520px; }
+.ob-pack .hf-plate { max-height:46vh; overflow-y:auto; }
+.ob-next { font-weight:600; color:#2B2013; }
 /* Uvítanie na celú obrazovku (šat heroflowu) — bez bloku, tlačidlo v doku. */
 .ob-hello { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; }
 /* stage má vlastný spodný vzduch pre dok (104 px) */
@@ -369,11 +376,7 @@ export function OnboardFlow() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState('');
-  const [verified, setVerified] = useState(false);
   const [noDog, setNoDog] = useState(false);
-  /** Psi z odpovede `app-login verify` — čísla sa prideľujú až po overení kódu (12. 12. 2026). */
-  const [numbered, setNumbered] = useState<PubDog[]>([]);
-  const fileRef = useRef<HTMLInputElement>(null);
   const tx = (k: string, f: string, v?: Record<string, string>) => {
     const out = t(`onboard.${k}`, v);
     return out === `onboard.${k}` ? f.replace(/\{(\w+)\}/g, (_, n) => v?.[n] ?? '') : out;
@@ -385,6 +388,7 @@ export function OnboardFlow() {
     const m = (new URLSearchParams(window.location.search).get('email') || '').trim();
     if (m && EMAIL_RE.test(m.toLowerCase()) && !useDogyptStore.getState().email) useDogyptStore.getState().setEmail(m);
   }, []);
+  if (OLD_STEPS[step]) return <Navigate to={`/join/${OLD_STEPS[step]}`} replace />;
   if (!(STEPS as readonly string[]).includes(step)) return <Navigate to="/join/hello" replace />;
   const idx = STEPS.indexOf(step as Step);
   const go = (st: Step) => navigate(`/join/${st}`);
@@ -413,12 +417,7 @@ export function OnboardFlow() {
     st.setExtraDogs(extras);
     setActive(MAIN_DOG_ID);
     track('onboard_count', { now: onb.now, passed: onb.passed, first: onb.first, years: onb.years });
-    go('dogs');
-  };
-  const removeDog = (key: string) => {
-    const st = useDogyptStore.getState();
-    st.setExtraDogs(st.extraDogs.filter((d) => d.id !== key));
-    if (active === key) setActive(MAIN_DOG_ID);
+    go('pack');
   };
   const addDog = (life: 'alive' | 'deceased') => {
     const st = useDogyptStore.getState();
@@ -427,51 +426,17 @@ export function OnboardFlow() {
     setActive(d.id);
   };
 
-  // ── Fotka: tá istá cesta ako `DogsScreen` (náhľad hneď, Cloudinary na pozadí, popup výrezu) ──
-  const targetFor = (key: string): PhotoTarget => {
-    if (key === MAIN_DOG_ID) return mainPhotoTarget();
-    const write = (p: Partial<ExtraDog>) => {
-      const st = useDogyptStore.getState();
-      st.setExtraDogs(st.extraDogs.map((d) => (d.id === key ? { ...d, ...p } : d)));
-    };
-    return {
-      read: () => useDogyptStore.getState().extraDogs.find((d) => d.id === key)?.photoUrl ?? null,
-      write: (url) => write({ photoUrl: url }),
-      writePublicId: (pid) => write({ publicId: pid }),
-      upload: (blob, sessionId) => uploadPackDogPhoto(blob, sessionId, key),
-    };
-  };
-  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) takeFile(file);
-  };
-  const takeFile = (file: File) => {
-    if (onb.rejected?.includes(active)) setOnb({ rejected: onb.rejected.filter((k) => k !== active) });
-    const card = cards.find((c) => c.key === active);
-    const target = targetFor(active);
-    const { previewUrl, uploaded } = intakePhoto(file, target);
-    openPhotoConfirm({
-      photoUrl: previewUrl,
-      onContinue: (crop) => { void finishPhotoChoice(crop, uploaded, target); },
-      onPickAnother: () => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } },
-      copy: { lead: card?.name || tx('yourDog', 'your dog'), cta: tx('photoOk', 'Done'), another: tx('photoAnother', 'Another photo'), later: tx('photoLater', 'Later') },
-    });
-  };
-
-  // ── KROK 2 → 3: nedokončení ďalší psi idú preč (pridajú sa v appke) ──
-  const toYou = () => {
+  // ── TVOJA SVORKA → zápis + kód: psi bez mena idú preč (dopíšu sa v appke, `human.dogsPending`) ──
+  const finishPack = () => {
     const st = useDogyptStore.getState();
     const done = cards.filter((c) => c.key !== MAIN_DOG_ID && cardDone(c)).map((c) => c.key);
     const waiting = st.extraDogs.length - done.length;
     st.setExtraDogs(st.extraDogs.filter((d) => done.includes(d.id)));
     track('onboard_dogs', { filled: done.length + 1, waiting });
-    try { localStorage.setItem('dogypt_onboard_waiting', String(waiting)); } catch { /* */ }
-    // Po overení kódu ide do profilu (`human.dogsPending`) — appka podľa neho pripomenie psov, ktorí čakajú na zápis.
     const kept = cards.filter((c) => c.key === MAIN_DOG_ID || done.includes(c.key));
     const angels = kept.filter((c) => c.life === 'deceased').length;
     setOnb({ pending: { alive: Math.max(0, onb.now - (kept.length - angels)), angels: Math.max(0, onb.passed - angels) } } as Partial<Onb>);
-    if (onb.recheck) { void register(); return; }
-    go('bond');
+    void register();
   };
 
   // ── ŠTÍT → zápis + kód ──
@@ -480,14 +445,6 @@ export function OnboardFlow() {
     setBusy(true); setErr(null);
     const r = await registerFreeInApp(lang, { onboard: true });
     setBusy(false);
-    // AINUBIS fotku zamietol ⇒ späť na fotku toho psa, ďalej to nepustí (Matej 11. 12. 2026).
-    if (!r.ok && r.error === 'rejected' && r.rejected?.length) {
-      setOnb({ rejected: r.rejected, recheck: true });
-      setActive(r.rejected[0]);
-      track('onboard_photo_rejected', { dogs: r.rejected.length });
-      go('dogs');
-      return;
-    }
     if (!r.ok) {
       setErr(r.error === 'email' ? tx('errEmail', 'Check your e-mail address.') : r.error === 'photo' ? tx('errPhoto', 'The photo is still uploading. Try again in a moment.') : tx('errSave', 'Something went wrong. Try again.'));
       return;
@@ -510,17 +467,11 @@ export function OnboardFlow() {
       // Odpovede o človeku do profilu JA (to isté pole `human`, žiadne nové miesto na údaje o človeku).
       await saveHuman({ dogBond: onb.bond || undefined, needs: onb.needs.length ? onb.needs : undefined, yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
       track('onboard_verified');
-      // Čísla pridelil server až teraz (verify → `dogs`). Chýba/prázdne = fotka ešte čaká, ukážeme text bez čísla.
-      const got = (Array.isArray(data.dogs) ? (data.dogs as PubDog[]) : []).filter((d) => d && d.n != null).sort((a, b) => a.n - b.n);
-      setNumbered(got);
-      // V appke sa nekončí na webe: relácia je uložená, ďalej rovnako ako po prihlásení (pravidlá → povolenia → DOMOV) — to vie `AppEntry`.
-      if (IS_APP) {
-        try { localStorage.removeItem(ONB_KEY); } catch { /* */ }
-        useDogyptStore.getState().reset(); clearFlowDraft();
-        window.location.replace('/login?app=1&joined=1');
-        return;
-      }
-      setVerified(true);
+      // Číslo psa sa pri Vstupe NEPRIDEĽUJE (Matej 12. 12.: B — až pri krste s fotkou).
+      // Odhalenie odznaku SLUŽOBNÍK — na webe aj v appke; ďalej vedie jeho tlačidlo (`leave`).
+      setBusy(false);
+      go('badge');
+      return;
     } catch {
       setErr(tx('errSave', 'Something went wrong. Try again.'));
     }
@@ -532,9 +483,6 @@ export function OnboardFlow() {
   };
 
   const main = cards[0];
-  const cur = cards.find((c) => c.key === active) || main;
-  /** Psi, ktorých fotku AINUBIS zamietol a človek ju ešte nevymenil (zmazaný pes sa nepočíta). */
-  const rejectedNow = (onb.rejected || []).filter((k) => cards.some((c) => c.key === k));
 
   /** JEDNA HLAVIČKA pre každý krok (Matej 12. 12.: *„ikonky budú tých istých rozmerov a obsahy budú v tých istých
    *  výškach a pozíciách… aby človek mal pocit, že je to jeden koncept"*). AINUBIS má všade tú istú veľkosť,
@@ -567,7 +515,7 @@ export function OnboardFlow() {
           // Matej 11. 12.: *„obrázky by mali byť v jednotlivých CTA = klikateľné bloky obrázok + popis"* —
           // dlaždica `.hf-pick` (materiál voľby z heroflowu), značka = dopravná (biely kruh, zelený/červený lem).
           <div className="ob-choice">
-            <button type="button" className="hf-pick is-pale ob-door ok" onClick={() => { track('onboard_hello', { dog: true }); go('count'); }}>
+            <button type="button" className="hf-pick is-pale ob-door ok" onClick={() => { track('onboard_hello', { dog: true }); go('bond'); }}>
               <img src="/icons/sys/brana-so-psom.webp" alt="" />
               <span className="tx"><b>{tx('hello.yes', 'I have a dog')}</b><small>{tx('hello.ok', 'Entry allowed')}</small></span>
             </button>
@@ -584,7 +532,6 @@ export function OnboardFlow() {
     // checkmark prvý pes… posledný môže byť slajder krajší v brande, na začiatku a konci ikonka hovienka (služobník)"*.
     const y = onb.years;
     const tier = servantTier(y);
-    const pct = (Math.min(y, YEARS_MAX) / YEARS_MAX) * 100;
     // Kolo 9 (Matej 11. 12.: *„všetko na sebe natlačené a malinké… aby to vyzeralo ľahko a jednoducho"*): DVE skupiny —
     // tri rovnaké dlaždice s číslom (ikonka · otázka · roleta) a pod nimi doska SLUŽOBNÍKA s posuvníkom.
     const yearOpts = [...(onb.yearsSet ? [] : [{ value: '', label: '—' }]), ...Array.from({ length: YEARS_SELECT + 1 }, (_, i) => ({ value: i, label: String(i) }))];
@@ -618,89 +565,9 @@ export function OnboardFlow() {
             <span className="lbl">{tx('count.firstShort', 'My first dog')}</span>
           </button>
         )}
-        {/* Roleta rokov ide do 80, posuvník končí pri svetle (40) — to isté číslo. */}
-        <div className={`ob-servant${onb.yearsSet ? '' : ' is-wait'}`}>
-          <div className="top">
-            <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
-            <div>
-              <p className="lbl">{tx('count.servantLabel', 'Servant badge')}</p>
-              <h3 className="nm">{tx('count.servantTitle', 'SERVANT')} <span className="lvl">LVL {onb.yearsSet ? y : '?'}</span></h3>
-              <p className="tx">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
-            </div>
-          </div>
-          <div className="ob-slide">
-            {/* Krajný odznak zmizne, keď na ňom stojí jazdec (Matej 11. 12.: *„aby neboli dva vedľa seba"*). */}
-            <img className={`end${onb.yearsSet && tier === 0 ? ' is-gone' : ''}`} src="/icons/pack/rank/servant-0.webp" alt="" />
-            <div className="trk" style={{ ['--p' as string]: `${pct}%` }}>
-              <span className="fill" />
-              {onb.yearsSet ? <img className="thumb" src={`/icons/pack/rank/servant-${tier}.webp`} alt="" /> : <span className="knob" />}
-              <input type="range" min={0} max={YEARS_MAX} value={Math.min(y, YEARS_MAX)} aria-label={tx('count.qYears', 'Years with dogs')}
-                onChange={(e) => setOnb({ years: +e.target.value, yearsSet: true })} />
-            </div>
-            <img className={`end${onb.yearsSet && tier === S_FROM.length - 1 ? ' is-gone' : ''}`} src="/icons/pack/rank/servant-7.webp" alt="" />
-          </div>
-        </div>
         <button type="button" className="hf-cta hf-dock" disabled={onb.now + onb.passed < 1 || !onb.yearsSet} onClick={toDogs}>{tx('continue', 'Continue')}</button>
       </div>
     );
-  } else if (step === 'dogs') {
-    // Matej 11. 12. (kolo 8): *„možnosť pridať psa daj preč… pilsy podľa počtu hneď"* — karty určuje krok 2, „+" nie je.
-    // Matej 11. 12. (kolo 6): *„rýchly zápis skonsolidovať a uzavrieť… bez plemena a siluety, iba foto, meno a
-    // narodenie… pri zomrelých len meno a foto… snažíme sa, aby bol onboarding rýchly"*. Plemeno a siluetu
-    // doplní heroflow/krst (pes ostáva NEZAPEČATENÝ, server to pustí — povinná je len fotka).
-    body = (<>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-      {/* AINUBIS v strede ako na predchádzajúcich obrazovkách (Matej 11. 12.: *„bublinku daj preč, nech je to konzistentné"*). */}
-      {head('dogs', 'Quick entry', 'Your dogs are ready below. One is enough, the rest can wait for the app.')}
-      <div className="hf-block hf-carved pt-stack ob-dogs"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-        {cards.length > 1 && <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
-          {cards.map((c, i) => (
-            <span key={c.key} className={`pt-chip ob-dogchip is-${rejectedNow.includes(c.key) ? 'empty' : cardState(c)}${c.key === active ? ' on' : ''}`}>
-              <button type="button" className="nm" onClick={() => setActive(c.key)}>
-                <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
-                {c.name || tx('dogN', 'Dog {n}', { n: String(i + 1) })}
-              </button>
-              {/* Ďalšieho psa sa dá zmazať (Matej: *„pri + psoch sa nedajú zmazať, ak by niekto omylom klikol"*). Prvý pes nie. */}
-              {c.key !== MAIN_DOG_ID && <button type="button" className="x" aria-label={tx('removeDog', 'Remove')} onClick={() => removeDog(c.key)}><HandTrash size={12} /></button>}
-            </span>
-          ))}
-        </Scroller>}
-        <div className="ob-who">
-          <button type="button" className={`ob-photo${cur.photo ? ' has' : ''}`} style={cur.photo ? { backgroundImage: `url(${cur.photo})` } : undefined}
-            onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) takeFile(f); }}>
-            {!cur.photo && <><img src="/icons/sys/foto.webp" alt="" /><span>{tx('photo', 'Add a photo')}</span></>}
-          </button>
-          <input className="hf-field ob-name" style={{ flex: 1 }} placeholder={tx('name', 'Name')} value={cur.name} maxLength={60}
-            onChange={(e) => patchCard(cur.key, { name: e.target.value })} />
-        </div>
-        {/* Psí anjel má narodenie AJ úmrtie (Matej 11. 12.), obe nepovinné; živý pes narodenie povinne. */}
-        {(() => {
-          const dd = (v: string, key: string, onPick: (iso: string) => void) => {
-            const [yy, m, d] = (v || '').split('-').map(Number);
-            return <DateDropdowns key={key} day={d || 1} month={m || 1} year={yy || new Date().getFullYear()} empty={!v}
-              emptyLabels={{ day: t('heroglyph.flow.dogs.phDay'), month: t('heroglyph.flow.dogs.phMonth'), year: t('heroglyph.flow.dogs.phYear') }}
-              minYear={new Date().getFullYear() - 40} maxYear={new Date().getFullYear()} maxDate={new Date()} skin="pale"
-              onChange={(d2, m2, y2) => onPick(`${y2}-${String(m2).padStart(2, '0')}-${String(d2).padStart(2, '0')}`)} />;
-          };
-          return (<>
-            <p className="hf-legend">{tx('born', 'Born')}</p>
-            {dd(cur.birthday, `b-${cur.key}`, (iso) => patchCard(cur.key, { birthday: iso }))}
-            {cur.life === 'deceased' && (<>
-              <p className="hf-legend">{tx('died', 'Crossed the rainbow bridge')}</p>
-              {dd(cur.death, `d-${cur.key}`, (iso) => patchCard(cur.key, { death: iso }))}
-            </>)}
-          </>);
-        })()}
-        {cardDone(main) && cards.some((c) => !cardDone(c)) && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
-        {rejectedNow.includes(cur.key) && <p className="ob-err">{tx('rejected', 'AINUBIS did not accept this photo. Upload one where {dog} is clearly visible.', { dog: cur.name || tx('yourDog', 'your dog') })}</p>}
-        {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={!cardDone(main) || busy || rejectedNow.length > 0} onClick={toYou}>
-          {busy ? tx('checking', 'AINUBIS is checking the photos…') : onb.recheck ? tx('recheck', 'Check again') : tx('continue', 'Continue')}
-        </button>
-      </div></div>
-    </>);
   } else if (step === 'bond') {
     // Matej 11. 12.: *„čo pre teba znamená pes… zaujímavejšie, vysvetľovacia veta… % populácie… plot twist psy bez
     // rodiny… a až po tomto dáme meno a email"*. Tri voľby + nevoliteľná doska 70 % (misia DOGYPTU).
@@ -744,60 +611,57 @@ export function OnboardFlow() {
           );
         })}</div>
         <p className="ob-later">{picked.length}/{NEEDS_MAX}</p>
-        <button type="button" className="hf-cta hf-dock" disabled={picked.length < 1} onClick={() => { track('onboard_needs', { needs: picked }); go('you'); }}>{tx('continue', 'Continue')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={picked.length < 1} onClick={() => { track('onboard_needs', { needs: picked }); go('count'); }}>{tx('continue', 'Continue')}</button>
       </div>
     );
-  } else if (step === 'you') {
-    const ok = !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase());
+  } else if (step === 'pack') {
+    // TVOJA SVORKA (Matej 12. 12. 2026): *„na jednej obrazovke by boli mená psov, majiteľa a e-mail… žiadna fotka ani
+    // narodeniny"*. Riadky = počty z kroku Tvoji psi (živí → živá legenda, zosnulí → psí anjel). Stačí meno prvého psa.
+    const ok = cardDone(main) && !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase());
     body = (
       <div className="ob-hello has-dock">
-        {head('you', 'And who are you?', 'Your name and e-mail. We send the code for the app there.')}
-        <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
+        {head('pack', 'Your pack', 'What are their names? Photos and birthdays come at the christening.')}
+        <div className="hf-block hf-carved ob-pack"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
+          {cards.map((c, i) => (
+            <label key={c.key} className="ob-pk">
+              <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
+              <input className="hf-field ob-name" placeholder={i === 0 ? tx('pack.dogName', 'Dog’s name') : tx('dogN', 'Dog {n}', { n: String(i + 1) })}
+                value={c.name} maxLength={60} onChange={(e) => patchCard(c.key, { name: e.target.value })} />
+            </label>
+          ))}
+          <p className="hf-legend ob-pk-you">{tx('pack.you', 'And you')}</p>
           <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
           <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
+          {cards.length > 1 && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
         </div></div>
-        <button type="button" className="hf-cta hf-dock" disabled={!ok} onClick={() => go('badge')}>{tx('continue', 'Continue')}</button>
+        {err && <p className="ob-err">{err}</p>}
+        <button type="button" className="hf-cta hf-dock" disabled={!ok || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta', 'Send me the code')}</button>
       </div>
     );
   } else if (step === 'badge') {
+    // ODHALENIE na konci (Matej 12. 12.): odznak SLUŽOBNÍK + vysvetlenie rokov — doska prešla sem z kroku Tvoji psi.
+    // Ďalej krst v appke: tam pes dostane fotku, heroglyf, číslo a miesto na stene.
     const y = onb.years;
+    const tgt = IS_APP ? { href: '/login?app=1&joined=1', store: false } : appTarget();
+    const leave = () => {
+      try { localStorage.removeItem(ONB_KEY); } catch { /* */ }
+      track('onboard_done', { store: tgt.store, app: IS_APP });
+      if (IS_APP) { useDogyptStore.getState().reset(); clearFlowDraft(); window.location.replace(tgt.href); return; }
+      if (tgt.store) window.location.href = tgt.href; else navigate(tgt.href, { replace: true });
+    };
     body = (
       <div className="ob-hello has-dock">
         {head('badge', 'Your first badge', 'You earned it with the years you have lived with dogs.')}
         <img className="ob-shield" src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" />
         <p className="ob-big">{y < 1 ? tx('badge.apprentice', 'Apprentice') : tx('badge.servant', 'Servant · {n}', { n: String(y) })}</p>
-        <p className="ob-sub">
-          {tx(`badge.bond.${onb.bond || 'family'}`, '')} {tx('badge.poop', 'Every poop COUNTS.')}
-        </p>
-        {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={register}>{busy ? tx('checking', 'AINUBIS is checking the photos…') : tx('badge.cta', 'Get {dog}’s number', { dog: dogName })}</button>
+        <p className="ob-sub">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
+        <p className="ob-sub ob-next">{tx('badge.next', 'You are registered. Now let us christen your dogs with a unique symbol.')}</p>
+        <button type="button" className="hf-cta hf-dock" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('badge.cta2', 'To the christening')}</button>
       </div>
     );
   } else {
     const pend = readPending();
-    const nums = numbered.map((d) => d.n);
-    body = verified ? (<>
-      {head('done', 'Welcome to DOGYPT', 'Your dogs are in. Here are their numbers.')}
-      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate" style={{ alignItems: 'center' }}>
-        {nums.length ? (<>
-          <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.is', '{dog} is', { dog: numbered[0].name || dogName })}</p>
-          <p className="ob-num">#{nums[0]}</p>
-        </>) : <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.noNumber', 'We give you the number as soon as AINUBIS checks the photo. You will find it in the app.')}</p>}
-        <p className="ob-big">{tx('code.welcome', 'Welcome to the universe')}</p>
-        {nums.length > 1 && <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.more', 'And the rest of your pack: {list}', { list: nums.slice(1).map((n) => `#${n}`).join(', ') })}</p>}
-        {/* Koniec onboardingu = čísla + stiahnutie appky (Matej 11. 12. 2026). Kým appka nie je v obchodoch
-            (`APP_IN_STORES`), vedie do webovej appky `/pack`; v natívnej appke vždy rovno dnu. */}
-        {(() => {
-          const tgt = IS_APP ? { href: '/pack', store: false } : appTarget();
-          const leave = () => { try { localStorage.removeItem(ONB_KEY); } catch { /* */ } track('onboard_done', { store: tgt.store });
-            if (tgt.store) window.location.href = tgt.href; else navigate(tgt.href, { replace: true }); };
-          return (<>
-            <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.next', 'Next step is in the app: there {dog} gets the heroglyph and a place on the wall.', { dog: dogName })}</p>
-            <button type="button" className="hf-cta hf-dock" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('code.enter', 'Enter DOGYPT')}</button>
-          </>);
-        })()}
-      </div></div>
-    </>) : (<>
+    body = (<>
       {head('code', 'One last thing', 'We sent a code to {mail}.', { mail: pend?.masked || '' })}
       <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         <input className="ob-code" inputMode="numeric" autoComplete="one-time-code" maxLength={pend?.codeLength || 6} value={code}
