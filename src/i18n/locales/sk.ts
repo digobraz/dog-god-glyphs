@@ -9457,7 +9457,7 @@ export const sk: Partial<Dict> = {
   'onboard.needs.otherSub': "vlastné slová",
   'onboard.needs.otherPh': "Tvoje vlastné slová",
   'onboard.count.yearsTitle': "Roky v službe",
-  'onboard.count.yearsWhy': "Spočítaj všetky roky.",
+  'onboard.count.yearsWhy': "Koľko rokov svojho života máš psa?",
   'onboard.pack.dogs': "Tvoja svorka",
   'onboard.pack.cta2': "Získať prístup",
   'onboard.pack.cta3': "Vytvoriť konto",
