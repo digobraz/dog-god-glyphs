@@ -3,7 +3,7 @@
 //     (Matej: *„kto je hektor už máme popup… ani prečo heroglyf, to predsa už máme vytvorené a schválené“*).
 //   · ČO SI ZÍSKAL `/heroglyph/ziskal`: po stene s číslom — večná stena, psie univerzum, staviame spolu + hodnosti.
 //     Nahrádza Dobrovoľné vstupné. 🔴 V appke sa NEKUPUJE (Apple 3.1.1): hodnosti len ako informácia, bez výzvy.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
@@ -17,6 +17,8 @@ import { EgyptModal } from './OwnerScreen';
 import { loadKrstDogs, setKrst } from '@/lib/krst';
 import { IS_APP } from '@/lib/isApp';
 import { track } from '@/lib/analytics';
+import { supabase } from '@/integrations/supabase/client';
+import { appTarget } from '@/lib/appStores';
 
 function useTx() {
   const t = useT();
@@ -113,15 +115,68 @@ export function KrstIntroScreen() {
   );
 }
 
-/** ZHRNUTIE KRSTU — po stene s číslom, pred pravidlami appky (Matej 12. 12.: nadpis ZHRNUTIE, bez Hektora,
- *  tri bloky s ikonkami, pomoc projektu sa otvorí až na „chcem pomôcť“, CTA pokračovať do appky). */
+/** KRSTNÝ LIST — po stene s číslom, pred pravidlami appky. Matej 12. 12. večer: *„návrh krstný list je ok aj položky“* —
+ *  checklist s rozbaľovaním (zatvorený riadok = fajka + jedna veta), členské zaznie ticho ako ZAŠKRTNUTÁ hodnosť Veriaci
+ *  (nie prázdne políčko = tlak), jediný nezaškrtnutý riadok = posledný krok: appka. 🔴 Apple 3.1.1: v appke bez odkazu na platbu. */
+const S_FROM = [0, 4, 9, 14, 19, 24, 30, 40]; // ten istý rebrík ako rankBadge.tsx / OnboardFlow
+const servantTier = (y: number) => S_FROM.reduce((t, f, i) => (y >= f ? i : t), 0);
+
+const TICK = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="#F4EBD6" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg>
+);
+
+function ListRow({ id, open, onToggle, done, title, children }: { id: string; open: boolean; onToggle: (id: string) => void; done: boolean; title: string; children: ReactNode }) {
+  return (
+    <div className={`kl-row${open ? ' is-open' : ''}${done ? '' : ' is-todo'}`}>
+      <button type="button" className="kl-head" aria-expanded={open} onClick={() => onToggle(id)}>
+        <span className={`kl-box${done ? ' is-done' : ''}`}>{done && TICK}</span>
+        <span className="kl-t">{title}</span>
+        <svg className="kl-chev" viewBox="0 0 24 24" fill="none" stroke="#A07423" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open && <div className="kl-body">{children}</div>}
+    </div>
+  );
+}
+
+const KL_CSS = `
+.kl-list { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 8px; text-align: left; }
+.kl-row { border-radius: 12px; background: rgba(255,250,236,.75); border: 1px solid rgba(201,154,63,.5); }
+.kl-row.is-todo { border-color: #16307A; box-shadow: 0 0 0 1px rgba(22,48,122,.25); }
+.kl-head { display: grid; grid-template-columns: 28px 1fr 16px; gap: 12px; align-items: center; width: 100%; padding: 12px; background: none; border: 0; cursor: pointer; text-align: left; color: #2B2013; }
+.kl-box { width: 28px; height: 28px; border-radius: 8px; border: 2px solid #16307A; display: grid; place-items: center; background: transparent; }
+.kl-box.is-done { background: #16307A; }
+.kl-box svg { width: 18px; height: 18px; }
+.kl-t { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.kl-chev { width: 16px; height: 16px; transition: transform .2s; }
+.kl-row.is-open .kl-chev { transform: rotate(180deg); }
+.kl-body { padding: 0 12px 12px 52px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.kl-body p { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(43,32,19,.85); }
+.kl-dogs { display: flex; flex-wrap: wrap; gap: 4px; }
+.kl-dogs span { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(201,154,63,.7); font-size: 12px; color: #2B2013; background: rgba(255,250,236,.6); }
+.kl-servant { display: flex; align-items: center; gap: 8px; }
+.kl-servant img { width: 48px; height: 48px; object-fit: contain; }
+.kl-servant b { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: #2B2013; }
+`;
+
 export function KrstGainScreen() {
   const tx = useTx();
   const t = useT();
-  const [help, setHelp] = useState(false);
-  const dogName = useDogyptStore((s) => s.dogName) || 'HEKTHOR';
-  const n = useDogyptStore((s) => s.guestNumbers[s.guestIds[MAIN_DOG_ID] ?? ''] ?? Object.values(s.guestNumbers)[0]);
-  const name = n ? `${dogName} #${n}` : dogName;
+  const [open, setOpen] = useState<string>('app');
+  const [years, setYears] = useState<number | null>(null);
+  const st = useDogyptStore();
+  const email = st.guestEmail || st.email;
+  const dogs = [{ id: MAIN_DOG_ID, name: st.dogName || 'HEKTHOR' }, ...st.extraDogs.map((d) => ({ id: d.id, name: d.name }))]
+    .map((d) => ({ ...d, n: st.guestNumbers[st.guestIds[d.id] ?? ''] }));
+  if (dogs.length === 1 && !dogs[0].n) dogs[0].n = Object.values(st.guestNumbers)[0];
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => {
+      const y = Number((data.user?.user_metadata as { human?: { yearsWithDogs?: number } } | undefined)?.human?.yearsWithDogs);
+      if (Number.isFinite(y)) setYears(y);
+    }).catch(() => null);
+    track('krst_list_view');
+  }, []);
+  const toggle = (id: string) => { setOpen((o) => (o === id ? '' : id)); track('krst_list_open', { id }); };
+  const { store } = appTarget();
   const enter = (next = '/pack') => {
     setKrst(false);
     useDogyptStore.getState().reset();
@@ -130,43 +185,47 @@ export function KrstGainScreen() {
     window.location.replace(`/login?app=1&joined=1&next=${encodeURIComponent(next)}`);
   };
   const ranks = [tx('rank.1', 'Believer · free'), t('pack.seal.akolyta'), t('pack.seal.knaz'), t('pack.seal.vezir'), t('pack.seal.farao')];
+  const y = years ?? 0;
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{B3_CSS}{KRST_CSS}</style>
+      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{B3_CSS}{KRST_CSS}{KL_CSS}</style>
       <div className="hf-stage kr-stage" style={{ overflowY: 'auto' }}>
         <motion.div className="kr-col" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-          <h1 className="kr-h1">{tx('gain.title', 'Summary')}</h1>
-          <div className="kr-list">
-            <div className="kr-li">
-              <img src="/icons/sys/krst-navzdy.webp" alt="" />
-              <div><h3>{tx('gain.wallT', '{name} on the wall forever.', { name })}</h3><p>{tx('gain.wall', 'Dogs from all over the world keep joining it, and the photo and message stay there for as long as the internet runs.')}</p></div>
-            </div>
-            <div className="kr-li">
-              <img src="/icons/sys/krst-kluc.webp" alt="" />
-              <div><h3>{tx('gain.uniT', 'Entry to the dog universe.')}</h3><p>{tx('gain.uni', 'Trips, health, SOS, AINUBIS and more in one place, with more coming, also from the community’s ideas.')}</p></div>
-            </div>
-            <div className="kr-li">
-              <img src="/icons/sys/krst-spolu.webp" alt="" />
-              <div><h3>{tx('gain.togetherT', 'You are a Dogyptian. We build it together.')}</h3><p>{tx('gain.together', 'DOGYPT moves forward every day. With a small voluntary membership you help build the app and help dogs in need.')}</p></div>
-              <div className="kr-help">
-                {/* Matej 12. 12.: *„cta chcem pomôcť projektu daj do brandu po celej šírke a bude tam svietiť aktuálna hodnosť: veriaci“*. */}
-                <div className="kr-rank"><img src="/web-app/odznaky/dogyptan-0.webp" alt="" /><span><small>{tx('gain.rankNow', 'Your rank')}</small><b>{t('pack.seal.veriaci')}</b></span></div>
-                {!help ? (
-                  <button type="button" className="pk-b3 pk-b3--gold kr-help-cta" onClick={() => { setHelp(true); track('krst_help_open'); }}>{tx('gain.help', 'I want to help the project')}</button>
-                ) : (
-                  <>
-                    <div className="kr-ranks">{ranks.map((r) => <span key={r}>{r}</span>)}</div>
-                    {/* 🔴 Apple 3.1.1: v appke sa nekupuje ani neodkazuje na platbu — hodnosti len ako informácia. */}
-                    {!IS_APP && <button type="button" className="kr-link" onClick={() => enter('/pack/profile/edit#misia')}>{tx('gain.pick', 'Choose a rank')}</button>}
-                  </>
-                )}
-              </div>
-            </div>
+          <h1 className="kr-h1">{tx('gain.title', 'Christening certificate')}</h1>
+          <div className="kl-list">
+            <ListRow id="servant" open={open === 'servant'} onToggle={toggle} done title={tx('list.servantT', 'You are a registered dog person.')}>
+              <div className="kl-servant"><img src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" /><b>{t('onboard.badge.servantTitle')} LVL {y}</b></div>
+              <p>{tx('list.servant', 'This badge cannot be bought. It grows with every year you spend with dogs.')}</p>
+            </ListRow>
+            <ListRow id="dogs" open={open === 'dogs'} onToggle={toggle} done title={tx('list.dogsT', 'Christened: {names}.', { names: dogs.map((d) => d.name).join(', ') })}>
+              <div className="kl-dogs">{dogs.map((d) => <span key={d.id}>{d.name}{d.n ? ` #${d.n}` : ''}</span>)}</div>
+              <p>{tx('list.dogs', 'Each has its own heroglyph and a number that stays forever.')}</p>
+            </ListRow>
+            <ListRow id="hall" open={open === 'hall'} onToggle={toggle} done title={tx('list.hallT', 'In the Hall of Dogs forever.')}>
+              <p>{tx('gain.wall', 'Dogs from all over the world keep joining it, and the photo and message stay there for as long as the internet runs.')}</p>
+              {!IS_APP && <a className="kr-link" href="/hall" target="_blank" rel="noopener">{tx('list.hallLink', 'See the Hall of Dogs')}</a>}
+            </ListRow>
+            <ListRow id="rank" open={open === 'rank'} onToggle={toggle} done title={tx('list.rankT', 'Your rank: Believer, free.')}>
+              <div className="kr-rank"><img src="/web-app/odznaky/dogyptan-0.webp" alt="" /><span><small>{tx('gain.rankNow', 'Your rank')}</small><b>{t('pack.seal.veriaci')}</b></span></div>
+              <p>{tx('list.rank', 'You have everything that matters. Higher ranks are voluntary membership: they help build the app and help dogs in need.')}</p>
+              <div className="kr-ranks">{ranks.map((r) => <span key={r}>{r}</span>)}</div>
+              {/* 🔴 Apple 3.1.1: v appke sa nekupuje ani neodkazuje na platbu — hodnosti len ako informácia. */}
+              {!IS_APP && <button type="button" className="kr-link" onClick={() => enter('/pack/profile/edit#misia')}>{tx('list.rankLink', 'See the ranks')}</button>}
+            </ListRow>
+            <ListRow id="app" open={open === 'app'} onToggle={toggle} done={IS_APP} title={IS_APP ? tx('list.appInT', 'You are in the app.') : tx('list.appT', 'Last step: get the app.')}>
+              <p>{tx('gain.uni', 'Trips, health, SOS, AINUBIS and more in one place, with more coming, also from the community’s ideas.')}</p>
+              {!IS_APP && <p>{email
+                ? (store ? tx('list.app', 'You sign in with {email}, we send you a code.', { email }) : tx('list.appSoon', 'The app is coming to the stores soon. Until then we let you into the web app, you sign in with {email}.', { email }))
+                : (store ? tx('list.appNo', 'You sign in with your e-mail, we send you a code.') : tx('list.appSoonNo', 'The app is coming to the stores soon. Until then we let you into the web app, you sign in with your e-mail.'))}</p>}
+              {!IS_APP && store && <button type="button" className="kr-link" onClick={() => enter()}>{tx('list.web', 'Continue on the web')}</button>}
+            </ListRow>
           </div>
         </motion.div>
       </div>
-      <button type="button" className="hf-cta hf-dock" onClick={() => enter()}>{tx('gain.enter', 'Continue to the app')}</button>
+      {!IS_APP && store
+        ? <button type="button" className="hf-cta hf-dock" onClick={() => { track('krst_get_app'); setKrst(false); window.location.href = '/get'; }}>{tx('list.get', 'Get the app')}</button>
+        : <button type="button" className="hf-cta hf-dock" onClick={() => enter()}>{tx('gain.enter', 'Continue to the app')}</button>}
     </div>
   );
 }
