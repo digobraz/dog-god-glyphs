@@ -192,21 +192,21 @@ export function KrstGainScreen() {
       <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{B3_CSS}{KRST_CSS}{KL_CSS}</style>
       <div className="hf-stage kr-stage" style={{ overflowY: 'auto' }}>
         <motion.div className="kr-col" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-          <h1 className="kr-h1">{tx('gain.title', 'Christening certificate')}</h1>
+          <h1 className="kr-h1">{tx('gain.title', 'Today’s summary')}</h1>
           <div className="kl-list">
-            <ListRow id="servant" open={open === 'servant'} onToggle={toggle} done title={tx('list.servantT', 'You are a registered dog person.')}>
+            <ListRow id="servant" open={open === 'servant'} onToggle={toggle} done title={tx('list.servantT', 'You are a professional dog person.')}>
               <div className="kl-servant"><img src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" /><b>{t('onboard.badge.servantTitle')} LVL {y}</b></div>
               <p>{tx('list.servant', 'This badge cannot be bought. It grows with every year you spend with dogs.')}</p>
             </ListRow>
-            <ListRow id="dogs" open={open === 'dogs'} onToggle={toggle} done title={tx('list.dogsT', 'Christened: {names}.', { names: dogs.map((d) => d.name).join(', ') })}>
+            <ListRow id="dogs" open={open === 'dogs'} onToggle={toggle} done title={dogs.length > 1 ? tx('list.dogsTn', 'You christened your dogs with HEROGLYPHS.') : tx('list.dogsT', 'You christened your dog with a HEROGLYPH.')}>
               <div className="kl-dogs">{dogs.map((d) => <span key={d.id}>{d.name}{d.n ? ` #${d.n}` : ''}</span>)}</div>
               <p>{tx('list.dogs', 'Each has its own heroglyph and a number that stays forever.')}</p>
             </ListRow>
-            <ListRow id="hall" open={open === 'hall'} onToggle={toggle} done title={tx('list.hallT', 'In the Hall of Dogs forever.')}>
+            <ListRow id="hall" open={open === 'hall'} onToggle={toggle} done title={tx('list.hallT', 'You got a place in the Hall of Dogs and a number.')}>
               <p>{tx('gain.wall', 'Dogs from all over the world keep joining it, and the photo and message stay there for as long as the internet runs.')}</p>
               {!IS_APP && <a className="kr-link" href="/hall" target="_blank" rel="noopener">{tx('list.hallLink', 'See the Hall of Dogs')}</a>}
             </ListRow>
-            <ListRow id="rank" open={open === 'rank'} onToggle={toggle} done title={tx('list.rankT', 'Your rank: Believer, free.')}>
+            <ListRow id="rank" open={open === 'rank'} onToggle={toggle} done title={tx('list.rankT', 'Dogyptian rank: Believer (free entry).')}>
               <div className="kr-rank"><img src="/web-app/odznaky/dogyptan-0.webp" alt="" /><span><small>{tx('gain.rankNow', 'Your rank')}</small><b>{t('pack.seal.veriaci')}</b></span></div>
               <p>{tx('list.rank', 'You have everything that matters. Higher ranks are voluntary membership: they help build the app and help dogs in need.')}</p>
               <div className="kr-ranks">{ranks.map((r) => <span key={r}>{r}</span>)}</div>
