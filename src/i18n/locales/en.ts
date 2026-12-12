@@ -9780,6 +9780,7 @@ export const en = {
   'krst.list.servant': "This badge cannot be bought. It grows with every year you spend with dogs.",
   'krst.list.dogsT': "You christened your dog with a HEROGLYPH.",
   'krst.list.dogsTn': "You christened your dogs with HEROGLYPHS.",
+  'krst.list.done': "Done",
   'krst.list.dogs': "Each has its own heroglyph and a number that stays forever.",
   'krst.list.hallT': "You got a place in the Hall of Dogs and a number.",
   'krst.list.hallLink': "See the Hall of Dogs",

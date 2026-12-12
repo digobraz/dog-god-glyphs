@@ -9473,6 +9473,7 @@ export const sk: Partial<Dict> = {
   'krst.list.servant': "Odznak sa nedá kúpiť. Rastie s každým rokom, ktorý prežiješ so psami.",
   'krst.list.dogsT': "Pokrstil si psa HEROGLYFOM.",
   'krst.list.dogsTn': "Pokrstil si psov HEROGLYFOM.",
+  'krst.list.done': "Hotovo",
   'krst.list.dogs': "Každý má vlastný heroglyf a číslo, ktoré mu ostane navždy.",
   'krst.list.hallT': "Získal si miesto v Sieni psov a číslo.",
   'krst.list.hallLink': "Pozrieť Sieň psov",
