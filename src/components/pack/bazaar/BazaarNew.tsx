@@ -24,7 +24,9 @@ import {
   MAX_PHOTOS, bazaarApi, categoriesFor, defaultPriceMode, nameOf, useBazaarCatalog, useCanPost, useListing,
   type BazaarBranch, type BazaarListingInput, type PriceMode,
 } from '@/lib/bazaar/bazaarData';
-import { BAZAAR_CSS, Chip, useBazaarTx } from './bazaarUi';
+import { BAZAAR_CSS, Chip, useBazaarTx, useListingPrice } from './bazaarUi';
+import { shareOut } from '@/components/pack/feed/feedShare';
+import type { BazaarListing } from '@/lib/bazaar/bazaarData';
 
 /** Šírka výplne PROGRESU (recept `.pk-progress`) — rovnaký pomocník ako v `StatsDetail` a `PackDogs`. */
 const fillW = (pct: number) => {
@@ -161,6 +163,11 @@ export default function BazaarNew() {
   const [myBranch, setMyBranch] = useState<BazaarBranch | null>(null);
   const [placeQ, setPlaceQ] = useState('');
   const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState<BazaarListing | null>(null);
+  const price = useListingPrice();
+  const wantedParam = sp.get('wanted') === '1';
+  const qParam = sp.get('q') ?? '';
+  const wantedApplied = useRef(false);
   const [err, setErr] = useState<string | null>(null);
   const photos = usePhotos(editing?.photos ?? []);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -192,6 +199,14 @@ export default function BazaarNew() {
     return () => window.clearTimeout(h);
   }, [d, hydrated, editId, photos.urls]);
 
+  // „Pridaj, čo zháňaš“ z prázdneho zoznamu: typ `wanted` a hľadaný text rovno v názve.
+  useEffect(() => {
+    if (!wantedParam || editId || !ready || !hydrated || wantedApplied.current) return;
+    wantedApplied.current = true;
+    const ty = types.find((x) => x.id === 'wanted');
+    setD((x) => ({ ...x, typeId: 'wanted', categoryId: null, title: qParam ? qParam.slice(0, 80) : x.title, priceMode: defaultPriceMode(ty), priceText: '' }));
+    setStep('category');
+  }, [wantedParam, editId, ready, hydrated, types, qParam]);
   const set = useCallback((p: Partial<Draft>) => setD((x) => ({ ...x, ...p })), []);
   const type = types.find((x) => x.id === d.typeId);
   // Strom: kategória, ktorá má podkategórie, je len skupina — ponúkajú sa listy (a samostatné korene ako „Iné“).
@@ -244,7 +259,7 @@ export default function BazaarNew() {
       const saved = editId ? await bazaarApi.update(editId, (({ seller_kind: _k, ...rest }) => rest)(body)) : await bazaarApi.create(body);
       if (!editId) await bigDel(DRAFT_KEY);
       toast({ description: tx('pack.bazaar.published', 'Your offer is live.') });
-      navigate(`/pack/bazaar/${saved.id}`, { replace: true });
+      setDone(saved);
     } catch (e) {
       const code = (e as { code?: string })?.code;
       setErr(code === '42501' ? tx('pack.bazaar.gate.denied', 'Finish your DOG ID first, then you can offer something.') : tx('pack.bazaar.error', 'This did not load. Try again in a moment.'));
@@ -280,6 +295,20 @@ export default function BazaarNew() {
   }
   if ((editId && editLoading) || !ready || !hydrated) return shell(<div className="pk-skel" style={{ height: 240, borderRadius: PACK_R.card }} aria-hidden />);
 
+  if (done) {
+    return shell(
+      <div className="bz" style={{ alignItems: 'center', textAlign: 'center', gap: S.lg }}>
+        <SysIcon name="fajka-zelena" size={48} />
+        <h1 className="bzn-q">{editId ? tx('pack.bazaar.done.saved', 'Saved') : tx('pack.bazaar.done.title', 'Done. It is live.')}</h1>
+        <p className="bzn-sub">{done.title} · {price(done)}</p>
+        <div className="bzn-nav" style={{ width: '100%', marginTop: 0 }}>
+          <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => navigate(`/pack/bazaar/${done.id}`, { replace: true })}>{tx('pack.bazaar.done.open', 'Open the offer')}</button>
+          <button type="button" className="pk-b3 pk-b3--paper" onClick={() => void shareOut({ text: `${done.title} · ${price(done)}`, url: `${window.location.origin}/pack/bazaar/${done.id}`, photo: done.photos[0] }, tx)}>{tx('pack.feed.act.share', 'Share')}</button>
+          <button type="button" className="bz-link" style={{ justifySelf: 'center' }} onClick={() => navigate('/pack/map?rovina=bazaar', { replace: true })}>{tx('pack.bazaar.done.list', 'Back to BAZAAR')}</button>
+        </div>
+      </div>,
+    );
+  }
   const pct = Math.round(((idx + 1) / STEPS.length) * 100);
   const lastStep = step === 'publish';
   return shell(

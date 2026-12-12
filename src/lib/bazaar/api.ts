@@ -109,7 +109,8 @@ export async function canPost(): Promise<boolean> {
 
 // ─── inzeráty ─────────────────────────────────────────────────────────────────
 export async function listListings(f: ListFilters = {}): Promise<BazaarListingWithDistance[]> {
-  let q = sb.from('bazaar_listings').select('*').in('status', ['active', 'reserved'])
+  let q = sb.from('bazaar_listings').select('*')
+    .in('status', ['active', 'reserved']).gt('expires_at', new Date().toISOString())
     .order(LISTING_ORDER, { ascending: false });
   if (f.offerType) q = q.eq('offer_type', f.offerType);
   let cats = f.categoryIds;

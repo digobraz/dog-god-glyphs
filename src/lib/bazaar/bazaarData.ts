@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as api from './api';
 import { supabase } from '@/integrations/supabase/client';
+import { useFeedMarks } from '@/components/pack/feed/feedData';
 import type { LangCode } from '@/i18n/LanguageContext';
 
 // ── TVARY: jediný zdroj je `./api` (schéma zo zadania) ─────────────────────────────────────────────────────────
@@ -71,29 +72,18 @@ export function defaultPriceMode(type: BazaarOfferType | undefined): PriceMode {
 export const MAX_PHOTOS = 6;
 export const RADII = [5, 20, 50] as const;
 
-// ── LOKÁLNE ❤️ / 🔖 (viď hlavička) ────────────────────────────────────────────────────────────────────────────
-const MARK_KEY = 'dogypt-bazaar-marks-v1';
-type MarkSet = { like: string[]; save: string[] };
-const markListeners = new Set<() => void>();
-let markCache: MarkSet | null = null;
-function readMarks(): MarkSet {
-  if (markCache) return markCache;
-  try {
-    const v = JSON.parse(localStorage.getItem(MARK_KEY) || 'null') as Partial<MarkSet> | null;
-    markCache = { like: v?.like ?? [], save: v?.save ?? [] };
-  } catch { markCache = { like: [], save: [] }; }
-  return markCache;
-}
-export function useBazaarMarks() {
-  const snap = useSyncExternalStore((cb) => { markListeners.add(cb); return () => { markListeners.delete(cb); }; }, readMarks, readMarks);
-  const toggle = useCallback((id: string, kind: 'like' | 'save') => {
-    const cur = readMarks();
-    const has = cur[kind].includes(id);
-    markCache = { ...cur, [kind]: has ? cur[kind].filter((x) => x !== id) : [...cur[kind], id].slice(-200) };
-    try { localStorage.setItem(MARK_KEY, JSON.stringify(markCache)); } catch { /* súkromné okno — ostane len v pamäti */ }
-    markListeners.forEach((l) => l());
-  }, []);
-  return { liked: (id: string) => snap.like.includes(id), saved: (id: string) => snap.save.includes(id), toggle };
+// ── ❤️ / 🔖 NA SERVERI (`feed_marks`, cieľ `bazaar:<id>`; migrácia 20261212c) ───────────────────────────────
+/** Labka a ☆ inzerátu. `ids` = inzeráty, ktorých stav treba zo servera (jedna dávka). */
+export function useBazaarMarks(ids: string[] = []) {
+  const m = useFeedMarks();
+  const key = ids.join(',');
+  useEffect(() => { if (key) m.want(key.split(',').map((i) => `bazaar:${i}`)); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return {
+    liked: (id: string) => m.get(`bazaar:${id}`).liked,
+    saved: (id: string) => m.get(`bazaar:${id}`).saved,
+    likes: (id: string) => m.get(`bazaar:${id}`).likes,
+    toggle: (id: string, kind: 'like' | 'save') => m.toggle(`bazaar:${id}`, kind),
+  };
 }
 
 // ── KATALÓG TYPOV A KATEGÓRIÍ (DB, nie kód) ───────────────────────────────────────────────────────────────────
@@ -122,9 +112,9 @@ export function categoriesFor(categories: BazaarCategory[], typeId: string | nul
 // ── ZOZNAM + FILTRE (zdieľaný stav: rovina vo VON aj mapová vrstva čítajú tie isté výsledky) ─────────────────
 export interface BrowseState {
   kind: SellerKind; q: string; scope: 'radius' | 'country'; km: number; country: string;
-  typeId: string | null; categoryId: string | null;
+  typeId: string | null; categoryId: string | null; sort: 'new' | 'near' | 'cheap';
 }
-const INIT: BrowseState = { kind: 'citizen', q: '', scope: 'radius', km: 20, country: 'SK', typeId: null, categoryId: null };
+const INIT: BrowseState = { kind: 'citizen', q: '', scope: 'radius', km: 20, country: 'SK', typeId: null, categoryId: null, sort: 'new' };
 let browse: BrowseState = INIT;
 let results: { items: Listing[]; loading: boolean; error: boolean } = { items: [], loading: false, error: false };
 const browseListeners = new Set<() => void>();
@@ -156,13 +146,32 @@ export function useBazaarBrowseLoader(active: boolean, pos: { lat: number; lon: 
         ...(s.scope === 'country' ? { country: s.country } : {}),
       };
       bazaarApi.listings(f)
-        .then((items) => { if (seq.current === me) { results = { items, loading: false, error: false }; emit(); } })
+        .then((items) => { if (seq.current === me) { results = { items: sortListings(items, s.sort), loading: false, error: false }; emit(); } })
         .catch(() => { if (seq.current === me) { results = { items: [], loading: false, error: true }; emit(); } });
     }, s.q ? 300 : 0);
     return () => window.clearTimeout(h);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, key]);
 }
+
+/** Triedenie: najnovšie (poradie z DB) · najbližšie (podľa `distance_km`) · najlacnejšie (dar = 0, bez ceny nakoniec). */
+export function sortListings(items: Listing[], sort: BrowseState['sort']): Listing[] {
+  const a = [...items];
+  if (sort === 'near') a.sort((x, y) => (x.distance_km ?? Infinity) - (y.distance_km ?? Infinity));
+  if (sort === 'cheap') a.sort((x, y) => (x.price_mode === 'free' ? 0 : x.price_cents ?? Infinity) - (y.price_mode === 'free' ? 0 : y.price_cents ?? Infinity));
+  return a;
+}
+
+/** Ďalší väčší okruh (5 → 20 → 50), po 50 km celá krajina; `null` = už nie je kam rozšíriť. */
+export function widerScope(s: Pick<BrowseState, 'scope' | 'km'>): { scope: 'radius' | 'country'; km: number } | null {
+  if (s.scope === 'country') return null;
+  const next = RADII.find((r) => r > s.km);
+  return next ? { scope: 'radius', km: next } : { scope: 'country', km: s.km };
+}
+
+/** Obnoviť inzerát na 90 dní od dnes. */
+export const renewListing = (id: string) => bazaarApi.update(id, { expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString() });
+export const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
 
 // ── JEDEN INZERÁT, MOJE PONUKY, MOŽNOSŤ PRIDAŤ ───────────────────────────────────────────────────────────────
 export function useListing(id: string | undefined) {
@@ -208,35 +217,21 @@ export function useBazaarFeed(enabled: boolean, limit = 6) {
 }
 
 // ── PREDAJCA: meno + #číslo psa ──────────────────────────────────────────────────────────────────────────────
-// 🔴 Číslo sa NErátá nanovo: berie sa `dogs.pack_number` zaplateného psa a z viacerých psov najnižšie (pravidlo „nesieš svoje
-//    najnižšie psie číslo“, CLAUDE.md — identita používateľa). Ak RLS na `dogs` cudzie riadky nevydá, predajca sa ukáže
-//    bez čísla a oprava je SECURITY DEFINER RPC na strane DB, nie dopočítavanie tu.
+// 🔴 Číslo sa NErátá na klientovi: RPC `bazaar_sellers` (SECURITY DEFINER) vráti najnižšie číslo živého psa majiteľa, paid aj guest
+//    (číslo patrí PSOVI, nie platbe) — a cez RLS sa netiahne celá tabuľka `dogs`.
 const sellerCache = new Map<string, Seller | null>();
 export function useSellers(ownerIds: string[]): Map<string, Seller | null> {
   const [, bump] = useState(0);
-  const want = [...new Set(ownerIds)].filter((x) => x && !sellerCache.has(x));
-  const wantKey = want.sort().join(',');
+  const wantKey = [...new Set(ownerIds)].filter((x) => x && !sellerCache.has(x)).sort().join(',');
   useEffect(() => {
     if (!wantKey) return;
     const ids = wantKey.split(',');
     ids.forEach((x) => sellerCache.set(x, null));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    void (supabase as any).from('dogs').select('user_id, dog_name, owner_name, pack_number, cloudinary_main_url, payment_status')
-      .in('user_id', ids).then(({ data }: { data: Array<{ user_id: string; dog_name: string | null; owner_name: string | null; pack_number: number | null; cloudinary_main_url: string | null; payment_status: string | null }> | null }) => {
-        const by = new Map<string, Seller>();
-        for (const d of data ?? []) {
-          const cur = by.get(d.user_id);
-          const paid = d.payment_status === 'paid' && d.pack_number != null;
-          if (!cur || (paid && (cur.number == null || d.pack_number! < cur.number))) {
-            by.set(d.user_id, {
-              name: (d.owner_name || '').trim().split(' ')[0] || d.dog_name || '', number: paid ? d.pack_number : cur?.number ?? null,
-              photo: d.cloudinary_main_url, dog: d.dog_name,
-            });
-          }
-        }
-        by.forEach((v, k) => sellerCache.set(k, v));
-        bump((n) => n + 1);
-      }, () => {});
+    void (supabase as any).rpc('bazaar_sellers', { p_ids: ids }).then(({ data }: { data: Array<{ user_id: string; name: string | null; num: number | null; photo: string | null; dog: string | null }> | null }) => {
+      for (const r of data ?? []) sellerCache.set(r.user_id, { name: r.name || r.dog || '', number: r.num, photo: r.photo, dog: r.dog });
+      bump((n) => n + 1);
+    });
   }, [wantKey]);
   return sellerCache;
 }

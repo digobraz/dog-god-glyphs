@@ -46,7 +46,7 @@ export function FeedBazaarCard({ l }: { l: Listing }) {
   const { tx, lang } = useBazaarTx();
   const navigate = useNavigate();
   const price = useListingPrice();
-  const marks = useBazaarMarks();
+  const marks = useBazaarMarks([l.id]);
   const seller = useSellers([l.owner_id]).get(l.owner_id) ?? null;
   const name = seller ? `${seller.dog || seller.name}${seller.number != null ? ` #${seller.number}` : ''}` : tx('pack.feed.member', 'Member');
   const tag = typeTag(l.offer_type, tx);

@@ -23,6 +23,7 @@ import {
   bazaarApi, nameOf, pawStats, useBazaarCatalog, useBazaarMarks, useListing, useSellers,
   type BazaarBranch, type BazaarComment, type BazaarReview,
 } from '@/lib/bazaar/bazaarData';
+import { ReportButton } from './BazaarReport';
 import { BAZAAR_CSS, typeTag, useBazaarTx, useListingPrice } from './bazaarUi';
 
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
@@ -103,7 +104,7 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
   const mine = !!uid && l.owner_id === uid;
   const { types, categories } = useBazaarCatalog();
   const price = useListingPrice();
-  const marks = useBazaarMarks();
+  const marks = useBazaarMarks([l.id]);
   const [photoI, setPhotoI] = useState(0);
   const galRef = useRef<HTMLDivElement>(null);
   const [branch, setBranch] = useState<BazaarBranch | null>(null);
@@ -280,6 +281,8 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
           </div>
         </div>
       </section>
+
+      {!mine && <div style={{ display: 'flex', justifyContent: 'center' }}><ReportButton kind="bazaar_listing" refId={l.id} /></div>}
 
       {rateOpen && (
         <RateSheet initial={myReview} onClose={() => setRateOpen(false)} onSave={async (paws, body) => {

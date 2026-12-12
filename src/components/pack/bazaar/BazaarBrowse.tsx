@@ -7,7 +7,7 @@ import { SearchMark, SysIcon } from '@/components/pack/SysIcon';
 import { useFeedPos } from '@/components/pack/feed/feedData';
 import { PF_FIELD_CSS, PACK_THEME as T } from '@/components/pack/packTheme';
 import {
-  RADII, categoriesFor, nameOf, useBazaarBrowseLoader, useBazaarCatalog, useBrowseResults, useBrowseState, useSellers,
+  RADII, categoriesFor, nameOf, widerScope, useBazaarBrowseLoader, useBazaarCatalog, useBrowseResults, useBrowseState, useSellers,
 } from '@/lib/bazaar/bazaarData';
 import { BAZAAR_CSS, Chip, ListingCard, useBazaarTx } from './bazaarUi';
 
@@ -21,10 +21,10 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
   const res = useBrowseResults();
   const sellers = useSellers(res.items.map((l) => l.owner_id));
 
-  const roots = categoriesFor(categories, s.typeId).filter((c) => !c.parent_id);
-  const picked = categories.find((c) => c.id === s.categoryId);
-  const rootId = picked?.parent_id ?? picked?.id ?? null;
-  const kids = rootId ? categoriesFor(categories, s.typeId).filter((c) => c.parent_id === rootId) : [];
+  // Riadok 1 = typy, riadok 2 = kategórie VYBRANÉHO typu (len listy stromu, bez rodičov). Bez typu riadok 2 nie je.
+  const leaves = s.typeId ? (() => { const all = categoriesFor(categories, s.typeId); return all.filter((c) => !all.some((k) => k.parent_id === c.id)); })() : [];
+  const wider = !res.loading && !res.error && res.items.length === 0 ? widerScope(s) : null;
+  const widerLabel = wider?.scope === 'country' ? tx('pack.bazaar.allSk', 'All of Slovakia') : wider ? tx('pack.bazaar.radius', '{n} km', { n: wider.km }) : '';
 
   return (
     <div className="bz" data-bazaar-browse>
@@ -67,24 +67,20 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
           </Chip>
         ))}
       </div>
-      {roots.length > 0 && (
+      {leaves.length > 0 && (
         <div className="bz-row" role="group" aria-label={tx('pack.bazaar.categories', 'Category')}>
-          {roots.map((c) => (
-            <Chip key={c.id} on={rootId === c.id} onClick={() => set({ categoryId: rootId === c.id ? null : c.id })}>
+          {leaves.map((c) => (
+            <Chip key={c.id} on={s.categoryId === c.id} onClick={() => set({ categoryId: s.categoryId === c.id ? null : c.id })}>
               <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
             </Chip>
           ))}
         </div>
       )}
-      {kids.length > 0 && (
-        <div className="bz-row" role="group">
-          {kids.map((c) => (
-            <Chip key={c.id} on={s.categoryId === c.id} onClick={() => set({ categoryId: s.categoryId === c.id ? rootId : c.id })}>
-              <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
-            </Chip>
-          ))}
-        </div>
-      )}
+      <div className="bz-row" role="group" aria-label={tx('pack.bazaar.sort', 'Sort')}>
+        <Chip on={s.sort === 'new'} onClick={() => set({ sort: 'new' })}>{tx('pack.bazaar.sort.new', 'Newest')}</Chip>
+        <Chip on={s.sort === 'near'} disabled={!pos} onClick={() => set({ sort: 'near', scope: 'radius' })}>{tx('pack.bazaar.sort.near', 'Nearest')}</Chip>
+        <Chip on={s.sort === 'cheap'} onClick={() => set({ sort: 'cheap' })}>{tx('pack.bazaar.sort.cheap', 'Cheapest')}</Chip>
+      </div>
 
       {res.loading && !res.items.length && (
         <div className="bz-grid" aria-hidden>
@@ -96,8 +92,9 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
         <div className="bz-empty">
           <b>{tx('pack.bazaar.empty.title', 'Nothing here yet')}</b>
           <p>{tx('pack.bazaar.empty.text', 'Try a wider area, or be the first to offer something to the pack.')}</p>
-          <button type="button" className="pk-b3 pk-b3--lapis" style={{ maxWidth: 280 }} onClick={() => navigate('/pack/bazaar/new')}>
-            {tx('pack.bazaar.add', 'Add an offer')}
+          {wider && <button type="button" className="pk-b3 pk-b3--paper" style={{ maxWidth: 280 }} onClick={() => set(wider)}>{tx('pack.bazaar.widen', 'Widen to {x}', { x: widerLabel })}</button>}
+          <button type="button" className="pk-b3 pk-b3--lapis" style={{ maxWidth: 280 }} onClick={() => navigate(`/pack/bazaar/new?wanted=1${s.q.trim() ? `&q=${encodeURIComponent(s.q.trim())}` : ''}`)}>
+            {tx('pack.bazaar.wantAdd', 'Add what you are looking for')}
           </button>
         </div>
       )}

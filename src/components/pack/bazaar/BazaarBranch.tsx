@@ -16,6 +16,7 @@ import { B3_CSS } from '@/lib/papyrus3d';
 import { sizedUrl } from '@/services/cloudinaryService';
 import { bazaarApi, pawStats, useBazaarCatalog, useSellers, type BazaarBranch, type BazaarListingWithDistance, type BazaarReview } from '@/lib/bazaar/bazaarData';
 import { BAZAAR_CSS, ListingCard, useBazaarTx } from './bazaarUi';
+import { ReportButton } from './BazaarReport';
 
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
 const CSS = `
@@ -105,6 +106,7 @@ export default function BazaarBranchPage() {
             ); })}
             {uid && uid !== b.owner_id && <button type="button" className="bz-link" onClick={() => setRate(true)}>{tx('pack.bazaar.reviews.add', 'Rate this seller')}</button>}
           </div>
+          {uid && uid !== b.owner_id && <div style={{ display: 'flex', justifyContent: 'center' }}><ReportButton kind="bazaar_branch" refId={b.id} /></div>}
           {rate && <BranchRate onClose={() => setRate(false)} onSave={async (paws, body) => {
             const r = await bazaarApi.addReview({ branchId: b.id }, paws, body);
             setReviews((x) => [r, ...x.filter((y) => y.author_id !== r.author_id)]); setRate(false);

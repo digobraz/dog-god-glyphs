@@ -5,10 +5,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SysIcon } from '@/components/pack/SysIcon';
 import { FONT_TITLE, PACK_BOX, PACK_R, PACK_SPACE as S, PACK_TEXT, PACK_THEME as T } from '@/components/pack/packTheme';
-import { LAPIS } from '@/components/pack/navGoldSkin';
+import { LAPIS, PICK_INK } from '@/components/pack/navGoldSkin';
 import { sizedUrl } from '@/services/cloudinaryService';
-import { bazaarApi, useMyListings, type BazaarBranch, type BazaarListingWithDistance as Listing } from '@/lib/bazaar/bazaarData';
+import { bazaarApi, daysLeft, renewListing, useMyListings, type BazaarBranch, type BazaarListingWithDistance as Listing } from '@/lib/bazaar/bazaarData';
 import { BAZAAR_CSS, useBazaarTx, useListingPrice } from './bazaarUi';
+import { useLang } from '@/i18n/LanguageContext';
+import { intlLocale } from '@/i18n/bcp47';
 import { BranchEditor } from './BazaarBranch';
 
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
@@ -22,6 +24,7 @@ const CSS = `
 .bzm-tx b{font-size:${PACK_TEXT.body}px;overflow-wrap:anywhere;}
 .bzm-st{display:flex;flex-wrap:wrap;align-items:center;gap:${S.md}px;font-size:${PACK_TEXT.label}px;color:${T.inkWarm};}
 .bzm-st span{display:inline-flex;align-items:center;gap:${S.xs}px;}
+.bzm-warn{color:${PICK_INK.red};font-weight:600;}
 .bzm-badge{padding:0 ${S.sm}px;min-height:24px;display:inline-flex;align-items:center;border-radius:${PACK_R.pill}px;border:1px solid ${T.cardEdge};font-weight:600;color:${T.inkStrong};}
 .bzm-badge--on{border-color:${LAPIS.edge};color:${LAPIS.edge};}
 .bzm-acts{display:flex;flex-wrap:wrap;gap:${S.md}px;}
@@ -34,6 +37,8 @@ export function BazaarMine() {
   const navigate = useNavigate();
   const price = useListingPrice();
   const { items, reload } = useMyListings();
+  const { lang } = useLang();
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'numeric', year: 'numeric' });
   const [branch, setBranch] = useState<BazaarBranch | null | undefined>(undefined);
   const [edit, setEdit] = useState(false);
   useEffect(() => { void bazaarApi.branch().then(setBranch).catch(() => setBranch(null)); }, []);
@@ -47,7 +52,7 @@ export function BazaarMine() {
       <h2>{tx('pack.bazaar.mine', 'My offers')}</h2>
       {items == null && <div className="pk-skel" style={{ height: 72, borderRadius: PACK_R.tile }} aria-hidden />}
       {items && items.length === 0 && <p className="bz-note">{tx('pack.bazaar.mine.empty', 'You are not offering anything yet.')}</p>}
-      {items?.map((l) => (
+      {items?.map((l) => { const days = daysLeft(l.expires_at); return (
         <div key={l.id} className="bzm-row">
           <button type="button" className="bzm-th" aria-label={l.title} style={l.photos[0] ? { backgroundImage: `url(${sizedUrl(l.photos[0], 160)})` } : undefined} onClick={() => navigate(`/pack/bazaar/${l.id}`)} />
           <div className="bzm-tx">
@@ -56,10 +61,14 @@ export function BazaarMine() {
               <span className={`bzm-badge${l.status === 'active' ? ' bzm-badge--on' : ''}`}>{label(l.status)}</span>
               <span>{price(l)}</span>
               <span title={tx('pack.bazaar.views', 'Views')}><SysIcon name="oko" size={16} />{l.views_count}</span>
+              <span className={days <= 7 ? 'bzm-warn' : undefined}>{days < 0 ? tx('pack.bazaar.expired', 'Expired {d}', { d: fmt(l.expires_at) }) : tx('pack.bazaar.validTo', 'Valid until {d}', { d: fmt(l.expires_at) })}</span>
               <span title={tx('pack.bazaar.clicks', 'Clicks to the seller web')}><SysIcon name="odkaz" size={16} />{l.web_clicks_count}</span>
             </div>
             <div className="bzm-acts">
               <button type="button" className="bz-link" onClick={() => navigate(`/pack/bazaar/new?edit=${l.id}`)}>{tx('pack.bazaar.edit', 'Edit')}</button>
+              {days <= 7 && l.status !== 'done' && <button type="button" className="bz-link" onClick={() => void renewListing(l.id).then(() => reload())}>{tx('pack.bazaar.renew', 'Renew for 90 days')}</button>}
+              {l.status === 'active' && <button type="button" className="bz-link" onClick={() => void setStatus(l, 'reserved')}>{tx('pack.bazaar.reserve', 'Reserve')}</button>}
+              {l.status === 'reserved' && <button type="button" className="bz-link" onClick={() => void setStatus(l, 'active')}>{tx('pack.bazaar.unreserve', 'Back to active')}</button>}
               {l.status !== 'done' && <button type="button" className="bz-link" onClick={() => void setStatus(l, 'done')}>{tx('pack.bazaar.markDone', 'Mark as done')}</button>}
               {l.status === 'done' && <button type="button" className="bz-link" onClick={() => void setStatus(l, 'active')}>{tx('pack.bazaar.reopen', 'Reopen')}</button>}
               {l.status === 'hidden'
@@ -68,7 +77,7 @@ export function BazaarMine() {
             </div>
           </div>
         </div>
-      ))}
+      ); })}
       <div className="bzm-btns">
         <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => navigate('/pack/bazaar/new')}>{tx('pack.bazaar.add', 'Add an offer')}</button>
         <button type="button" className="pk-b3 pk-b3--paper" onClick={() => setEdit(true)} disabled={branch === undefined}>
