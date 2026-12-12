@@ -794,6 +794,8 @@ export const PAPER_ROUTES_LOCKED: readonly RegExp[] = [
   /^\/pack\/sniffer(\/|$)/,
   // Pozvánka do svorky `/pack/join/:token` — papyrus od 3. 10. 2026 (hárok rozhodnutí 6A), tmavú vetvu nemá.
   /^\/pack\/join(\/|$)/,
+  // BAZAAR (12. 12. 2026, len DEV) — detail inzerátu a pobočky; tmavú verziu nikdy nemal.
+  /^\/pack\/bazaar(\/|$)/,
 ];
 
 // `PAPER_ROUTES_PAGES` = povrchy prezlečené 8. 9. 2026, ktoré tmavú vetvu MAJÚ

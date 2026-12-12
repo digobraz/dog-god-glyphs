@@ -151,7 +151,7 @@ const KINDS: KindDef[] = [
 //    `panel3`). Do 22. 9. z panela videla len tri dlaždice mapy, ostatných desať nie.
 // ⚠️ 🖼️ PRÍSPEVOK uvoľnilo 📝, ktoré kolidovalo s čipom „poznámka" v denníku.
 const EMOJI: Record<CreateId, string> = {
-  devotion: '🐾', trip: '🥾', wish: '🎯', sniffer: '👃', note: '💬', event: '📣', service: '🏥', article: '📕',
+  devotion: '🐾', trip: '🥾', wish: '🎯', sniffer: '👃', note: '💬', event: '📣', service: '🏥', article: '📕', bazaar: '🏷️',
   diary: '✍️', photo: '📷',
   post: '🖼️', story: '✨', album: '🗂️',
   chat: '🤖', podcast: '🎧', brain: '📥', board: '❓',

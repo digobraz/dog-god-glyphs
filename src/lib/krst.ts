@@ -14,6 +14,8 @@ const KEY = 'dogypt-krst';
 /** Beží krst? Príznak je v localStorage, aby krst prežil zatvorenie appky (pokračuje sa ním). */
 export function isKrst(): boolean {
   if (!ONBOARD_V2) return false;
+  // `?krst=1` = náhľad kroku krstu (storyboard) bez rozbehnutého krstu.
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('krst') === '1') return true;
   try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
 }
 export function setKrst(on: boolean): void {
@@ -24,7 +26,7 @@ export const KRST_START = '/heroglyph/krst';
 
 /** Poradie krokov krstu pre pruh postupu (`flowRedress.tsx`). */
 export const KRST_ORDER = [
-  '/heroglyph/krst',
+  // Úvod `/heroglyph/krst` v pruhu NIE JE (Matej 12. 12.: *„bez progresbaru“*) — pruh začína svorkou.
   '/heroglyph/dogs',
   '/heroglyph/essence',
   '/heroglyph/breed',

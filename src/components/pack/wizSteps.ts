@@ -118,6 +118,9 @@ export const WIZ_SCREENS: WizScreen[] = [
   { key: 'klinika', routes: ['/pack/klinika/:cid'], basket: 2, status: 'nie', why: 'profil kliniky — čítanie, volanie a postrehy; nič na vysvetlenie', steps: [] },
   { key: 'staviame', routes: ['/pack/staviame'], basket: 2, status: 'nie', why: 'Čo staviame — prehľad plánov (príspevky AINUBISA), čítanie, ❤️ a komentár; nič na vysvetlenie', steps: [] },
   { key: 'miesto', routes: ['/pack/miesto/:id'], basket: 2, status: 'nie', why: 'profil miesta (parkovisko, unikát) — čítanie, navigácia a postrehy; nič na vysvetlenie', steps: [] },
+  // BAZAAR (12. 12. 2026) — len DEV. Detail a profil pobočky = kôš 2 (čítanie, lišta ostáva), sprievodca ponuky = kôš 3 (úloha).
+  { key: 'bazaar', routes: ['/pack/bazaar/:id', '/pack/bazaar/branch/:id'], basket: 2, status: 'nie', why: 'BAZAAR — čítanie inzerátu a pobočky, akcie a komentár; nič na vysvetlenie', steps: [] },
+  { key: 'bazaarNew', routes: ['/pack/bazaar/new'], basket: 3, status: 'nie', why: 'úloha — sprievodca „Pridať ponuku“, pokyn nesie každý krok', steps: [] },
   { key: 'sosPage', routes: ['/pack/sos/:slug'], basket: 2, status: 'nie', why: 'stratený pes — v núdzi sa nič nevysvetľuje, nepoužíva sa prvýkrát len na čítanie', steps: [] },
   { key: 'sosPlan', routes: ['/pack/sos/:slug/plan'], basket: 2, status: 'nie', why: 'SOS plán — zoznam kontaktov, nič na vysvetlenie', steps: [] },
   { key: 'dogCardPage', routes: ['/pack/dogs/:id/karticka'], basket: 2, status: 'nie', why: 'kartička psa — čítanie a tlač, nič na vysvetlenie', steps: [] },

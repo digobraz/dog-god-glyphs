@@ -28,13 +28,14 @@ function useTx() {
 const KRST_CSS = `
 /* Úvod a Zhrnutie = rozloženie Vstupu (OnboardFlow .ob-top): hlavička v strede, čierny text bez bubliny. */
 .kr-stage { justify-content: flex-start !important; }
-html body .hf-stage.kr-stage > * { margin-top: clamp(0px, (100dvh - 680px) * .25, 48px) !important; margin-bottom: auto !important; }
+html body .hf-stage.kr-stage:not(.kr-center) > * { margin-top: clamp(0px, (100dvh - 680px) * .25, 48px) !important; margin-bottom: auto !important; }
+html body .hf-stage.kr-stage.kr-center > .kr-col { margin: auto !important; padding-bottom: 72px; }
 .kr-col { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding-bottom: 96px; }
 html .hf-pale .kr-h1 { font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700; font-size: 28px; line-height: 1.1; color: #2B2013; margin: 10px 0 0; }
 .kr-sub { margin: 0; max-width: 440px; font-size: 16px; line-height: 1.45; color: rgba(43,32,19,.85); }
 html .hf-pale .kr-sub b { font-weight: 800 !important; color: #1E150B; }
 .kr-glyph { position: relative; align-self: center; margin: 16px auto 0; }
-.kr-glyph img.kr-g { display: block; width: min(78vw, 360px); height: auto; }
+.kr-glyph img.kr-g { display: block; width: min(80vw, 380px); height: auto; filter: brightness(0); } /* čierny heroglyf (Matej 12. 12.) */
 .kr-glyph .fq-mark { position: absolute; top: -14px; right: -14px; }
 .kr-note { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: rgba(43,32,19,.75); }
 .kr-list { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: 8px; }
@@ -51,7 +52,7 @@ html .hf-pale .kr-li h3 { margin: 0 0 4px; font-family: 'LT Museum', 'Cinzel', s
 @media (max-height: 760px) { html .hf-pale .kr-h1 { font-size: 24px; } .kr-sub { font-size: 15px; } .kr-li { grid-template-columns: 56px 1fr; } .kr-li > img { width: 56px; height: 56px; } }
 `;
 
-const MEDAL = typeof window !== 'undefined' && window.innerHeight < 760 ? 56 : 72;
+const MEDAL = typeof window !== 'undefined' && window.innerHeight < 760 ? 104 : 136;
 
 /** ÚVOD KRSTU — Hektor krstiteľ (Matej 12. 12.: *„Vitaj meno, ja som Hektor a vykonám krst tvojich psov… text pod fotkou,
  *  v strede heroglyf, čierny bez bublinky, tak ako bol AINUBIS v onboardingu“*). */
@@ -83,7 +84,7 @@ export function KrstIntroScreen() {
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
       <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{KRST_CSS}</style>
-      <div className="hf-stage kr-stage">
+      <div className="hf-stage kr-stage kr-center">
         <motion.div className="kr-col" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           <FlowMedallion src={hekthorFace('name')} size={MEDAL} className="hf-medal"
             ask={{ id: 'krst-who', label: tx('whoAria', 'Who is Hekthor?'), onClick: () => setWho(true), expanded: who }} />

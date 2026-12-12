@@ -57,11 +57,13 @@ import { TripStrip, FEED_TOP_CSS } from './FeedTop';
 import { QuoteComments } from './QuoteComments';
 import { fetchQuoteComments } from '@/components/pack/trip/tripCommentsData';
 import { FeedMapCard, FEED_MAP_CSS, useMapAdds, type MapAdd } from './FeedMapCard';
+import { FeedBazaarCard, FEED_BAZAAR_CSS } from './FeedBazaarCard';
+import { useBazaarFeed, type BazaarListingWithDistance } from '@/lib/bazaar/bazaarData';
 import { postTopics, SNIFFER_TAG } from './postTags';
 import { SnifferShelf, SnifferBanner, SnifferEmpty, FEED_SNIFFER_CSS, type SnifferInfo } from './FeedSniffer';
 import { FeedTopics, FEED_TOPICS_CSS } from './FeedTopics';
 import { useBlockedOwners } from '@/components/pack/profile/moderation';
-import { APP_NEW, POD_PLAYER_ON } from '@/lib/packFlags';
+import { APP_NEW, BAZAAR_ON, POD_PLAYER_ON } from '@/lib/packFlags';
 import { VIZIA_ON } from '@/lib/env';
 import { useViziaPlans, useViziaNews, markViziaSeen, viziaAsPost, VIZIA_PATH, type ViziaRow } from '@/components/pack/vizia/viziaData';
 import { FeedViziaCard, FeedViziaNew, VIZIA_CSS } from '@/components/pack/vizia/ViziaParts';
@@ -170,6 +172,7 @@ type Item =
   | { k: 'scroll'; z: DemoScroll }
   | { k: 'post'; p: PostIt }
   | { k: 'map'; a: MapAdd }
+  | { k: 'bazaar'; l: BazaarListingWithDistance }
   | { k: 'story' }
   | { k: 'sniffer' }
   | { k: 'vizia' }
@@ -187,6 +190,18 @@ function keyTarget(it: Item, quoteId: number, trips: Array<{ trail: { id: string
     case 'story': return 'story:hekthor';
     default: return '';
   }
+}
+
+/** BAZAAR (12. 12. 2026): inzerát s `show_in_feed` ako karta so štítkom. STROP: najviac 1 z 5 položiek (5., 10., 15. …), aby feed nebol katalóg. */
+function withBazaar(base: Item[], bz: BazaarListingWithDistance[]): Item[] {
+  if (!bz.length) return base;
+  const out: Item[] = [];
+  let b = 0;
+  for (const it of base) {
+    if (out.length % 5 === 4 && b < bz.length) out.push({ k: 'bazaar', l: bz[b++] });
+    out.push(it);
+  }
+  return out;
 }
 
 /** Zo zásobníkov striedavo podľa vzoru, kým niečo zostáva — nič sa nezahodí. */
@@ -259,6 +274,7 @@ export function PackFeed() {
   const feedVizia = useMemo(() => vizia.rows.filter((r) => r.kind !== 'done' || (!!r.doneAt && Date.now() - Date.parse(r.doneAt) < 30 * 86_400_000)), [vizia.rows]);
   const viziaNews = useViziaNews(feedVizia);
   const mapAdds = useMapAdds(6);
+  const bazaarRows = useBazaarFeed(BAZAAR_ON); // len DEV, inak sa nevolá nič
   const scrolls = useDemoScrolls();
   const savedIds = useSaved();
 
@@ -492,14 +508,14 @@ export function PackFeed() {
     if (viziaNews) out.push({ k: 'vizia' });
     if (sniffShelf.length) out.push({ k: 'sniffer' });
     const saved = new Set(savedAtOpen ?? []);
-    return out.concat(weave({
+    return withBazaar(out.concat(weave({
       trip: tripIdx,
       scroll: allScrolls.filter((z) => !saved.has(z.id)),
       post: publicPosts,
       map: [...mapAdds],
-    }, true, true));
+    }, true, true)), bazaarRows);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trips, publicPosts, allScrolls, savedScrolls.length, savedHidden, savedSig, savedAtOpen, mapAdds, topic, searching, query, lang, postDogs, ownName, dogs, scrollTexts, sniffPosts, sniffShelf, viziaNews]);
+  }, [trips, publicPosts, allScrolls, savedScrolls.length, savedHidden, savedSig, savedAtOpen, mapAdds, topic, searching, query, lang, postDogs, ownName, dogs, scrollTexts, sniffPosts, sniffShelf, viziaNews, bazaarRows]);
 
   // DÁVKY: najprv PAGE kusov, ďalšie, keď sa strážca na konci zoznamu priblíži k oknu.
   const [shown, setShown] = useState(PAGE);
@@ -624,6 +640,8 @@ export function PackFeed() {
           ? <FeedPostCard post={it.p.p} name={it.p.who.name || tx('pack.feed.member', 'Member')} avatar={it.p.who.avatar}
               authorN={it.p.who.ownerN} mine={false} onOpen={() => setReading(it.p)} sniffer={it.p.sn} />
           : <FeedPostCard post={it.p.p} name={ownName} avatar={youImg} onOpen={() => setReading(it.p)} pending={!!it.p.p.hiddenAt} sniffer={it.p.sn} />;
+      case 'bazaar':
+        return <FeedBazaarCard l={it.l} />;
       case 'map':
         return <FeedMapCard add={it.a} liked={marks.get(`map:${it.a.id}`).liked} likes={marks.get(`map:${it.a.id}`).likes} onLike={() => marks.toggle(`map:${it.a.id}`, 'like')} />;
       case 'story':
@@ -645,9 +663,9 @@ export function PackFeed() {
     }
   };
   const keyOf = (it: Item, n: number) =>
-    it.k === 'trip' ? `t:${trips[it.i].trail.id}` : it.k === 'scroll' ? `z:${it.z.id}` : it.k === 'post' ? `p:${it.p.p.id}` : it.k === 'map' ? it.a.id : `${it.k}:${n}`;
+    it.k === 'trip' ? `t:${trips[it.i].trail.id}` : it.k === 'scroll' ? `z:${it.z.id}` : it.k === 'post' ? `p:${it.p.p.id}` : it.k === 'map' ? it.a.id : it.k === 'bazaar' ? `b:${it.l.id}` : `${it.k}:${n}`;
   // Papyrusové príspevky delí čiara; AINUBIS (citát, zvitok, príbeh, odložené) má vlastný tmavý pás.
-  const isPaper = (it: Item) => it.k === 'trip' || it.k === 'post' || it.k === 'map';
+  const isPaper = (it: Item) => it.k === 'trip' || it.k === 'post' || it.k === 'map' || it.k === 'bazaar';
 
   // Prvé otvorenie na zariadení: v telefóne ešte nič nie je, miesto držia sivé bloky.
   const firstLoad = !searching && !topic && !trips.length && !scrolls.length && !otherPosts.length && !postsDone;
@@ -658,7 +676,7 @@ export function PackFeed() {
 
   return (
     <div className={`pkf${searching ? ' srch' : ''}`} onClick={closeOnOutside}>
-      <style>{SCROLL_CSS}{SCROLL_CARD_CSS}{CSS}{FEED_PULL_CSS}</style>
+      <style>{SCROLL_CSS}{SCROLL_CARD_CSS}{CSS}{FEED_PULL_CSS}{BAZAAR_ON ? FEED_BAZAAR_CSS : ''}</style>
       <FeedPull colRef={colRef} off={pullOff} onRefresh={pullRefresh} />
       <div ref={colRef} className="pkf-col">
         {/* SOS (4. 11. 2026): červený blok stratených psov NAD VŠETKÝM, mimo `weave()`. Len TEST_BUILD (hook inak nevolá nič). */}

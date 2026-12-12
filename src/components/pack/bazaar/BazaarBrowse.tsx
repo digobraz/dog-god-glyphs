@@ -1,0 +1,115 @@
+// BAZAAR — ROVINA vo VON (12. 12. 2026): Občania / Pobočky, hľadanie „Čo zháňaš?“, filter územia, chipy typov a kategórií,
+// mriežka kariet, prázdny stav. Žije v paneli `PackMap` vedľa rovín VÝLETY a PODUJATIA (lock architektura-pack §2.1 + §8.1:
+// obchod = vrstva, nie tab; iný obsah sa prepína HORE). Filtre a výsledky sú v zdieľanom stave (`bazaarData`), takže mapová
+// vrstva (`BazaarMarkers`) kreslí presne tie isté inzeráty, ktoré vidno v zozname.
+import { useNavigate } from 'react-router-dom';
+import { SearchMark, SysIcon } from '@/components/pack/SysIcon';
+import { useFeedPos } from '@/components/pack/feed/feedData';
+import { PF_FIELD_CSS, PACK_THEME as T } from '@/components/pack/packTheme';
+import {
+  RADII, categoriesFor, nameOf, useBazaarBrowseLoader, useBazaarCatalog, useBrowseResults, useBrowseState, useSellers,
+} from '@/lib/bazaar/bazaarData';
+import { BAZAAR_CSS, Chip, ListingCard, useBazaarTx } from './bazaarUi';
+
+export function BazaarBrowse({ active = true, wide = false }: { active?: boolean; wide?: boolean }) {
+  const { tx, lang } = useBazaarTx();
+  const navigate = useNavigate();
+  const { pos, canAsk, ask } = useFeedPos();
+  const [s, set] = useBrowseState();
+  const { types, categories } = useBazaarCatalog();
+  useBazaarBrowseLoader(active, pos);
+  const res = useBrowseResults();
+  const sellers = useSellers(res.items.map((l) => l.owner_id));
+
+  const roots = categoriesFor(categories, s.typeId).filter((c) => !c.parent_id);
+  const picked = categories.find((c) => c.id === s.categoryId);
+  const rootId = picked?.parent_id ?? picked?.id ?? null;
+  const kids = rootId ? categoriesFor(categories, s.typeId).filter((c) => c.parent_id === rootId) : [];
+
+  return (
+    <div className="bz" data-bazaar-browse>
+      <style>{PF_FIELD_CSS}{BAZAAR_CSS}</style>
+
+      <div className="bz-seg" role="tablist" aria-label={tx('pack.bazaar.kind.aria', 'Who is offering')}>
+        <button type="button" role="tab" aria-selected={s.kind === 'citizen'} className={s.kind === 'citizen' ? 'on' : ''} onClick={() => set({ kind: 'citizen' })}>
+          <SysIcon name="svorka" size={20} />{tx('pack.bazaar.kind.citizen', 'Citizens')}
+        </button>
+        <button type="button" role="tab" aria-selected={s.kind === 'branch'} className={s.kind === 'branch' ? 'on' : ''} onClick={() => set({ kind: 'branch' })}>
+          <SysIcon name="pin" size={20} />{tx('pack.bazaar.kind.branch', 'Branches')}
+        </button>
+      </div>
+
+      <label className="bz-search pf-field">
+        <SearchMark size={20} />
+        <input type="search" value={s.q} onChange={(e) => set({ q: e.target.value })} maxLength={80}
+          placeholder={tx('pack.bazaar.search', 'What are you looking for?')} aria-label={tx('pack.bazaar.search', 'What are you looking for?')} />
+      </label>
+
+      <div className="bz-row" role="group" aria-label={tx('pack.bazaar.area', 'Area')}>
+        {!pos && canAsk && <Chip onClick={ask}><SysIcon name="poloha" size={16} />{tx('pack.bazaar.useLocation', 'Use my location')}</Chip>}
+        {pos && RADII.map((km) => (
+          <Chip key={km} on={s.scope === 'radius' && s.km === km} onClick={() => set({ scope: 'radius', km })}>
+            {tx('pack.bazaar.radius', '{n} km', { n: km })}
+          </Chip>
+        ))}
+        {(['SK', 'CZ'] as const).map((c) => (
+          <Chip key={c} on={s.scope === 'country' && s.country === c} onClick={() => set({ scope: 'country', country: c })}>
+            {c === 'SK' ? tx('pack.bazaar.allSk', 'All of Slovakia') : tx('pack.bazaar.cz', 'Czechia')}
+          </Chip>
+        ))}
+      </div>
+
+      <div className="bz-row" role="group" aria-label={tx('pack.bazaar.types', 'Type')}>
+        <Chip on={!s.typeId} onClick={() => set({ typeId: null, categoryId: null })}>{tx('pack.bazaar.all', 'All')}</Chip>
+        {types.map((ty) => (
+          <Chip key={ty.id} on={s.typeId === ty.id} onClick={() => set({ typeId: s.typeId === ty.id ? null : ty.id, categoryId: null })}>
+            <span className="bz-em" aria-hidden>{ty.emoji}</span>{nameOf(ty.name, lang)}
+          </Chip>
+        ))}
+      </div>
+      {roots.length > 0 && (
+        <div className="bz-row" role="group" aria-label={tx('pack.bazaar.categories', 'Category')}>
+          {roots.map((c) => (
+            <Chip key={c.id} on={rootId === c.id} onClick={() => set({ categoryId: rootId === c.id ? null : c.id })}>
+              <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      {kids.length > 0 && (
+        <div className="bz-row" role="group">
+          {kids.map((c) => (
+            <Chip key={c.id} on={s.categoryId === c.id} onClick={() => set({ categoryId: s.categoryId === c.id ? rootId : c.id })}>
+              <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      {res.loading && !res.items.length && (
+        <div className="bz-grid" aria-hidden>
+          {[0, 1, 2, 3].map((i) => <div key={i} className="pk-skel bz-skel" />)}
+        </div>
+      )}
+      {res.error && <p className="bz-note bz-note--bad" role="alert">{tx('pack.bazaar.error', 'This did not load. Try again in a moment.')}</p>}
+      {!res.loading && !res.error && res.items.length === 0 && (
+        <div className="bz-empty">
+          <b>{tx('pack.bazaar.empty.title', 'Nothing here yet')}</b>
+          <p>{tx('pack.bazaar.empty.text', 'Try a wider area, or be the first to offer something to the pack.')}</p>
+          <button type="button" className="pk-b3 pk-b3--lapis" style={{ maxWidth: 280 }} onClick={() => navigate('/pack/bazaar/new')}>
+            {tx('pack.bazaar.add', 'Add an offer')}
+          </button>
+        </div>
+      )}
+      {res.items.length > 0 && (
+        <div className={`bz-grid${wide ? ' bz-grid--wide' : ''}`}>
+          {res.items.map((l) => (
+            <ListingCard key={l.id} l={l} seller={sellers.get(l.owner_id) ?? null} cat={categories.find((c) => c.id === l.category_id)}
+              onOpen={() => navigate(`/pack/bazaar/${l.id}`)} />
+          ))}
+        </div>
+      )}
+      <p className="bz-note" style={{ color: T.inkWarm }}>{tx('pack.bazaar.noPay', 'Payments happen between you and the seller. DOGYPT only connects the pack.')}</p>
+    </div>
+  );
+}

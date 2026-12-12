@@ -400,6 +400,16 @@ const REDRESS_CSS = `
  * Vešia `data-flow-skin` na `<html>` na cestách vstupu a vkladá vrstvu.
  * Mimo vstupu atribút zmizne, takže `.dark-bg` na Terms/Vision/Login ostáva čierny.
  */
+/** KRST — kroky 4–7 držia JEDNU polohu (Matej 12. 12.: *„heroglyph v tej istej úrovni, rovnaká veľkosť a pozícia obsahu…
+ *  aby to neskakalo — držme UI polohu naprieč krokmi“*). Dovtedy bol obsah centrovaný na výšku a bublina mala 1–2 riadky,
+ *  takže heroglyf skákal medzi 243 a 303 px. Teraz: obsah od hornej hrany, bublina s pevnou výškou. */
+const KRST_ALIGN_PATHS = ['/heroglyph/essence', '/heroglyph/breed', '/heroglyph/dog-character', '/heroglyph/owner-info'];
+const KRST_ALIGN_CSS = `
+html body .hf-pale .hf-stage { justify-content: flex-start !important; }
+html body .hf-pale .hf-stage > .w-full { margin-top: 24px !important; margin-bottom: auto !important; }
+html body .hf-pale .hf-speak { min-height: 92px; align-items: center; }
+`;
+
 export function FlowRedress() {
   const { pathname } = useLocation();
   const skin = useFlowSkin();
@@ -437,6 +447,7 @@ export function FlowRedress() {
     <>
       <style>{REDRESS_CSS + FLOW_MEDAL_CSS + (FLOW_FULL ? FLOW_FULL_CSS + FLOW_P3D_CSS : '')}</style>
       {skin === 'pale' && <FlowProgress pathname={pathname} />}
+      {isKrst() && KRST_ALIGN_PATHS.includes(pathname) && <style>{KRST_ALIGN_CSS}</style>}
     </>
   );
 }

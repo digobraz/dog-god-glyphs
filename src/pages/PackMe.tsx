@@ -42,7 +42,8 @@ import { readLocalTrails, readWalkedIds, visibleLocalTrails, tripPath } from '@/
 import { PILL_CSS, PACK_SPACE } from '@/components/pack/packTheme';
 import { resetKomnaty, ukazPrehlad } from '@/components/pack/PackKomnaty';
 import { KOMNATY_ON } from '@/lib/env';
-import { STORIES_ON, ALBUMS_ON, APP_NEW } from '@/lib/packFlags';
+import { STORIES_ON, ALBUMS_ON, APP_NEW, BAZAAR_ON } from '@/lib/packFlags';
+import { BazaarMine } from '@/components/pack/bazaar/BazaarMine';
 import { BrandIcon } from '@/components/pack/BrandIcon';
 import { BonesSheet } from '@/components/pack/BonesSheet';
 import { TripShareSheet, type TripShareData } from '@/components/pack/trip/TripShareSheet';
@@ -708,6 +709,8 @@ export default function PackMe() {
           )}
         </div>
       </section>
+      {/* BAZAAR (12. 12. 2026, len DEV): polica „Moje ponuky“ + moja pobočka — profil ostáva ten istý, pribudla karta pod ním. */}
+      {BAZAAR_ON && <BazaarMine />}
       {aboutDev && <DevotionSheet devotion={devotion} onClose={() => setAboutDev(false)} />}
       {todayOpen && <DevotionToday onClose={() => setTodayOpen(false)} />}
       {reading && (

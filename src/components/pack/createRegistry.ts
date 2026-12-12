@@ -19,7 +19,7 @@
 //    sa dopisuje riadok.
 import { getPodcastNext } from '@/lib/ainubisBus';
 import { DEVOTION_TODAY_ON } from '@/lib/devotion';
-import { APP_NEW, STORIES_ON, ALBUMS_ON } from '@/lib/packFlags';
+import { APP_NEW, STORIES_ON, ALBUMS_ON, BAZAAR_ON } from '@/lib/packFlags';
 
 // ── MIESTA ──────────────────────────────────────────────────────────────────────────────────
 // Štyri miesta chrbtice, ktoré majú lištu, + GLOBÁL. GLOBÁL nie je tab a nikdy ním nebude
@@ -116,7 +116,7 @@ export type CreateIcon =
 
 // ── OBJEKT ──────────────────────────────────────────────────────────────────────────────────
 export type CreateId =
-  | 'trip' | 'wish' | 'sniffer' | 'note' | 'event' | 'service' | 'article'
+  | 'trip' | 'wish' | 'sniffer' | 'note' | 'event' | 'service' | 'article' | 'bazaar'
   | 'diary' | 'photo'
   | 'post' | 'story' | 'album'
   | 'chat' | 'podcast' | 'brain' | 'board'
@@ -295,6 +295,22 @@ export const CREATE_OBJECTS: readonly CreateObject[] = [
     //    prvok panela bol mŕtvy. Dnešný štítok „čoskoro · december 2026" NIE JE to isté —
     //    zošedené tlačidlo mlčalo, štítok povie, kedy to príde (Matej 21. 9. 2026).
     note: 'Vracia sa so štítkom termínu, nie ako nemá zošedená dlaždica.',
+  },
+  {
+    // BAZAAR (12. 12. 2026, zadanie `plany/bazaar-2026-12-12.md`): „Pridať ponuku“ — tok má vlastnú routu (kôš 3), takže `route`, nie handler.
+    // Len DEV (`BAZAAR_ON`). Bez 100 % DOG ID sprievodca ukáže pozvánku dokončiť DOG ID (DB to vynúti `bazaar_can_post()`).
+    id: 'bazaar',
+    labelKey: 'pack.bazaar.add',
+    labelFallback: 'Add an offer',
+    icon: { kind: 'panel' },
+    place: 'VON',
+    needs: 'nic',
+    target: { kind: 'route', path: '/pack/bazaar/new' },
+    back: 'origin',
+    lands: 'bazaar_listings → rovina BAZAAR vo VON, mapa, FEED',
+    state: 'live',
+    panel: BAZAAR_ON,
+    note: 'Obchod je vrstva, nie tab (lock §2.1). Do VON panela len pod `BAZAAR_ON`.',
   },
   {
     id: 'article',
@@ -664,7 +680,7 @@ export const AINUBIS_PANEL: readonly CreateId[] = ['devotion', 'chat', 'podcast'
 
 // 🌍 VON V APPKE (Matej 1. 11. 2026: *„pri VON by som dal preč zapísať dnešok aj sniffer"*). Prebíja „devotion všade" z 23. 10.
 //    len na tomto mieste; sniffer sa dostane cez DOMOV. Web ostáva na fallbacku nižšie.
-export const VON_PANEL: readonly CreateId[] = ['trip', 'wish', 'note', 'event'];
+export const VON_PANEL: readonly CreateId[] = BAZAAR_ON ? ['trip', 'wish', 'note', 'event', 'bazaar'] : ['trip', 'wish', 'note', 'event'];
 
 export function panelFor(place: CreatePlace): Array<{ group: CreatePlace | null; items: CreateObject[] }> {
   if (place === 'VON' && APP_NEW) {

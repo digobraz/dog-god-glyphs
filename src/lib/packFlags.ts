@@ -231,3 +231,10 @@ export const RANK_LIMITS_ON: boolean = !IS_APP; // 27. 11. 2026: FLIP prebehol 2
 // Jeden prehrávač pre celú appku (mini nad navom, celá obrazovka, zamknutá obrazovka) — `vault/PodPlayer.tsx`.
 // Dovtedy len testovacia appka; ostatní majú prehrávač v zvitku ako doteraz. Ostro: prepni na `true`.
 export const POD_PLAYER_ON: boolean = TEST_BUILD || IS_APP; // 24. 11. 2026: obchodná appka = testovacia
+
+// ── BAZAAR — marketplace svorky (12. 12. 2026) ───────────────────────────────────────────────────────────────
+// Zadanie `plany/bazaar-2026-12-12.md`, nákres `plany/nakresy/marketplace-2026-12-12/`. Rovina BAZAAR vo VON, detail
+// inzerátu, sprievodca „Pridať ponuku", FEED karta, mapová vrstva a polica v JA. 🔴 LEN DEV: schéma beží výhradne na DEV
+// Supabase, na LIVE tabuľky `bazaar_*` neexistujú — `import.meta.env.DEV` je vo `vite build` false, takže sa celé vypne.
+// Zapnutie na LIVE = až po migrácii na LIVE a Matejovom „ok" (jeden riadok).
+export const BAZAAR_ON: boolean = import.meta.env.DEV;

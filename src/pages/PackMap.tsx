@@ -56,6 +56,8 @@ import { usePublishPilgrimLevel } from '@/components/pack/usePilgrimStats';
 import { trackPack } from '@/lib/packAnalytics';
 import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
+import { BazaarBrowse } from '@/components/pack/bazaar/BazaarBrowse';
+import { BazaarMarkers } from '@/components/pack/bazaar/BazaarMarkers';
 import { TripCardSlot } from '@/components/pack/TripCardSlot';
 import { MapContainer, TileLayer, Polyline, Polygon, Circle, Marker, ScaleControl, useMap, useMapEvent } from 'react-leaflet';
 import L from 'leaflet';
@@ -198,7 +200,7 @@ import { useEvents, saveEvent, type EventItem } from '@/components/pack/events/e
 // zoznam eventov v ľavom paneli + piny na mape (krok 5, plany/zadanie-eventy-2026-08-06.md §9
 // krok 5) — dovtedy sa event po uložení nikde nezobrazoval (formulár aj store boli hotové,
 // panel ostal viazaný len na TRIP vetvu).
-import { EVENTS_LIVE, PLANNING_LIVE, WISHES_LIVE, APP_NEW } from '@/lib/packFlags';
+import { EVENTS_LIVE, PLANNING_LIVE, WISHES_LIVE, APP_NEW, BAZAAR_ON } from '@/lib/packFlags';
 import { TRIP_CATEGORIES, ACT_TAG_EMOJI, ACT_TO_CATEGORY, CHIP_BY_ID, DATA_TAG_TO_UI, TAG_EMOJI, TAG_I18N, categoriesOf, chipsOf, isInCategory, primaryCategoryOf, type TripCategoryId } from '@/components/pack/tripCategories';
 import { AvatarRing, AV_D, AV_D_HEAD, photoAt } from '@/components/pack/AvatarRing';
 import { PilgrimBadge, RANK_BADGE_CSS } from '@/components/pack/profile/rankBadge';
@@ -4992,7 +4994,8 @@ export default function PackMap() {
   // ale uložený/zdedený stav by ju udržal a obrazovka by ostala prázdna BEZ CESTY SPÄŤ —
   // pilulka, ktorou by sa človek prepol naspäť na výlety, tam totiž tiež nie je. Preto sa
   // počiatočná hodnota vyhodnocuje cez flag, nie napevno.
-  const [activeCat, setActiveCat] = useState<'trips' | 'events'>('trips');
+  // BAZAAR (12. 12. 2026, len DEV): tretia rovina vedľa VÝLETOV a PODUJATÍ; `?rovina=bazaar` otvorí rovno ju (návrat z detailu inzerátu).
+  const [activeCat, setActiveCat] = useState<'trips' | 'events' | 'bazaar'>(() => (BAZAAR_ON && new URLSearchParams(window.location.search).get('rovina') === 'bazaar' ? 'bazaar' : 'trips'));
   useEffect(() => { if (!EVENTS_LIVE && activeCat === 'events') setActiveCat('trips'); }, [activeCat]);
   // PILULKA PODUJATIA = ZÁMOK S VETOU (rozhodnutie 1A, 21. 9. 2026). Do 21. 9. sa na mobile
   // dala stlačiť a efekt vyššie ju ticho vrátil — človek nevedel, či je chyba v ňom, alebo
@@ -7584,6 +7587,7 @@ export default function PackMap() {
                 by sa podujatia odomkli naraz s ňou. Odôvodnenie celé v `lib/packFlags.ts`. */}
             <button type="button" className={`trp-catpill${activeCat === 'events' ? ' on' : ''}${EVENTS_LIVE ? '' : ' soon'}`} aria-disabled={!EVENTS_LIVE} onClick={pickEvents}>{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
             {eventsHint && <AinubisBubble className="trp-eventshint" role="status">{t('pack.map.eventsSoon')}</AinubisBubble>}
+            {BAZAAR_ON && <button type="button" className={`trp-catpill${activeCat === 'bazaar' ? ' on' : ''}`} onClick={() => setActiveCat('bazaar')}>{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'BAZAAR' : t('pack.bazaar.title')}</button>}
             {/* PARŤÁCI (BUDDY krok 3, 24. 9. 2026) — vstup do roviny `/pack/sniffer` (verejné meno SNIFFER od 24. 9. večer) (lock §8.1:
                 iný obsah sa prepína HORE). Dočasne v rade kategórií, kým VON nedostane horný
                 pás MAPA · PARŤÁCI — tvar toho pásu čaká na Mateja nad nákresom. */}
@@ -7654,6 +7658,8 @@ export default function PackMap() {
           <div className="trp-cards">
             {activeCat === 'trips'
               ? (narrow ? null : renderTripList(true))
+              : activeCat === 'bazaar'
+              ? (narrow ? null : <BazaarBrowse active={!narrow} />)
               : (<>
                   {/* EVENT zoznam (krok 5, zadanie-eventy §9 krok 5) — pridané NAD existujúci
                       „looking for pack" EventsView nižšie (iná entita, § zadania §1: EVENT nemá
@@ -7814,6 +7820,7 @@ export default function PackMap() {
           <button type="button" role="tab" aria-selected={activeCat === 'trips'} className={(activeCat === 'trips' ? 'on' : '') + (APP_NEW && activeCat === 'trips' ? ' pk-b3 pk-b3--lapis' : '')} onClick={() => setActiveCat('trips')}>{APP_NEW && <img src="/icons/kruhy/trip.webp" alt="" className="trp-sysico" />}{t('pack.map.catTrips')}</button>
           {eventsHint && <AinubisBubble className="trp-eventshint" role="status">{t('pack.map.eventsSoon')}</AinubisBubble>}
           <button type="button" role="tab" aria-selected={activeCat === 'events'} aria-disabled={!EVENTS_LIVE} className={(activeCat === 'events' ? 'on' : EVENTS_LIVE ? '' : 'is-locked') + (APP_NEW && activeCat === 'events' ? ' pk-b3 pk-b3--lapis' : '')} onClick={pickEvents}>{APP_NEW && <img src="/icons/sys/pridaj-podujatie.webp" alt="" className="trp-sysico" />}{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
+          {BAZAAR_ON && <button type="button" role="tab" aria-selected={activeCat === 'bazaar'} className={(activeCat === 'bazaar' ? 'on' : '') + (APP_NEW && activeCat === 'bazaar' ? ' pk-b3 pk-b3--lapis' : '')} onClick={() => setActiveCat('bazaar')}>{APP_NEW && <img src="/icons/sys/svorka.webp" alt="" className="trp-sysico" />}{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'BAZAAR' : t('pack.bazaar.title')}</button>}
         </div>
       </div>
 
@@ -8034,6 +8041,8 @@ export default function PackMap() {
         <div className="trp-cards">
           {activeCat === 'trips'
             ? (narrow && (mobileView === 'list' || pcPanel) ? renderTripList(false) : null)
+            : activeCat === 'bazaar'
+            ? (narrow ? <BazaarBrowse active={narrow} /> : null)
             : (<>
                 {/* mobile — rovnaký zoznam, bez card-refov (withRef=false, žiadny hover-scroll na touch). */}
                 <Suspense fallback={null}>
@@ -8293,6 +8302,7 @@ export default function PackMap() {
                   trasa, žiadny pin nesmie zjesť ťuknutie a otvoriť namiesto kotvy udalosť. */}
               {/* Vlna 2: piny len NADCHÁDZAJÚCICH a nezrušených podujatí (archív žije v zozname,
                   §5.3 zadania). Ťuk otvorí TÚ ISTÚ kartu v paneli, nie novú obrazovku. */}
+              {BAZAAR_ON && !isCleanMode && !mapDrawing && activeCat === 'bazaar' && <BazaarMarkers />}
               {!isCleanMode && !mapDrawing && activeCat === 'events' && evStore.upcoming.filter((ev) => ev.center && ev.status === 'published').map((ev) => (
                 <Marker
                   key={ev.id}
