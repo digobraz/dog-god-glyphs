@@ -328,9 +328,11 @@ html .hf-pale .ob-line select { height:46px !important; border:2.5px solid #2B21
 html body .hf-stage.ob-top-stage > * { margin-top:clamp(0px, (100dvh - 680px) * .25, 48px) !important; }
 .ob-top { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; flex:none; }
 .ob-top .ob-sub { min-height:calc(2 * 1.45em); line-height:1.45; }
+/* Vzduch AINUBIS -> nadpis (Matej 12. 12.: medzi ainubisom a textom je velmi maly priestor). Padding, lebo sat P3D nuluje okraje. */
+.ob-top .ob-h1 { padding-top:10px; }
 .ob-hello { gap:12px !important; }
 /* Nízke okno (iPhone SE, PC 724 px): hlavička sa stiahne, ale ZASE ROVNAKO na všetkých krokoch. */
-@media (max-height:760px) { .ob-top { gap:4px; } .ob-top .ob-h1 { font-size:24px; } .ob-top .ob-sub { font-size:15px; } .ob-top .ob-gap { height:4px; }
+@media (max-height:760px) { .ob-top { gap:4px; } .ob-top .ob-h1 { padding-top:9px; } .ob-top .ob-h1 { font-size:24px; } .ob-top .ob-sub { font-size:15px; } .ob-top .ob-gap { height:4px; }
   .ob-servant .tx { display:none; } .ob-shield { width:128px; height:128px; } }
 @media (max-height:760px) and (min-width:768px) { .ob-door { min-height:128px; } .ob-door img { width:112px; height:112px; } }
 /* Tvoja svorka (12. 12.): riadok = ikonka (živý/anjel) + meno; pod nimi človek. */
