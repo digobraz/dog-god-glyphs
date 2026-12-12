@@ -556,7 +556,7 @@ export function FlowWelcomeScreen() {
                         <span>{clean(t('heroglyph.flow.welcomeNew.mailBtn'))}</span>
                       </motion.p>
                     )}
-                    {free && krst ? (
+                    {krst ? (
                       // KRST (12. 12. 2026): po stene s číslom ide „Čo si získal“, nie odkaz do appky.
                       <motion.button
                         type="button"
@@ -567,7 +567,7 @@ export function FlowWelcomeScreen() {
                         transition={{ delay: joined ? 0.3 : 0, duration: 0.4 }}
                         style={{ visibility: joined ? 'visible' : 'hidden' }}
                       >
-                        {t('heroglyph.flow.breed.continue')}
+                        {t('krst.next')}
                       </motion.button>
                     ) : free ? (
                       <motion.a
