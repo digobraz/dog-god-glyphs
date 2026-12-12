@@ -549,7 +549,7 @@ export function FlowWelcomeScreen() {
                         <span>{t('heroglyph.flow.welcomeFree.howIn')}{email && <> <span className="wl-mail-addr">{email}</span></>}</span>
                       </motion.p>
                     )}
-                    {joined && !free && (
+                    {joined && !free && !krst && (
                       <motion.p className="wl-mail" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.4 }}>
                         <b>{t('heroglyph.flow.welcomeNew.mail')}</b>
                         {email && <span className="wl-mail-addr">{email}</span>}

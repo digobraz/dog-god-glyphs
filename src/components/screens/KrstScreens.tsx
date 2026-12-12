@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { FLOW_PALE_CSS } from './flowPaleSkin';
+import { B3_CSS } from '@/lib/papyrus3d';
 import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { WhoIsHekthorModal } from './NameScreen';
@@ -44,7 +45,14 @@ html .hf-pale .kr-sub b { font-weight: 800 !important; color: #1E150B; }
 html .hf-pale .kr-li h3 { margin: 0 0 4px; font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700; font-size: 18px; line-height: 1.15; color: #2B2013; }
 .kr-li p { margin: 0; font-size: 14px; line-height: 1.45; color: #2B2013; }
 .kr-help { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.kr-help-btn { margin-top: 4px; padding: 8px 16px; border-radius: 8px; border: 1px solid #16307A; background: rgba(22,48,122,.08); color: #16307A; font-weight: 700; font-size: 14px; cursor: pointer; }
+.kr-help-cta { width: 100%; }
+.kr-rank { display: flex; align-items: center; gap: 8px; }
+.kr-rank img { width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255,200,90,.95)); animation: krGlow 2.4s ease-in-out infinite; }
+.kr-rank span { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
+.kr-rank small { font-size: 10px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: #A07423; }
+html .hf-pale .kr-rank b { font-family: 'LT Museum', 'Cinzel', serif !important; font-size: 20px; color: #2B2013; }
+@keyframes krGlow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255,200,90,.6)); } 50% { filter: drop-shadow(0 0 12px rgba(255,200,90,1)); } }
+@media (prefers-reduced-motion: reduce) { .kr-rank img { animation: none; } }
 .kr-ranks { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
 .kr-ranks span { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(201,154,63,.7); font-size: 12px; color: #2B2013; background: rgba(255,250,236,.6); }
 .kr-link { font-size: 14px; font-weight: 700; color: #16307A; text-decoration: underline; background: none; border: 0; cursor: pointer; }
@@ -125,7 +133,7 @@ export function KrstGainScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{KRST_CSS}</style>
+      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{B3_CSS}{KRST_CSS}</style>
       <div className="hf-stage kr-stage" style={{ overflowY: 'auto' }}>
         <motion.div className="kr-col" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           <h1 className="kr-h1">{tx('gain.title', 'Summary')}</h1>
@@ -142,8 +150,10 @@ export function KrstGainScreen() {
               <img src="/icons/sys/krst-spolu.webp" alt="" />
               <div><h3>{tx('gain.togetherT', 'You are a Dogyptian. We build it together.')}</h3><p>{tx('gain.together', 'DOGYPT moves forward every day. With a small voluntary membership you help build the app and help dogs in need.')}</p></div>
               <div className="kr-help">
+                {/* Matej 12. 12.: *„cta chcem pomôcť projektu daj do brandu po celej šírke a bude tam svietiť aktuálna hodnosť: veriaci“*. */}
+                <div className="kr-rank"><img src="/web-app/odznaky/dogyptan-0.webp" alt="" /><span><small>{tx('gain.rankNow', 'Your rank')}</small><b>{t('pack.seal.veriaci')}</b></span></div>
                 {!help ? (
-                  <button type="button" className="kr-help-btn" onClick={() => { setHelp(true); track('krst_help_open'); }}>{tx('gain.help', 'I want to help the project')}</button>
+                  <button type="button" className="pk-b3 pk-b3--gold kr-help-cta" onClick={() => { setHelp(true); track('krst_help_open'); }}>{tx('gain.help', 'I want to help the project')}</button>
                 ) : (
                   <>
                     <div className="kr-ranks">{ranks.map((r) => <span key={r}>{r}</span>)}</div>

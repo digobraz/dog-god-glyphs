@@ -9782,6 +9782,7 @@ export const en = {
   'krst.gain.pick': "Choose a rank",
   'krst.gain.enter': "Continue to the app",
   'krst.next': "Continue",
+  'krst.gain.rankNow': "Your rank",
   'krst.intro.cta': "Start the christening",
   'krst.reveal.a': "The ",
   'krst.reveal.w': "christening",

@@ -9475,6 +9475,7 @@ export const sk: Partial<Dict> = {
   'krst.gain.pick': "Vybrať hodnosť",
   'krst.gain.enter': "Pokračovať do appky",
   'krst.next': "Pokračovať",
+  'krst.gain.rankNow': "Tvoja hodnosť",
   'krst.intro.cta': "Začať krst",
   'krst.reveal.a': "",
   'krst.reveal.w': "Krst",
