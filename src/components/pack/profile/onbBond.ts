@@ -7,16 +7,16 @@ export const BOND_OPTIONS = [
 ] as const;
 
 export const NEED_OPTIONS = [
-  { value: 'trips', fallback: 'Trips' },
-  { value: 'local', fallback: 'Dog-friendly places nearby' },
+  { value: 'trips', fallback: 'Travel' },
+  { value: 'social', fallback: 'Socializing' },
+  { value: 'care', fallback: 'Care' },
   { value: 'health', fallback: 'Health' },
-  { value: 'sos', fallback: 'First aid and SOS' },
-  { value: 'nutrition', fallback: 'Nutrition' },
-  { value: 'training', fallback: 'Training' },
-  { value: 'meet', fallback: 'Meeting dog people' },
-  { value: 'help', fallback: 'Helping dogs in need' },
-  { value: 'manage', fallback: 'Managing my dog’s life' },
-  { value: 'fun', fallback: 'Fun' },
+  { value: 'sos', fallback: 'Emergency' },
+  { value: 'training', fallback: 'Behaviour' },
+  { value: 'compete', fallback: 'Competitions' },
+  { value: 'help', fallback: 'Volunteering' },
+  { value: 'sport', fallback: 'Sport' },
+  { value: 'other', fallback: 'Other' },
 ] as const;
 
 export const bondOf = (v?: string) => BOND_OPTIONS.find((o) => o.value === v);

@@ -52,7 +52,7 @@ const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
-type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number } };
+type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number } };
 const ONB_KEY = 'dogypt_onboard_v1';
 const readOnb = (): Onb => {
   try { return { now: 1, passed: 0, years: 3, bond: '', needs: [], types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
@@ -79,17 +79,18 @@ export const BONDS = [
 const STRAY_PCT = 71;
 
 /** ČO ŤA ZAUJÍMA (12. 12. 2026): multi-výber, najviac 3. Ikonky = existujúce systémové nálepky (bez nových kresieb). */
+// Matej 12. 12. 2026: desať tém v jeho znení — názov + podtitul; „Iné" otvorí políčko na vlastné slová (`human.needsOther`).
 export const NEEDS = [
   { id: 'trips', icon: '/icons/sys/pridaj-vylet.webp' },
-  { id: 'local', icon: '/icons/sys/pridaj-podujatie.webp' },
+  { id: 'social', icon: '/icons/sys/svorka.webp' },
+  { id: 'care', icon: '/icons/sys/den-spa.webp' },
   { id: 'health', icon: '/icons/sys/zdravie.webp' },
-  { id: 'sos', icon: '/icons/sys/sos-pomoc.webp' },
-  { id: 'nutrition', icon: '/icons/sys/krmenie.webp' },
+  { id: 'sos', icon: '/icons/sys/sos-vet.webp' },
   { id: 'training', icon: '/icons/sys/den-training.webp' },
-  { id: 'meet', icon: '/icons/sys/svorka.webp' },
+  { id: 'compete', icon: '/icons/sys/den-contest.webp' },
   { id: 'help', icon: '/icons/sys/misia-help.webp' },
-  { id: 'manage', icon: '/icons/sys/kalendar.webp' },
-  { id: 'fun', icon: '/icons/sys/den-play.webp' },
+  { id: 'sport', icon: '/icons/sys/misia-run.webp' },
+  { id: 'other', icon: '/icons/sys/ceruzka.webp' },
 ] as const;
 const NEEDS_MAX = 3;
 
@@ -186,7 +187,7 @@ const CSS = `
 /* Krajný odznak posuvníka: miesto ostáva (koľaj sa nehýbe), obrázok len zmizne. */
 .ob-slide .end.is-gone { visibility:hidden; }
 /* ── kolo 9 (11. 12.): krok 2 vzdušne — tri dlaždice s číslom + doska SLUŽOBNÍKA ── */
-.ob-qs { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; max-width:560px; }
+.ob-qs { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; width:100%; max-width:560px; }
 .ob-q { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px 14px; border-radius:16px;
   background:linear-gradient(180deg,#FFFDF7,#F6EAD0); border:2px solid rgba(179,130,45,.45); transition:opacity .2s; }
 .ob-q > img { width:52px; height:52px; object-fit:contain; }
@@ -203,7 +204,7 @@ html .hf-pale .ob-q select { height:46px !important; border:2.5px solid #2B2116 
 .ob-servant.is-wait .top { opacity:.55; }
 /* ── krok „Čo ťa zaujíma" (12. 12.): 2 stĺpce, PC 5 — dlaždica .hf-pick, ikonka + názov ── */
 .ob-needs { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; width:100%; max-width:560px; }
-@media (min-width:768px) { .ob-needs { grid-template-columns:repeat(5,1fr); gap:10px; } html .hf-pale .ob-need { flex-direction:column; text-align:center; min-height:112px; } .ob-need img { width:44px !important; height:44px !important; } }
+@media (min-width:768px) { .ob-needs { grid-template-columns:repeat(5,1fr); gap:10px; } html .hf-pale .ob-need { flex-direction:column; text-align:center; min-height:112px; } .ob-need .tx { align-items:center; text-align:center; } .ob-need img { width:44px !important; height:44px !important; } }
 html .hf-pale .ob-need { padding:6px 10px; gap:8px; min-height:54px; justify-content:flex-start; }
 .ob-need img { flex:none; width:34px; height:34px; object-fit:contain; }
 .ob-need .tx { text-transform:none !important; letter-spacing:0 !important; font-size:13px; line-height:1.15; color:#2B2013; font-weight:600; }
@@ -341,8 +342,32 @@ html body .hf-stage.ob-top-stage > * { margin-top:clamp(0px, (100dvh - 680px) * 
 .ob-pk input { flex:1; min-width:0; }
 .ob-pk-you { margin-top:6px !important; }
 .ob-pack { width:100%; max-width:520px; }
-.ob-pack .hf-plate { max-height:46vh; overflow-y:auto; }
+.ob-pkrows { display:flex; flex-direction:column; gap:8px; width:100%; }
+/* 4+ psov: karty v 2 stĺpcoch, okno na ~3 riadky s vlastným posúvaním a jemným dolným závojom. */
+.ob-pkgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; max-height:172px; overflow-y:auto; padding:2px 2px 12px;
+  -webkit-mask-image:linear-gradient(180deg,#000 82%,transparent); mask-image:linear-gradient(180deg,#000 82%,transparent); }
+.ob-pkgrid .ob-pk { gap:6px; }
+.ob-pkgrid .ob-pk img { width:28px; height:28px; }
+html .hf-pale .ob-pkgrid .ob-pk input { height:48px !important; font-size:14px !important; padding:0 8px !important; }
 .ob-next { font-weight:600; color:#2B2013; }
+/* Roky v službe (12. 12.): blok na celú šírku — štít · názov + vysvetlivka · roleta. Materiál ako dlaždice .ob-q. */
+.ob-years { display:flex; align-items:center; gap:12px; width:100%; max-width:560px; padding:12px; border-radius:16px; text-align:left;
+  background:linear-gradient(180deg,#FFFDF7,#F6EAD0); border:2px solid rgba(179,130,45,.45); }
+.ob-years > img { flex:none; width:52px; height:52px; object-fit:contain; scale:1.3; }
+.ob-years .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+html .hf-pale .ob-years .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.15; color:#2B2013; }
+.ob-years .tx small { font-family:'Space Grotesk',sans-serif; font-size:13px; line-height:1.35; color:rgba(43,32,19,.8); }
+html .hf-pale .ob-years select { height:46px !important; border:2.5px solid #2B2116 !important; border-radius:12px !important; background:linear-gradient(180deg,#fff,#F7EBCF) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D !important; font-size:18px !important; }
+/* Témy (12. 12.): názov + podtitul. */
+.ob-need .tx { display:flex; flex-direction:column; gap:1px; align-items:flex-start; }
+.ob-need .tx b { font-weight:700; font-size:14px; line-height:1.15; }
+.ob-need .tx small { font-weight:400; font-size:12px; line-height:1.2; color:rgba(43,32,19,.72); }
+.ob-need--input { cursor:default; }
+.ob-otherin { flex:1; min-width:0; width:100%; height:36px; border:2px solid rgba(43,33,22,.55); border-radius:8px; background:#FFFDF7; padding:0 8px; font-size:14px; color:#2B2013; }
+@media (max-height:760px) { .ob-pkgrid { max-height:116px; } }
+.ob-pk-me { display:flex; flex-direction:column; gap:8px; width:100%; }
+@media (min-width:768px) { .ob-pk-me { display:grid; grid-template-columns:1fr 1fr; } }
 /* Uvítanie na celú obrazovku (šat heroflowu) — bez bloku, tlačidlo v doku. */
 .ob-hello { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; }
 /* stage má vlastný spodný vzduch pre dok (104 px) */
@@ -467,7 +492,7 @@ export function OnboardFlow() {
       if (error) throw error;
       savePending(null);
       // Odpovede o človeku do profilu JA (to isté pole `human`, žiadne nové miesto na údaje o človeku).
-      await saveHuman({ dogBond: onb.bond || undefined, needs: onb.needs.length ? onb.needs : undefined, yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
+      await saveHuman({ dogBond: onb.bond || undefined, needs: onb.needs.length ? onb.needs : undefined, ...(onb.needs.includes('other') && onb.needsOther?.trim() ? { needsOther: onb.needsOther.trim().slice(0, 120) } : {}), yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
       track('onboard_verified');
       // Číslo psa sa pri Vstupe NEPRIDEĽUJE (Matej 12. 12.: B — až pri krste s fotkou).
       // Odhalenie odznaku SLUŽOBNÍK — na webe aj v appke; ďalej vedie jeho tlačidlo (`leave`).
@@ -535,11 +560,11 @@ export function OnboardFlow() {
     const y = onb.years;
     const tier = servantTier(y);
     // Kolo 9 (Matej 11. 12.: *„všetko na sebe natlačené a malinké… aby to vyzeralo ľahko a jednoducho"*): DVE skupiny —
-    // tri rovnaké dlaždice s číslom (ikonka · otázka · roleta) a pod nimi doska SLUŽOBNÍKA s posuvníkom.
+    // 12. 12.: dve dlaždice (psy dnes · psy predtým) a pod nimi blok Počet rokov v službe na celú šírku.
     const yearOpts = [...(onb.yearsSet ? [] : [{ value: '', label: '—' }]), ...Array.from({ length: YEARS_SELECT + 1 }, (_, i) => ({ value: i, label: String(i) }))];
     body = (
       <div className="ob-hello has-dock">
-        {head('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?')}
+        {head('count', 'Your dogs', 'Remember every dog you have been a master to in your life.')}
         <div className="ob-qs">
           <div className="ob-q">
             <img src="/icons/sys/zivuca-legenda.webp" alt="" />
@@ -553,12 +578,6 @@ export function OnboardFlow() {
             <PaleSelect width={92} value={onb.first ? 0 : onb.passed} ariaLabel={tx('count.qPassed', 'Dogs before')} options={num(20)}
               onChange={(v) => setOnb({ passed: +v, ...(+v > 0 ? { first: false } : {}) })} />
           </div>
-          <div className="ob-q">
-            <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
-            <span className="q">{tx('count.qYears', 'Years with dogs')}</span>
-            <PaleSelect width={92} value={onb.yearsSet ? y : ''} ariaLabel={tx('count.qYears', 'Years with dogs')} options={yearOpts}
-              onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
-          </div>
         </div>
         {/* Prvý pes v živote dáva zmysel LEN pri jedinom psovi a nule psov predtým (Matej: *„ako môže byť prvý, keď predtým už mal?"*). */}
         {onb.now === 1 && onb.passed === 0 && (
@@ -567,6 +586,13 @@ export function OnboardFlow() {
             <span className="lbl">{tx('count.firstShort', 'My first dog')}</span>
           </button>
         )}
+        {/* Matej 12. 12.: *„pod tým bude blok na celú šírku: Počet rokov v službe"* — roky ako SLUŽOBNÍK. */}
+        <div className="ob-years">
+          <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
+          <span className="tx"><b>{tx('count.yearsTitle', 'Years of service')}</b><small>{tx('count.yearsWhy', 'Remember how many years you have spent as a servant to your dogs. Add up all the years…')}</small></span>
+          <PaleSelect width={92} value={onb.yearsSet ? y : ''} ariaLabel={tx('count.yearsTitle', 'Years of service')} options={yearOpts}
+            onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
+        </div>
         <button type="button" className="hf-cta hf-dock" disabled={onb.now + onb.passed < 1 || !onb.yearsSet} onClick={toDogs}>{tx('continue', 'Continue')}</button>
       </div>
     );
@@ -602,13 +628,22 @@ export function OnboardFlow() {
     const toggle = (id: string) => setOnb({ needs: picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < NEEDS_MAX ? [...picked, id] : picked });
     body = (
       <div className="ob-hello has-dock">
-        {head('needs', 'What are you into?', 'Pick up to three. AINUBIS will guide you and write to you based on them.')}
+        {head('needs', 'What are you into?', 'Every dog person deals with something different, yet deep down we all deal with the same thing…')}
         <div className="ob-needs">{NEEDS.map((n) => {
           const on = picked.includes(n.id);
+          const cls = `hf-pick is-pale ob-need${on ? ' on' : ''}${!on && picked.length >= NEEDS_MAX ? ' is-off' : ''}`;
+          // „Iné" vybrané = políčko na vlastné slová PRIAMO v dlaždici (pod mriežkou by obrazovka pretiekla).
+          if (n.id === 'other' && on) return (
+            <div key={n.id} role="button" tabIndex={0} aria-pressed className={`${cls} ob-need--input`} onClick={(e) => { if (e.target === e.currentTarget) toggle(n.id); }}>
+              <img src={n.icon} alt="" onClick={() => toggle(n.id)} />
+              <input className="ob-otherin" autoFocus placeholder={tx('needs.otherPh', 'Your own words')} value={onb.needsOther || ''} maxLength={120}
+                onChange={(e) => setOnb({ needsOther: e.target.value })} />
+            </div>
+          );
           return (
-            <button key={n.id} type="button" className={`hf-pick is-pale ob-need${on ? ' on' : ''}${!on && picked.length >= NEEDS_MAX ? ' is-off' : ''}`} aria-pressed={on} onClick={() => toggle(n.id)}>
+            <button key={n.id} type="button" className={cls} aria-pressed={on} onClick={() => toggle(n.id)}>
               <img src={n.icon} alt="" />
-              <span className="tx">{tx(`needs.${n.id}`, n.id)}</span>
+              <span className="tx"><b>{tx(`needs.${n.id}`, n.id)}</b><small>{tx(`needs.${n.id}Sub`, '')}</small></span>
             </button>
           );
         })}</div>
@@ -622,22 +657,29 @@ export function OnboardFlow() {
     const ok = cardDone(main) && !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase());
     body = (
       <div className="ob-hello has-dock">
-        {head('pack', 'Your pack', 'What are their names? Photos and birthdays come at the christening.')}
+        {head('pack', 'Me, the dog person', 'What are your names, pack?')}
+        {/* Matej 12. 12.: *„ak 1–3 psy, riadky pod sebou; ak viac, musíme vymyslieť nejaké karty… aby nevytvorili scroll
+            a nenarušili štruktúru onboardingu"*. Človek hore (pevne), psi pod ním: do 3 riadky, od 4 mriežka 2 stĺpcov
+            v okne s vlastným posúvaním — obrazovka ostáva rovnako vysoká, nech je psov koľkokoľvek. */}
         <div className="hf-block hf-carved ob-pack"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
-          {cards.map((c, i) => (
-            <label key={c.key} className="ob-pk">
-              <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
-              <input className="hf-field ob-name" placeholder={i === 0 ? tx('pack.dogName', 'Dog’s name') : tx('dogN', 'Dog {n}', { n: String(i + 1) })}
-                value={c.name} maxLength={60} onChange={(e) => patchCard(c.key, { name: e.target.value })} />
-            </label>
-          ))}
-          <p className="hf-legend ob-pk-you">{tx('pack.you', 'And you')}</p>
-          <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
-          <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
+          <div className="ob-pk-me">
+            <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
+            <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
+          </div>
+          <p className="hf-legend ob-pk-you">{tx('pack.dogs', 'Your pack')}{cards.length > 1 ? ` · ${cards.length}` : ''}</p>
+          <div className={cards.length > 3 ? 'ob-pkgrid' : 'ob-pkrows'}>
+            {cards.map((c, i) => (
+              <label key={c.key} className="ob-pk">
+                <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
+                <input className="hf-field ob-name" placeholder={i === 0 ? tx('pack.dogName', 'Dog’s name') : tx('dogN', 'Dog {n}', { n: String(i + 1) })}
+                  value={c.name} maxLength={60} onChange={(e) => patchCard(c.key, { name: e.target.value })} />
+              </label>
+            ))}
+          </div>
           {cards.length > 1 && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
         </div></div>
         {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={!ok || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta', 'Send me the code')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={!ok || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta2', 'Get access')}</button>
       </div>
     );
   } else if (step === 'badge') {
