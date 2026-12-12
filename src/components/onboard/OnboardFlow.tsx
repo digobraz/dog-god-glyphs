@@ -385,8 +385,8 @@ html .hf-pale .ob-pkgrid .ob-pk input { height:48px !important; font-size:14px !
   background:linear-gradient(180deg,#FFFDF7,#F6EAD0); border:2px solid rgba(179,130,45,.45); }
 .ob-years > img { flex:none; width:52px; height:52px; object-fit:contain; scale:1.3; }
 .ob-years .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-html .hf-pale .ob-years .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.15; color:#2B2013; }
-.ob-years .tx small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:'Space Grotesk',sans-serif; font-size:13px; line-height:1.35; color:rgba(43,32,19,.8); }
+html .hf-pale .ob-years .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.15; color:#2B2013; white-space:nowrap; }
+.ob-years .tx small { display:block; font-family:'Space Grotesk',sans-serif; font-size:13px; line-height:1.35; color:rgba(43,32,19,.8); }
 html .hf-pale .ob-years select { height:46px !important; border:2.5px solid #2B2116 !important; border-radius:12px !important; background:linear-gradient(180deg,#fff,#F7EBCF) !important;
   box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D !important; font-size:18px !important; }
 /* Témy (12. 12.): názov + podtitul. */
