@@ -458,6 +458,8 @@ export function OnboardFlow() {
   }, []);
   if (OLD_STEPS[step]) return <Navigate to={`/join/${OLD_STEPS[step]}`} replace />;
   if (!(STEPS as readonly string[]).includes(step)) return <Navigate to="/join/hello" replace />;
+  // Odhalenie bez rozpísaného Vstupu (návrat po odchode, priamy odkaz) by ukázalo predvolené roky — späť na začiatok.
+  if (step === 'badge' && !onb.yearsSet) return <Navigate to="/join/hello" replace />;
   const idx = STEPS.indexOf(step as Step);
   const go = (st: Step) => navigate(`/join/${st}`);
   const back = () => (idx > 0 ? go(STEPS[idx - 1]) : navigate('/'));
