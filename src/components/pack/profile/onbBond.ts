@@ -11,10 +11,10 @@ export const NEED_OPTIONS = [
   { value: 'social', fallback: 'Socializing' },
   { value: 'care', fallback: 'Care' },
   { value: 'health', fallback: 'Health' },
-  { value: 'sos', fallback: 'Emergency' },
+  { value: 'sos', fallback: 'Treatment' },
   { value: 'training', fallback: 'Behaviour' },
   { value: 'compete', fallback: 'Competitions' },
-  { value: 'help', fallback: 'Volunteering' },
+  { value: 'help', fallback: 'Helping' },
   { value: 'sport', fallback: 'Sport' },
   { value: 'other', fallback: 'Other' },
 ] as const;

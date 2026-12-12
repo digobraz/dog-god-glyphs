@@ -15,6 +15,9 @@ import { saveHuman } from '@/components/pack/profile/packProfile';
 import { appTarget } from '@/lib/appStores';
 import { IS_APP } from '@/lib/isApp';
 import { clearFlowDraft } from '@/lib/flowDraft';
+import { MOMENT_CSS } from '@/components/pack/moment/momentCss';
+import { B3_CSS } from '@/lib/papyrus3d';
+import { haptika } from '@/lib/momenty';
 import { EMAIL_RE } from '@/lib/checkoutDraft';
 import { track } from '@/lib/analytics';
 import breedsData from '@/data/breeds.json';
@@ -89,7 +92,7 @@ export const NEEDS = [
   { id: 'training', icon: '/icons/sys/den-training.webp' },
   { id: 'compete', icon: '/icons/sys/den-contest.webp' },
   { id: 'help', icon: '/icons/sys/misia-help.webp' },
-  { id: 'sport', icon: '/icons/sys/misia-run.webp' },
+  { id: 'sport', icon: '/icons/sys/typ-aktivita.webp' },
   { id: 'other', icon: '/icons/sys/ceruzka.webp' },
 ] as const;
 const NEEDS_MAX = 3;
@@ -175,6 +178,30 @@ function putEss(key: string, k: string, v: string) {
 /** Rýchly zápis (11. 12.): živý pes = fotka + meno + narodenie; pes za mostom = fotka + meno. */
 // Vstup od 12. 12. 2026 zapisuje len MENO psa — fotku a narodenie prinesie krst.
 const cardDone = (c: Card) => !!c.name.trim();
+
+/** Odhalenie odznaku na lapise: slnko (rotujúce lúče), žiara, odznak vyrastie. Kľúčové snímky pkmRastie/pkmRise sú z MOMENT_CSS. */
+const REVEAL_CSS = `
+.ob-rev { overflow-y:auto; }
+.ob-rev .pkm-col { max-width:420px; gap:12px; }
+.ob-rev .pkm-eb { font-size:12px; letter-spacing:.3em; color:#EFD79A; animation:pkmRise .4s ease-out .2s both; }
+.ob-rev-stage { position:relative; width:240px; height:240px; display:grid; place-items:center; }
+.ob-rev-sun { position:absolute; inset:-60px; border-radius:999px; pointer-events:none;
+  background:repeating-conic-gradient(rgba(239,215,154,.42) 0 7deg, transparent 7deg 18deg);
+  -webkit-mask:radial-gradient(circle, #000 18%, transparent 68%); mask:radial-gradient(circle, #000 18%, transparent 68%);
+  animation:obSunIn 1s ease-out .3s both, obSpin 40s linear 1.3s infinite; }
+.ob-rev-glow { position:absolute; inset:20px; border-radius:999px; background:radial-gradient(circle, rgba(255,214,120,.75), rgba(230,158,26,.25) 45%, transparent 70%);
+  animation:pkmFade .8s ease-out .6s both, obPulse 3.2s ease-in-out 1.6s infinite; }
+.ob-rev-shield { position:relative; width:190px; height:190px; object-fit:contain; opacity:0; animation:pkmRastie .8s cubic-bezier(.3,1.5,.5,1) .5s both; }
+html .ob-rev-name { margin:4px 0 0; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:32px; line-height:1.1; letter-spacing:.06em; text-transform:uppercase; color:#F9F2E3; animation:pkmRise .5s ease-out 1.1s both; }
+.ob-rev-name span { color:#EFD79A; }
+.ob-rev-txt { margin:0; font-size:16px; line-height:1.5; font-weight:500; color:#F9F2E3; max-width:36ch; animation:pkmRise .5s ease-out 1.3s both; }
+.ob-rev .pkm-acts { animation:pkmRise .4s ease-out 1.6s both; }
+@keyframes obSunIn { from { opacity:0; transform:scale(.6) rotate(-20deg); } to { opacity:1; transform:none; } }
+@keyframes obSpin { to { transform:rotate(360deg); } }
+@keyframes obPulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.75; transform:scale(1.06); } }
+@media (max-height:700px) { .ob-rev-stage { width:180px; height:180px; } .ob-rev-shield { width:140px; height:140px; } html .ob-rev-name { font-size:26px; } .ob-rev-txt { font-size:14px; } }
+@media (prefers-reduced-motion:reduce) { .ob-rev * { animation-duration:.01s !important; animation-delay:0s !important; animation-iteration-count:1 !important; } }
+`;
 
 /** Jedna veľkosť AINUBISA na všetkých krokoch; nízke okno (iPhone SE, PC 724 px) dostane menší, ale zase všade rovnaký. */
 const MEDAL = typeof window !== 'undefined' && window.innerHeight < 760 ? 56 : 72;
@@ -356,13 +383,14 @@ html .hf-pale .ob-pkgrid .ob-pk input { height:48px !important; font-size:14px !
 .ob-years > img { flex:none; width:52px; height:52px; object-fit:contain; scale:1.3; }
 .ob-years .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 html .hf-pale .ob-years .tx b { font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:18px; line-height:1.15; color:#2B2013; }
-.ob-years .tx small { font-family:'Space Grotesk',sans-serif; font-size:13px; line-height:1.35; color:rgba(43,32,19,.8); }
+.ob-years .tx small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:'Space Grotesk',sans-serif; font-size:13px; line-height:1.35; color:rgba(43,32,19,.8); }
 html .hf-pale .ob-years select { height:46px !important; border:2.5px solid #2B2116 !important; border-radius:12px !important; background:linear-gradient(180deg,#fff,#F7EBCF) !important;
   box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D !important; font-size:18px !important; }
 /* Témy (12. 12.): názov + podtitul. */
 .ob-need .tx { display:flex; flex-direction:column; gap:1px; align-items:flex-start; }
-.ob-need .tx b { font-weight:700; font-size:14px; line-height:1.15; }
-.ob-need .tx small { font-weight:400; font-size:12px; line-height:1.2; color:rgba(43,32,19,.72); }
+html .hf-pale .ob-need .tx b { font-weight:800 !important; font-size:14px; line-height:1.15; white-space:nowrap; }
+.ob-need .tx small { font-weight:400; font-size:12px; line-height:1.2; color:rgba(43,32,19,.72); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.ob-need .tx { min-width:0; }
 .ob-need--input { cursor:default; }
 .ob-otherin { flex:1; min-width:0; width:100%; height:36px; border:2px solid rgba(43,33,22,.55); border-radius:8px; background:#FFFDF7; padding:0 8px; font-size:14px; color:#2B2013; }
 @media (max-height:760px) { .ob-pkgrid { max-height:116px; } }
@@ -410,6 +438,8 @@ export function OnboardFlow() {
   };
 
   useEffect(() => { setErr(null); window.scrollTo(0, 0); }, [step]);
+  // Odhalenie: jemný ťuk, keď odznak dosadne (nárast trvá ~1,1 s).
+  useEffect(() => { if (step !== 'badge') return; const t = window.setTimeout(() => haptika('tuk'), 1150); return () => clearTimeout(t); }, [step]);
   // Záchrana neznámeho e-mailu z appky (`/join/hello?email=…`): predvyplní krok „you“.
   useEffect(() => {
     const m = (new URLSearchParams(window.location.search).get('email') || '').trim();
@@ -679,12 +709,13 @@ export function OnboardFlow() {
           {cards.length > 1 && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
         </div></div>
         {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={!ok || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta2', 'Get access')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={!ok || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta3', 'Create account')}</button>
       </div>
     );
   } else if (step === 'badge') {
-    // ODHALENIE na konci (Matej 12. 12.): odznak SLUŽOBNÍK + vysvetlenie rokov — doska prešla sem z kroku Tvoji psi.
-    // Ďalej krst v appke: tam pes dostane fotku, heroglyf, číslo a miesto na stene.
+    // ODHALENIE (Matej 12. 12.): *„po potvrdení nastane animácia REVEAL ako máme v appke + haptika jemná vibrácia, žiara/slnko
+    // pruhy, bez ainubisovej ikonky… celá obrazovka bude lapisom bez horného progresbaru"*. Materiál = momenty appky
+    // (`MOMENT_CSS`: .pkm--obrad lapis, lúče, nárast odznaku so žiarou), vlastné len rozloženie. Vracia sa nižšie mimo šatu.
     const y = onb.years;
     const tgt = IS_APP ? { href: '/login?app=1&joined=1', store: false } : appTarget();
     const leave = () => {
@@ -693,14 +724,22 @@ export function OnboardFlow() {
       if (IS_APP) { useDogyptStore.getState().reset(); clearFlowDraft(); window.location.replace(tgt.href); return; }
       if (tgt.store) window.location.href = tgt.href; else navigate(tgt.href, { replace: true });
     };
-    body = (
-      <div className="ob-hello has-dock">
-        {head('badge', 'Your first badge', 'You earned it with the years you have lived with dogs.')}
-        <img className="ob-shield" src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" />
-        <p className="ob-big">{y < 1 ? tx('badge.apprentice', 'Apprentice') : tx('badge.servant', 'Servant · {n}', { n: String(y) })}</p>
-        <p className="ob-sub">{tx('count.servantWhy', 'This badge cannot be won, you have to earn it. It grows with every year you have lived with a dog. Every poop COUNTS!')}</p>
-        <p className="ob-sub ob-next">{tx('badge.next', 'You are registered. Now let us christen your dogs with a unique symbol.')}</p>
-        <button type="button" className="hf-cta hf-dock" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('badge.cta2', 'To the christening')}</button>
+    return (
+      <div className="pkm pkm--obrad ob-rev" role="dialog" aria-modal="true">
+        <style>{B3_CSS}{MOMENT_CSS}{REVEAL_CSS}</style>
+        <div className="pkm-col">
+          <span className="pkm-eb">{tx('badge.first', 'Your first badge')}</span>
+          <div className="ob-rev-stage" aria-hidden>
+            <span className="ob-rev-sun" />
+            <span className="ob-rev-glow" />
+            <img className="ob-rev-shield" src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" />
+          </div>
+          <h1 className="ob-rev-name">{tx('badge.servantTitle', 'Servant')} <span>LVL {y}</span></h1>
+          <p className="ob-rev-txt">{tx('badge.revealTxt', 'Congratulations, this badge cannot be bought, you have to earn it! In DOGYPT we count every year of service and every little pile picked up after our partners. Next comes the welcome ritual: the christening of your dogs!')}</p>
+          <div className="pkm-acts">
+            <button type="button" className="pk-b3 pk-b3--gold" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('badge.cta2', 'To the christening')}</button>
+          </div>
+        </div>
       </div>
     );
   } else {
