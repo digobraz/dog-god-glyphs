@@ -577,8 +577,8 @@ export function OnboardFlow() {
         {head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>')}
         {noDog ? (
           <div className="ob-nodog">
-            <p className="ob-sub">{tx('hello.noDog', 'A rule is a rule. The day a dog comes into your life, the gate opens. Until then you can look at the wall of dogs.')}</p>
-            <button type="button" className="hf-cta" onClick={() => navigate('/')}>{tx('hello.wall', 'See the wall')}</button>
+            <p className="ob-sub">{tx('hello.noDog', 'A rule is a rule. The day a dog comes into your life, the gate opens. Until then, have a look at the Hall of Dogs.')}</p>
+            <button type="button" className="hf-cta" onClick={() => navigate('/')}>{tx('hello.wall', 'See the Hall of Dogs')}</button>
             <button type="button" className="hf-skip" onClick={() => setNoDog(false)}>{tx('hello.back', 'Wait, I do have a dog')}</button>
           </div>
         ) : (
