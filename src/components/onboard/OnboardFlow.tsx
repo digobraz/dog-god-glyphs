@@ -178,6 +178,9 @@ function putEss(key: string, k: string, v: string) {
 /** Rýchly zápis (11. 12.): živý pes = fotka + meno + narodenie; pes za mostom = fotka + meno. */
 const cardDone = (c: Card) => !!c.name.trim() && !!c.photo && (c.life === 'deceased' || !!c.birthday);
 
+/** Jedna veľkosť AINUBISA na všetkých krokoch; nízke okno (iPhone SE, PC 724 px) dostane menší, ale zase všade rovnaký. */
+const MEDAL = typeof window !== 'undefined' && window.innerHeight < 760 ? 56 : 72;
+
 const CSS = `
 /* ── 11. 12. 2026: brána AINUBIS + počty + rýchly zápis — materiál z heroflowu, nové sú len rozloženia ── */
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
@@ -208,7 +211,6 @@ html .hf-pale .ob-need { padding:6px 10px; gap:8px; min-height:54px; justify-con
 .ob-need img { flex:none; width:34px; height:34px; object-fit:contain; }
 .ob-need .tx { text-transform:none !important; letter-spacing:0 !important; font-size:13px; line-height:1.15; color:#2B2013; font-weight:600; }
 .ob-need.is-off { opacity:.4; }
-@media (max-height:700px) { .ob-needs-head .hf-medal, .ob-needs-head .ob-sub { display:none; } }
 /* ── kolo 8 (11. 12.): čo pre teba znamená pes ── */
 .ob-rowic { flex:none; width:30px; height:30px; object-fit:contain; margin-right:-2px; }
 .ob-bonds { display:flex; flex-direction:column; gap:8px; width:100%; max-width:560px; }
@@ -322,6 +324,16 @@ html .hf-pale .ob-line select { height:46px !important; border:2.5px solid #2B21
 .ob-big { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:24px; letter-spacing:.06em; color:rgba(35,22,8,.92); text-align:center; }
 .ob-num { font-family:'LT Museum','Cinzel',serif; font-weight:700; font-size:56px; color:#16307A; text-align:center; line-height:1; }
 .ob-code { width:100%; height:56px; text-align:center; font-size:26px; letter-spacing:.4em; border-radius:12px; border:2px solid rgba(179,130,45,.55); background:#FFFDF7; }
+/* ── JEDNA HLAVIČKA (12. 12.): tá istá veľkosť AINUBISA, tá istá výška nadpisu, podnadpis drží dva riadky ── */
+/* Šat P3D centruje prvé dieťa (.hf-stage:not(.wl-page) > :first-child) — vstup drží hlavičku HORE. */
+html body .hf-stage.ob-top-stage > * { margin-top:0 !important; }
+.ob-top { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; flex:none; }
+.ob-top .ob-sub { min-height:calc(2 * 1.45em); line-height:1.45; }
+.ob-hello { gap:12px !important; }
+/* Nízke okno (iPhone SE, PC 724 px): hlavička sa stiahne, ale ZASE ROVNAKO na všetkých krokoch. */
+@media (max-height:760px) { .ob-top { gap:4px; } .ob-top .ob-h1 { font-size:24px; } .ob-top .ob-sub { font-size:15px; } .ob-top .ob-gap { height:4px; }
+  .ob-servant .tx { display:none; } }
+@media (max-height:760px) and (min-width:768px) { .ob-door { min-height:128px; } .ob-door img { width:112px; height:112px; } }
 /* Uvítanie na celú obrazovku (šat heroflowu) — bez bloku, tlačidlo v doku. */
 .ob-hello { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; }
 /* stage má vlastný spodný vzduch pre dok (104 px) */
@@ -524,21 +536,18 @@ export function OnboardFlow() {
   /** Psi, ktorých fotku AINUBIS zamietol a človek ju ešte nevymenil (zmazaný pes sa nepočíta). */
   const rejectedNow = (onb.rejected || []).filter((k) => cards.some((c) => c.key === k));
 
-  /** Hlas onboardingu je AINUBIS (Matej 11. 12.: *„hektora dáme na heroflow/krst"*). */
-  const say = (key: string, title: string, sub?: string, vars: Record<string, string> = {}, size = 88) => (
-    <div className="hf-speak">
-      <FlowMedallion src={ainubisHead} size={size} className="hf-medal" />
-      <span className="say"><h2>{tx(`${key}.title`, title, { dog: dogName, ...vars })}</h2>{sub && <p>{tx(`${key}.sub`, sub, { dog: dogName, ...vars })}</p>}</span>
+  /** JEDNA HLAVIČKA pre každý krok (Matej 12. 12.: *„ikonky budú tých istých rozmerov a obsahy budú v tých istých
+   *  výškach a pozíciách… aby človek mal pocit, že je to jeden koncept"*). AINUBIS má všade tú istú veľkosť,
+   *  podnadpis drží miesto na dva riadky, obsah začína v tej istej výške (stage je zarovnaný hore, `.ob-top-stage`). */
+  const head = (key: string, title: string, sub: string, vars: Record<string, string> = {}) => (
+    <div className="ob-top">
+      <FlowMedallion src={ainubisHead} size={MEDAL} className="hf-medal" />
+      <h1 className="ob-h1">{tx(`${key}.title`, title, { dog: dogName, ...vars })}</h1>
+      <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(`${key}.sub`, sub, { dog: dogName, ...vars }) }} />
+      {/* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.) — prvok, lebo šat P3D nuluje okraje. */}
+      <span className="ob-gap" aria-hidden />
     </div>
   );
-  /** AINUBIS v strede a text pod ním — uvítanie aj počty (Matej 11. 12.: *„2. obrazovka ainubis v strede ako pri 1."*). */
-  const head = (key: string, title: string, sub: string, size = 104) => (<>
-    <FlowMedallion src={ainubisHead} size={size} className="hf-medal" />
-    <h1 className="ob-h1">{tx(`${key}.title`, title)}</h1>
-    <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(`${key}.sub`, sub) }} />
-    {/* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.) — prvok, lebo šat P3D nuluje okraje. */}
-    <span className="ob-gap" aria-hidden />
-  </>);
   const num = (max: number) => Array.from({ length: max + 1 }, (_, i) => ({ value: i, label: i === max ? `${i}+` : String(i) }));
 
   let body: JSX.Element;
@@ -547,7 +556,7 @@ export function OnboardFlow() {
     // pár s prázdnym vodítkom v zákaze), dve voľby pod sebou namiesto tlačidla v doku.
     body = (
       <div className="ob-hello">
-        {head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>', 96)}
+        {head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>')}
         {noDog ? (
           <div className="ob-nodog">
             <p className="ob-sub">{tx('hello.noDog', 'A rule is a rule. The day a dog comes into your life, the gate opens. Until then you can look at the wall of dogs.')}</p>
@@ -581,7 +590,7 @@ export function OnboardFlow() {
     const yearOpts = [...(onb.yearsSet ? [] : [{ value: '', label: '—' }]), ...Array.from({ length: YEARS_SELECT + 1 }, (_, i) => ({ value: i, label: String(i) }))];
     body = (
       <div className="ob-hello has-dock">
-        {head('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?', 56)}
+        {head('count', 'Your dogs', 'How many dogs do you have today, and how many were there in your life?')}
         <div className="ob-qs">
           <div className="ob-q">
             <img src="/icons/sys/zivuca-legenda.webp" alt="" />
@@ -642,7 +651,7 @@ export function OnboardFlow() {
     body = (<>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       {/* AINUBIS v strede ako na predchádzajúcich obrazovkách (Matej 11. 12.: *„bublinku daj preč, nech je to konzistentné"*). */}
-      <div className="ob-hello ob-head">{head('dogs', 'Quick entry', 'Your dogs are ready below. One is enough, the rest can wait for the app.', 56)}</div>
+      {head('dogs', 'Quick entry', 'Your dogs are ready below. One is enough, the rest can wait for the app.')}
       <div className="hf-block hf-carved pt-stack ob-dogs"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         {cards.length > 1 && <Scroller rowClass="pt-cats" measureKey={`${active}|${cards.length}`} centerSel=".pt-chip.on">
           {cards.map((c, i) => (
@@ -697,7 +706,7 @@ export function OnboardFlow() {
     // rodiny… a až po tomto dáme meno a email"*. Tri voľby + nevoliteľná doska 70 % (misia DOGYPTU).
     body = (
       <div className="ob-hello has-dock">
-        {head('bond', 'What does a dog mean to you?', 'Pick the one closest to you. The numbers show how dogs live around the world.', 48)}
+        {head('bond', 'What does a dog mean to you?', 'Pick the one closest to you. The numbers show how dogs live around the world.')}
         <div className="ob-bonds">
           {/* 2×2 mriežka: ikonka · názov · % — vysvetlenie len pri VYBRANEJ voľbe (päť kariet s textom sa do mobilu nezmestí). */}
           <div className="ob-bondgrid">{BONDS.map((b) => (
@@ -724,7 +733,7 @@ export function OnboardFlow() {
     const toggle = (id: string) => setOnb({ needs: picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < NEEDS_MAX ? [...picked, id] : picked });
     body = (
       <div className="ob-hello has-dock">
-        <div className="ob-hello ob-needs-head">{head('needs', 'What are you into?', 'Pick up to three. AINUBIS will guide you and write to you based on them.', 48)}</div>
+        {head('needs', 'What are you into?', 'Pick up to three. AINUBIS will guide you and write to you based on them.')}
         <div className="ob-needs">{NEEDS.map((n) => {
           const on = picked.includes(n.id);
           return (
@@ -742,7 +751,7 @@ export function OnboardFlow() {
     const ok = !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase());
     body = (
       <div className="ob-hello has-dock">
-        {head('you', 'And who are you?', 'Your name and e-mail. We send the code for the app there.', 56)}
+        {head('you', 'And who are you?', 'Your name and e-mail. We send the code for the app there.')}
         <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
           <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
           <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
@@ -753,21 +762,22 @@ export function OnboardFlow() {
   } else if (step === 'badge') {
     const y = onb.years;
     body = (
-      <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate" style={{ alignItems: 'center' }}>
-        <p className="ob-label" style={{ textAlign: 'center' }}>{tx('badge.first', 'Your first badge')}</p>
+      <div className="ob-hello has-dock">
+        {head('badge', 'Your first badge', 'You earned it with the years you have lived with dogs.')}
         <img className="ob-shield" src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" />
         <p className="ob-big">{y < 1 ? tx('badge.apprentice', 'Apprentice') : tx('badge.servant', 'Servant · {n}', { n: String(y) })}</p>
-        <p className="hf-lead" style={{ textAlign: 'center' }}>
+        <p className="ob-sub">
           {tx(`badge.bond.${onb.bond || 'family'}`, '')} {tx('badge.poop', 'Every poop COUNTS.')}
         </p>
         {err && <p className="ob-err">{err}</p>}
         <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={register}>{busy ? tx('checking', 'AINUBIS is checking the photos…') : tx('badge.cta', 'Get {dog}’s number', { dog: dogName })}</button>
-      </div></div>
+      </div>
     );
   } else {
     const pend = readPending();
     const nums = numbered.map((d) => d.n);
-    body = verified ? (
+    body = verified ? (<>
+      {head('done', 'Welcome to DOGYPT', 'Your dogs are in. Here are their numbers.')}
       <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate" style={{ alignItems: 'center' }}>
         {nums.length ? (<>
           <p className="hf-lead" style={{ textAlign: 'center' }}>{tx('code.is', '{dog} is', { dog: numbered[0].name || dogName })}</p>
@@ -787,8 +797,8 @@ export function OnboardFlow() {
           </>);
         })()}
       </div></div>
-    ) : (<>
-      {say('code', 'One last thing', 'We sent a code to {mail}.', { mail: pend?.masked || '' })}
+    </>) : (<>
+      {head('code', 'One last thing', 'We sent a code to {mail}.', { mail: pend?.masked || '' })}
       <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         <input className="ob-code" inputMode="numeric" autoComplete="one-time-code" maxLength={pend?.codeLength || 6} value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={'•'.repeat(pend?.codeLength || 6)} />
@@ -803,7 +813,7 @@ export function OnboardFlow() {
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
       <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_SCROLL_CSS}{PATRON_CSS}{CSS}</style>
       <div className="hf-topbar flex-shrink-0"><PageTopBar brandBack onBack={back} /></div>
-      <div className="hf-stage"><div className="w-full max-w-xl flex flex-col items-center" style={{ gap: 12 }}>{body}</div></div>
+      <div className="hf-stage ob-top-stage"><div className="w-full max-w-xl flex flex-col items-center" style={{ gap: 12 }}>{body}</div></div>
     </div>
   );
 }
