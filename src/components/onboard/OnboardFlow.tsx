@@ -194,6 +194,9 @@ const REVEAL_CSS = `
 .ob-rev-shield { position:relative; width:190px; height:190px; object-fit:contain; opacity:0; animation:pkmRastie .8s cubic-bezier(.3,1.5,.5,1) .5s both; }
 html .ob-rev-name { margin:4px 0 0; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:32px; line-height:1.1; letter-spacing:.06em; text-transform:uppercase; color:#F9F2E3; animation:pkmRise .5s ease-out 1.1s both; }
 .ob-rev-name span { color:#EFD79A; }
+html .ob-rev-hi { margin:4px 0 0; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:20px; line-height:1.2; text-transform:uppercase; letter-spacing:.06em; color:#EFD79A; animation:pkmRise .5s ease-out 1.2s both; }
+/* Prázdny riadok pred výzvou na krst = 16 px navyše (gap stĺpca 12 + 16). */
+.ob-rev-next { margin-top:16px !important; font-weight:700; animation-delay:1.45s; }
 .ob-rev-txt { margin:0; font-size:16px; line-height:1.5; font-weight:500; color:#F9F2E3; max-width:36ch; animation:pkmRise .5s ease-out 1.3s both; }
 .ob-rev .pkm-acts { animation:pkmRise .4s ease-out 1.6s both; }
 @keyframes obSunIn { from { opacity:0; transform:scale(.6) rotate(-20deg); } to { opacity:1; transform:none; } }
@@ -209,7 +212,7 @@ const MEDAL = typeof window !== 'undefined' && window.innerHeight < 760 ? 56 : 7
 const CSS = `
 /* ── 11. 12. 2026: brána AINUBIS + počty + rýchly zápis — materiál z heroflowu, nové sú len rozloženia ── */
 .ob-sign2 { width:min(32vw,130px); height:auto; justify-self:center; filter:drop-shadow(0 6px 10px rgba(60,40,10,.22)); }
-.ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:14px; width:100%; max-width:520px; margin-top:8px; align-items:stretch; }
+.ob-choice, .ob-nodog { display:flex; flex-direction:column; gap:12px; width:100%; max-width:560px; align-items:stretch; }
 .ob-nodog { align-items:center; }
 /* Krajný odznak posuvníka: miesto ostáva (koľaj sa nehýbe), obrázok len zmizne. */
 .ob-slide .end.is-gone { visibility:hidden; }
@@ -368,7 +371,7 @@ html body .hf-stage.ob-top-stage > * { margin-top:clamp(0px, (100dvh - 680px) * 
 .ob-pk img { flex:none; width:40px; height:40px; object-fit:contain; }
 .ob-pk input { flex:1; min-width:0; }
 .ob-pk-you { margin-top:6px !important; }
-.ob-pack { width:100%; max-width:520px; }
+.ob-pack { width:100%; max-width:560px; }
 .ob-pkrows { display:flex; flex-direction:column; gap:8px; width:100%; }
 /* 4+ psov: karty v 2 stĺpcoch, okno na ~3 riadky s vlastným posúvaním a jemným dolným závojom. */
 .ob-pkgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; max-height:172px; overflow-y:auto; padding:2px 2px 12px;
@@ -396,6 +399,14 @@ html .hf-pale .ob-need .tx b { font-weight:800 !important; font-size:14px; line-
 @media (max-height:760px) { .ob-pkgrid { max-height:116px; } }
 .ob-pk-me { display:flex; flex-direction:column; gap:8px; width:100%; }
 @media (min-width:768px) { .ob-pk-me { display:grid; grid-template-columns:1fr 1fr; } }
+/* JEDNA ŠÍRKA OBSAHU (12. 12.): každý blok pod hlavičkou má najviac 560 px — na PC boli 520 / 560 / 576. */
+.ob-top-stage .hf-block { width:100%; max-width:560px; }
+/* Dlaždica s textom na jeden riadok nesmie roztlačiť mriežku (inak pretečie okno). */
+.ob-needs { grid-template-columns:repeat(2,minmax(0,1fr)); } .ob-need { min-width:0; }
+@media (min-width:768px) { .ob-needs { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+/* Nízky telefón (iPhone SE): dlaždice tém nižšie, nech nevbehnú pod tlačidlo. */
+@media (max-height:700px) { html .hf-pale .ob-bond { min-height:80px; padding:6px 4px; } .ob-bond img { width:36px; height:36px; } .ob-stray { padding:6px 10px; } .ob-stray img { width:40px; height:40px; } html .hf-pale .ob-stray small { font-size:12px !important; } .ob-bondwhy { min-height:0; }
+  html .hf-pale .ob-need { min-height:48px; padding:4px 8px; } .ob-need img { width:28px; height:28px; } .ob-needs { gap:6px; } }
 /* Uvítanie na celú obrazovku (šat heroflowu) — bez bloku, tlačidlo v doku. */
 .ob-hello { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; }
 /* stage má vlastný spodný vzduch pre dok (104 px) */
@@ -735,7 +746,10 @@ export function OnboardFlow() {
             <img className="ob-rev-shield" src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" />
           </div>
           <h1 className="ob-rev-name">{tx('badge.servantTitle', 'Servant')} <span>LVL {y}</span></h1>
-          <p className="ob-rev-txt">{tx('badge.revealTxt', 'Congratulations, this badge cannot be bought, you have to earn it! In DOGYPT we count every year of service and every little pile picked up after our partners. Next comes the welcome ritual: the christening of your dogs!')}</p>
+          {/* Matej 12. 12.: *„rozsegmentujme ten text a personalizujme — GRATULUJEME meno… teraz nasleduje… predtým prázdny riadok"*. */}
+          <p className="ob-rev-hi">{(s.ownerName.trim().split(/\s+/)[0] || '') ? tx('badge.hi', 'Congratulations, {name}!', { name: s.ownerName.trim().split(/\s+/)[0] }) : tx('badge.hiNoName', 'Congratulations!')}</p>
+          <p className="ob-rev-txt">{tx('badge.rev1', 'This badge cannot be bought, you have to earn it. In DOGYPT we count every year of service and every little pile picked up after our partners.')}</p>
+          <p className="ob-rev-txt ob-rev-next">{tx('badge.rev2', 'Next comes the welcome ritual: the christening of your dogs!')}</p>
           <div className="pkm-acts">
             <button type="button" className="pk-b3 pk-b3--gold" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('badge.cta2', 'To the christening')}</button>
           </div>
