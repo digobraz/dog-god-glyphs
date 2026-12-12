@@ -164,16 +164,30 @@ export function KrstGainScreen() {
   const t = useT();
   const [open, setOpen] = useState<string>(''); // všetko zatvorené = sumár bez scrollu (Matejovo okno)
   const [years, setYears] = useState<number | null>(null);
+  type DbDog = { id: string; dog_name: string; pack_number: number | null; selections: Record<string, string> | null; owner_name: string | null; patron_svg: string | null; created_at: string };
+  const [dbDogs, setDbDogs] = useState<DbDog[]>([]);
   const st = useDogyptStore();
   const email = st.guestEmail || st.email;
-  const dogs = [{ id: MAIN_DOG_ID, name: st.dogName || 'HEKTHOR' }, ...st.extraDogs.map((d) => ({ id: d.id, name: d.name }))]
-    .map((d) => ({ ...d, n: st.guestNumbers[st.guestIds[d.id] ?? ''] }));
-  if (dogs.length === 1 && !dogs[0].n) dogs[0].n = Object.values(st.guestNumbers)[0];
+  // E2E 13. 12. 2026: store je po uvítaní už prázdny (meno „HEKTHOR“, LVL 0) ⇒ psy aj roky sa čítajú z DB.
+  const storeDogs = [{ id: MAIN_DOG_ID, name: st.dogName || 'HEKTHOR' }, ...st.extraDogs.map((d) => ({ id: d.id, name: d.name }))]
+    .map((d) => ({ ...d, n: st.guestNumbers[st.guestIds[d.id] ?? ''] as number | undefined }));
+  const dogs = dbDogs.length ? dbDogs.map((d) => ({ id: d.id, name: d.dog_name, n: d.pack_number ?? undefined })) : storeDogs;
+  if (!dbDogs.length && dogs.length === 1 && !dogs[0].n) dogs[0].n = Object.values(st.guestNumbers)[0];
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => {
-      const y = Number((data.user?.user_metadata as { human?: { yearsWithDogs?: number } } | undefined)?.human?.yearsWithDogs);
-      if (Number.isFinite(y)) setYears(y);
-    }).catch(() => null);
+    void (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const uid = session?.user?.id;
+      if (!uid) return;
+      const [{ data: prof }, { data: rows }] = await Promise.all([
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pack_profiles nie je v types.ts (ako packProfile.ts `db`)
+        (supabase as any).from('pack_profiles').select('human').eq('user_id', uid).maybeSingle(),
+        supabase.from('dogs').select('id, dog_name, pack_number, selections, owner_name, patron_svg, created_at')
+          .eq('user_id', uid).not('heroglyph_sealed_at', 'is', null).order('pack_number', { ascending: true }),
+      ]);
+      const yRaw = Number((prof as { human?: { yearsWithDogs?: number } } | null)?.human?.yearsWithDogs);
+      if (Number.isFinite(yRaw)) setYears(yRaw);
+      if (Array.isArray(rows) && rows.length) setDbDogs(rows as unknown as DbDog[]);
+    })().catch(() => null);
     track('krst_list_view');
   }, []);
   const toggle = (id: string) => { setOpen((o) => (o === id ? '' : id)); track('krst_list_open', { id }); };
@@ -188,7 +202,8 @@ export function KrstGainScreen() {
   const ranks = [tx('rank.1', 'Believer · free'), t('pack.seal.akolyta'), t('pack.seal.knaz'), t('pack.seal.vezir'), t('pack.seal.farao')];
   const y = years ?? 0;
   const doneL = tx('list.done', 'Done');
-  const hasGlyph = Object.values(st.selections ?? {}).some((v) => !!v);
+  const first = dbDogs[0];
+  const hasGlyph = !!first?.selections || Object.values(st.selections ?? {}).some((v) => !!v);
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
@@ -201,7 +216,7 @@ export function KrstGainScreen() {
               <div className="kl-servant"><b>{t('onboard.badge.servantTitle')} LVL {y}</b></div>
               <p>{tx('list.servant', 'This badge cannot be bought. It grows with every year you spend with dogs.')}</p>
             </ListRow>
-            <ListRow id="dogs" open={open === 'dogs'} onToggle={toggle} done doneLabel={doneL} icon={hasGlyph ? <VerticalHeroglyphFrame className="kl-glyph" /> : <img className="kl-glyph-img" src="/images/hekthor-heroglyph.webp" alt="" />} title={dogs.length > 1 ? tx('list.dogsTn', 'You christened your dogs with HEROGLYPHS.') : tx('list.dogsT', 'You christened your dog with a HEROGLYPH.')}>
+            <ListRow id="dogs" open={open === 'dogs'} onToggle={toggle} done doneLabel={doneL} icon={hasGlyph ? <VerticalHeroglyphFrame className="kl-glyph" data={first?.selections ? { selections: first.selections, ownerName: first.owner_name ?? '', patronSvg: first.patron_svg ?? undefined } : undefined} /> : <img className="kl-glyph-img" src="/images/hekthor-heroglyph.webp" alt="" />} title={dogs.length > 1 ? tx('list.dogsTn', 'You christened your dogs with HEROGLYPHS.') : tx('list.dogsT', 'You christened your dog with a HEROGLYPH.')}>
               <div className="kl-dogs">{dogs.map((d) => <span key={d.id}>{d.name}{d.n ? ` #${d.n}` : ''}</span>)}</div>
               <p>{tx('list.dogs', 'Each has its own heroglyph and a number that stays forever.')}</p>
             </ListRow>
