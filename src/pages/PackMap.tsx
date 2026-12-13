@@ -7587,7 +7587,7 @@ export default function PackMap() {
                 by sa podujatia odomkli naraz s ňou. Odôvodnenie celé v `lib/packFlags.ts`. */}
             <button type="button" className={`trp-catpill${activeCat === 'events' ? ' on' : ''}${EVENTS_LIVE ? '' : ' soon'}`} aria-disabled={!EVENTS_LIVE} onClick={pickEvents}>{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
             {eventsHint && <AinubisBubble className="trp-eventshint" role="status">{t('pack.map.eventsSoon')}</AinubisBubble>}
-            {BAZAAR_ON && <button type="button" className={`trp-catpill${activeCat === 'bazaar' ? ' on' : ''}`} onClick={() => setActiveCat('bazaar')}>{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'BAZAAR' : t('pack.bazaar.title')}</button>}
+            {BAZAAR_ON && <button type="button" className={`trp-catpill${activeCat === 'bazaar' ? ' on' : ''}`} onClick={() => setActiveCat('bazaar')}>{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'Market' : t('pack.bazaar.title')}</button>}
             {/* PARŤÁCI (BUDDY krok 3, 24. 9. 2026) — vstup do roviny `/pack/sniffer` (verejné meno SNIFFER od 24. 9. večer) (lock §8.1:
                 iný obsah sa prepína HORE). Dočasne v rade kategórií, kým VON nedostane horný
                 pás MAPA · PARŤÁCI — tvar toho pásu čaká na Mateja nad nákresom. */}
@@ -7820,7 +7820,7 @@ export default function PackMap() {
           <button type="button" role="tab" aria-selected={activeCat === 'trips'} className={(activeCat === 'trips' ? 'on' : '') + (APP_NEW && activeCat === 'trips' ? ' pk-b3 pk-b3--lapis' : '')} onClick={() => setActiveCat('trips')}>{APP_NEW && <img src="/icons/kruhy/trip.webp" alt="" className="trp-sysico" />}{t('pack.map.catTrips')}</button>
           {eventsHint && <AinubisBubble className="trp-eventshint" role="status">{t('pack.map.eventsSoon')}</AinubisBubble>}
           <button type="button" role="tab" aria-selected={activeCat === 'events'} aria-disabled={!EVENTS_LIVE} className={(activeCat === 'events' ? 'on' : EVENTS_LIVE ? '' : 'is-locked') + (APP_NEW && activeCat === 'events' ? ' pk-b3 pk-b3--lapis' : '')} onClick={pickEvents}>{APP_NEW && <img src="/icons/sys/pridaj-podujatie.webp" alt="" className="trp-sysico" />}{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
-          {BAZAAR_ON && <button type="button" role="tab" aria-selected={activeCat === 'bazaar'} className={(activeCat === 'bazaar' ? 'on' : '') + (APP_NEW && activeCat === 'bazaar' ? ' pk-b3 pk-b3--lapis' : '')} onClick={() => setActiveCat('bazaar')}>{APP_NEW && <img src="/icons/sys/svorka.webp" alt="" className="trp-sysico" />}{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'BAZAAR' : t('pack.bazaar.title')}</button>}
+          {BAZAAR_ON && <button type="button" role="tab" aria-selected={activeCat === 'bazaar'} className={(activeCat === 'bazaar' ? 'on' : '') + (APP_NEW && activeCat === 'bazaar' ? ' pk-b3 pk-b3--lapis' : '')} onClick={() => setActiveCat('bazaar')}>{APP_NEW && <img src="/icons/sys/market.webp" alt="" className="trp-sysico" />}{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'Market' : t('pack.bazaar.title')}</button>}
         </div>
       </div>
 

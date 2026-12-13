@@ -9622,7 +9622,7 @@ export const sk: Partial<Dict> = {
   'pack.onb.pending.cta': "Zapísať psa",
   'pack.onb.pending.close': "Zavrieť",
   // BAZAAR (12. 12. 2026) — marketplace svorky, len DEV. Zadanie plany/bazaar-2026-12-12.md.
-  'pack.bazaar.title': "Bazaar",
+  'pack.bazaar.title': "Market",
   'pack.bazaar.add': "Pridať ponuku",
   'pack.bazaar.all': "Všetko",
   'pack.bazaar.allSk': "Celé Slovensko",
