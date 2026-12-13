@@ -156,7 +156,7 @@ function Roz({ onHave }: { onHave: () => void }) {
           </div>
         </div>
         <div className="ae-g2-bub">
-          <h1 className="ae-g2-h"><b>{tx('appEntry.gate2.title1', 'Halt,')}</b> {tx('appEntry.gate2.title2', 'who goes there?')}</h1>
+          <h1 className="ae-g2-h"><b>{tx('appEntry.gate2.title1', 'Halt!')}</b> {tx('appEntry.gate2.title2', 'Who goes there?')}</h1>
           <p className="ae-g2-sub">{tx('appEntry.gate2.sub', 'I know dogs by their scent. People by their account.')}</p>
         </div>
       </div>
