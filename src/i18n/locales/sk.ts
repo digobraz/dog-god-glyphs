@@ -4752,6 +4752,8 @@ export const sk: Partial<Dict> = {
   'pack.shelter.alertSend': "Poslať",
   'pack.shelter.alertSent': "Výzva odišla sledujúcim.",
   'pack.shelter.alertLimit': "Výzvu môžete poslať raz za 24 hodín.",
+  'pack.shelter.payQr': "QR na platbu (PAY by square)",
+  'pack.shelter.payQrHow': "Naskenuj v bankovej appke, sumu zadáš sám.",
   'pack.suggest.open': "Navrhni úpravu",
   'pack.suggest.fix': "Údaje nesedia",
   'pack.suggest.closed': "Už neexistuje",

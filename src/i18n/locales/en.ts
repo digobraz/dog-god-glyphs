@@ -5126,6 +5126,8 @@ export const en = {
   'pack.shelter.alertSend': "Send",
   'pack.shelter.alertSent': "The call went out to followers.",
   'pack.shelter.alertLimit': "You can send one call every 24 hours.",
+  'pack.shelter.payQr': "Payment QR (PAY by square)",
+  'pack.shelter.payQrHow': "Scan it in your Slovak banking app and enter the amount.",
   'pack.suggest.open': "Suggest an edit",
   'pack.suggest.fix': "Details are wrong",
   'pack.suggest.closed': "No longer exists",

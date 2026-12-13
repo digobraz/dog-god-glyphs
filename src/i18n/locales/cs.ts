@@ -5075,6 +5075,8 @@ export const cs: Partial<Dict> = {
   'pack.shelter.alertSend': "Poslat",
   'pack.shelter.alertSent': "Výzva odešla sledujícím.",
   'pack.shelter.alertLimit': "Výzvu můžete poslat jednou za 24 hodin.",
+  'pack.shelter.payQr': "QR k platbě (PAY by square)",
+  'pack.shelter.payQrHow': "Naskenuj ve slovenské bankovní appce, částku zadáš sám.",
   'pack.suggest.open': "Navrhni úpravu",
   'pack.suggest.fix': "Údaje nesedí",
   'pack.suggest.closed': "Už neexistuje",

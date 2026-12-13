@@ -7,6 +7,7 @@
 // 💶 Peniaze cez DOGYPT nejdú: účet sa ukáže LEN so zdrojom, kde ho útulok sám zverejnil.
 // ============================================================================
 import { useEffect, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '@/integrations/supabase/client';
 import { PACK_BOX } from '@/components/pack/packTheme';
 import { useToast } from '@/hooks/use-toast';
@@ -134,6 +135,7 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
                 <button type="button" className="plc-link" onClick={() => copy(s.ico!)}>{tx('pack.place.copy')}</button>
               </div>
             )}
+            {s.iban && s.iban_source && <PayQr iban={s.iban} name={s.name} tx={tx} />}
             {s.iban && s.iban_source && (
               <div><a className="plc-link plc-link--l" href={s.iban_source} target="_blank" rel="noopener noreferrer">{tx('pack.shelter.ibanSource')}</a></div>
             )}
@@ -301,5 +303,30 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
         <button type="button" className="plc-link" disabled={busy} onClick={save}>{tx('pack.shelter.save')}</button>
       </div>
     </section>
+  );
+}
+
+/** 📱 PAY by square — QR, ktorý načíta každá slovenská banková appka (vzor Labky). Suma prázdna = darca ju zadá sám.
+ *  `bysquare` (LZMA + base32) sa načíta až po ťuku, nie s mapou. */
+function PayQr({ iban, name, tx }: { iban: string; name: string; tx: Tx }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    if (!open || code) return;
+    import('bysquare/pay').then(({ encode, PaymentOptions, CurrencyCode }) => {
+      setCode(encode({ payments: [{
+        type: PaymentOptions.PaymentOrder, currencyCode: CurrencyCode.EUR,
+        beneficiary: { name: name.slice(0, 70) }, bankAccounts: [{ iban: iban.replace(/\s+/g, '') }],
+        paymentNote: 'Dar cez DOGYPT',
+      }] } as never));
+    }).catch(() => setCode('x'));
+  }, [open, code, iban, name]);
+  if (!open) return <div><button type="button" className="plc-link" onClick={() => setOpen(true)}>📱 {tx('pack.shelter.payQr')}</button></div>;
+  if (code === 'x') return <div><span className="plc-empty">{tx('pack.suggest.fail')}</span></div>;
+  return (
+    <div style={{ flexDirection: 'column', alignItems: 'center' }}>
+      {code && <QRCodeSVG value={code} size={176} marginSize={2} bgColor="#FFFFFF" fgColor="#000000" />}
+      <span className="plc-empty">{tx('pack.shelter.payQrHow')}</span>
+    </div>
   );
 }
