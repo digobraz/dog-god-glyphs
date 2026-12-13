@@ -9636,6 +9636,8 @@ export const sk: Partial<Dict> = {
   // BAZAAR (12. 12. 2026) — marketplace svorky, len DEV. Zadanie plany/bazaar-2026-12-12.md.
   'pack.bazaar.title': "Market",
   'pack.bazaar.add': "Pridať ponuku",
+  'pack.bazaar.reset': "Zrušiť filtre",
+  'pack.bazaar.showN': "Zobraziť {n}",
   'pack.bazaar.addWanted': "Hľadám niečo",
   'pack.bazaar.all': "Všetko",
   'pack.bazaar.allSk': "Celé Slovensko",

@@ -9943,6 +9943,8 @@ export const en = {
   // BAZAAR (12. 12. 2026) — marketplace svorky, len DEV. Zadanie plany/bazaar-2026-12-12.md.
   'pack.bazaar.title': "Market",
   'pack.bazaar.add': "Add an offer",
+  'pack.bazaar.reset': "Clear filters",
+  'pack.bazaar.showN': "Show {n}",
   'pack.bazaar.addWanted': "I am looking for something",
   'pack.bazaar.all': "All",
   'pack.bazaar.allSk': "All of Slovakia",

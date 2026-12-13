@@ -56,7 +56,7 @@ import { usePublishPilgrimLevel } from '@/components/pack/usePilgrimStats';
 import { trackPack } from '@/lib/packAnalytics';
 import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { BazaarBrowse } from '@/components/pack/bazaar/BazaarBrowse';
+import { BazaarBrowse, BazaarFilterSheet } from '@/components/pack/bazaar/BazaarBrowse';
 import { BazaarMarkers } from '@/components/pack/bazaar/BazaarMarkers';
 import { TripCardSlot } from '@/components/pack/TripCardSlot';
 import { MapContainer, TileLayer, Polyline, Polygon, Circle, Marker, ScaleControl, useMap, useMapEvent } from 'react-leaflet';
@@ -3109,7 +3109,15 @@ ${mobCSS(`(max-width:${PALE_PC_MIN - 1}px)`, `
   html.papyrus3d .trp-root.von-a.plane-open .trp-ctlstack{display:none!important;}
   html.papyrus3d .trp-root.von-a .trp-zoomgroup{display:none!important;}
   html.papyrus3d .trp-root.von-a .trp-ctlstack{top:calc(var(--trp-mheader-h,80px) + 12px)!important;}
-  html.papyrus3d .trp-root.von-a .trp-ctlstack--left{right:auto!important;left:16px;margin-top:36px;} /* pod popisom mapy (POI © OSM) */
+  html.papyrus3d .trp-root.von-a .trp-ctlstack{margin-top:36px;} /* obe lišty na rovnakej výške, pod popisom mapy (POI © OSM) */
+  html.papyrus3d .trp-root.von-a .trp-ctlstack--left{right:auto!important;left:16px;align-items:flex-start;}
+  html.papyrus3d .trp-root.von-a .trp-lupawrap{position:relative;display:flex;}
+  html.papyrus3d .trp-root.von-a .trp-lupawrap.open .trp-stylebtn{position:relative;z-index:2;}
+  html.papyrus3d .trp-root.von-a .trp-lupafield{position:absolute;left:0;top:0;z-index:1;width:calc(100vw - 32px);max-width:560px;height:48px;padding:0 16px 0 48px;display:flex;align-items:center;border:2.5px solid var(--p3d-ink);border-radius:16px;background:var(--p3d-paper-hi);box-shadow:var(--p3d-inset),0 4px 0 var(--p3d-gold-solid);animation:trpLupaOut .22s ease-out both;}
+  html.papyrus3d .trp-root.von-a .trp-lupafield input{flex:1;min-width:0;padding:0 0 0 12px;border:0;background:none;outline:none;font:500 16px 'Space Grotesk',sans-serif;color:var(--p3d-ink);}
+  html.papyrus3d .trp-root.von-a .trp-lupafield .trp-mapsug{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:5;}
+  @keyframes trpLupaOut{from{width:48px;opacity:.6}to{width:calc(100vw - 32px);opacity:1}}
+  html.papyrus3d .trp-root.von-a.lupa-open .trp-ctlstack:not(.trp-ctlstack--left){display:none!important;}
   html.papyrus3d .trp-root.von-a .trp-ctlstack--left .trp-stylebtn{position:relative;}
   html.papyrus3d .trp-root.von-a:not(.mlist-active) .trp-mfilterwrap{display:none;}
   html.papyrus3d .trp-root.von-a.is-bazaar.mlist-active .trp-mheader-row2{display:none;}
@@ -3166,12 +3174,12 @@ html.papyrus3d .trp-msheet-clear.pk-b3:disabled{opacity:.55;}
 
 const PALE_MOBILE_CSS = MAP_SKIN !== 'pale' ? '' : `
 ${mobCSS(`(max-width:${PALE_PC_MIN - 1}px)`, `
-  .trp-mheader .trp-mapsug{background:${T.panelGrad};border:1.5px solid ${T.cardEdge};box-shadow:${T.panelShadow};}
-  .trp-mheader .trp-mapsug-item{border-bottom:1px solid ${P_HAIR};}
-  .trp-mheader .trp-mapsug-item:hover{background:${P_HOT};}
-  .trp-mheader .trp-mapsug-none{color:${T.inkDim};}
-  .trp-mheader .trp-mapsug-name{color:${P_INK};}
-  .trp-mheader .trp-mapsug-sub{color:${P_DIM};}
+  .trp-mheader .trp-mapsug,.trp-lupafield .trp-mapsug{background:${T.panelGrad};border:1.5px solid ${T.cardEdge};box-shadow:${T.panelShadow};}
+  .trp-mheader .trp-mapsug-item,.trp-lupafield .trp-mapsug-item{border-bottom:1px solid ${P_HAIR};}
+  .trp-mheader .trp-mapsug-item:hover,.trp-lupafield .trp-mapsug-item:hover{background:${P_HOT};}
+  .trp-mheader .trp-mapsug-none,.trp-lupafield .trp-mapsug-none{color:${T.inkDim};}
+  .trp-mheader .trp-mapsug-name,.trp-lupafield .trp-mapsug-name{color:${P_INK};}
+  .trp-mheader .trp-mapsug-sub,.trp-lupafield .trp-mapsug-sub{color:${P_DIM};}
   .trp-mheader{${goldPlateCSS({ radius: 0 })}box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;mask-image:none;-webkit-mask-image:none;padding-bottom:16px;}
   .trp-mheader::after{content:'';position:absolute;left:0;right:0;bottom:0;height:${NAV_R.rim}px;background:linear-gradient(180deg,#BC9231,${'#AA8129'});box-shadow:0 1px 0 ${NAV_GOLD.edge},inset 0 1px 0 rgba(255,248,214,0.35);}
 
@@ -7237,7 +7245,7 @@ export default function PackMap() {
   };
 
   return (
-    <div className={`trp-root${mobileView === 'list' ? ' mlist-active' : ''}${mg ? ' trp-root--mg' : ''}${APP_NEW && BAZAAR_ON ? ' von-a' : ''}${planeOpen ? ' plane-open' : ''}${activeCat === 'bazaar' ? ' is-bazaar' : ''}`}>
+    <div className={`trp-root${mobileView === 'list' ? ' mlist-active' : ''}${mg ? ' trp-root--mg' : ''}${APP_NEW && BAZAAR_ON ? ' von-a' : ''}${planeOpen ? ' plane-open' : ''}${mSearchOpen && mobileView === 'map' ? ' lupa-open' : ''}${activeCat === 'bazaar' ? ' is-bazaar' : ''}`}>
       <style>{FORCE_M ? CSS + FORCE_M_PC_CSS : CSS}</style>
       {unwalk && (
         <UnwalkConfirm
@@ -7806,7 +7814,7 @@ export default function PackMap() {
           {renderHeaderRight(MAP_SKIN !== 'pale')}
         </div>
         <div className="trp-mheader-row2" ref={mPlaceBoxRef}>
-          {(!APP_NEW || mSearchOpen || (BAZAAR_ON && mobileView === 'list')) && <div className={`trp-mapsearch${APP_NEW ? ' pk-p3d-input' : ''}`}>
+          {(!APP_NEW || (!BAZAAR_ON && mSearchOpen) || (BAZAAR_ON && mobileView === 'list')) && <div className={`trp-mapsearch${APP_NEW ? ' pk-p3d-input' : ''}`}>
             <img src={APP_NEW ? '/icons/sys/lupa.webp' : ICON('globe')} alt="" className={APP_NEW ? 'trp-sysico' : undefined} />
             {/* Pole hladania bolo UPLNE NEME: bez placeholdera aj bez aria-label, takze
                 v hlavicke stala prazdna pilulka s ikonkou zemegule a clovek nemal ako
@@ -7820,7 +7828,7 @@ export default function PackMap() {
               autoFocus={APP_NEW}
             />
           </div>}
-          {renderPlaceSug()}
+          {!(APP_NEW && BAZAAR_ON && mobileView === 'map') && renderPlaceSug()}
           {/* Matej 2026-07-27: jedna „Filters · N" pilulka namiesto troch selectov — všetky
               filtre (včetane country/region/tagov, ktoré na mobile chýbali ÚPLNE) žijú v sheete. */}
           <div className="trp-mfilterwrap">
@@ -7880,6 +7888,7 @@ export default function PackMap() {
               </div>
             </div>
 
+            {BAZAAR_ON && activeCat === 'bazaar' ? <BazaarFilterSheet onDone={() => setFilterSheetOpen(false)} /> : (<>
             <div className="trp-msheet-body">
               {/* 🔴 ŽIADNE NATÍVNE <select> V TOMTO PANELI (Matej 2026-08-28: „zmeň všetky dropdowny
                   aby boli také isté bledé… systémové bledé nie tmavé ako je teraz").
@@ -8045,6 +8054,7 @@ export default function PackMap() {
                 {t('pack.map.show', { n: sortedVisibleHeroTrails.length })}
               </button>
             </div>
+            </>)}
           </div>
         </>
       )}
@@ -8597,14 +8607,26 @@ export default function PackMap() {
             {/* HLAVIČKA A: ľavá lišta = lupa + filter (zrkadlo pravej s vrstvami a polohou). Len DEV. */}
             {APP_NEW && BAZAAR_ON && (
               <div className="trp-ctlstack trp-ctlstack--left">
-                <button type="button" className={`trp-stylebtn pk-b3 pk-b3--paper${mSearchOpen ? ' on' : ''}`} aria-label={t('pack.map.searchPlace')} aria-expanded={mSearchOpen}
-                  onClick={() => { if (mSearchOpen) setPlaceQuery(''); setMSearchOpen((v) => !v); }}>
-                  <img src="/icons/sys/lupa.webp" alt="" className="trp-sysico" />
-                </button>
-                <button type="button" className="trp-stylebtn pk-b3 pk-b3--paper" aria-label={t('pack.map.filters')} aria-expanded={filterSheetOpen} onClick={() => setFilterSheetOpen(true)}>
-                  <img src="/icons/sys/filter.webp" alt="" className="trp-sysico" />
-                  {activeFilterCount > 0 && <b className="trp-mfcount">{activeFilterCount}</b>}
-                </button>
+                {/* Lupa sa rozbalí PRIAMO Z TLAČIDLA do riadku na písanie (Matej 13. 12. 2026: *„po kliknutí sa z tlačidla vysunie riadok na písanie“*). */}
+                <div className={`trp-lupawrap${mSearchOpen ? ' open' : ''}`}>
+                  <button type="button" className={`trp-stylebtn pk-b3 pk-b3--paper${mSearchOpen ? ' on' : ''}`} aria-label={t('pack.map.searchPlace')} aria-expanded={mSearchOpen}
+                    onClick={() => { if (mSearchOpen) setPlaceQuery(''); setMSearchOpen((v) => !v); }}>
+                    <img src="/icons/sys/lupa.webp" alt="" className="trp-sysico" />
+                  </button>
+                  {mSearchOpen && (
+                    <div className="trp-lupafield">
+                      <input value={placeQuery} onChange={(e) => setPlaceQuery(e.target.value)} placeholder={t('pack.map.searchPlace')} aria-label={t('pack.map.searchPlace')} autoFocus />
+                      {mobileView === 'map' && renderPlaceSug()}
+                    </div>
+                  )}
+                </div>
+                {/* Filter má položky podľa ROVINY: výlety = filtre výletov, Market = filtre Marketu, podujatia filter nemajú. */}
+                {activeCat !== 'events' && (
+                  <button type="button" className="trp-stylebtn pk-b3 pk-b3--paper" aria-label={t('pack.map.filters')} aria-expanded={filterSheetOpen} onClick={() => setFilterSheetOpen(true)}>
+                    <img src="/icons/sys/filter.webp" alt="" className="trp-sysico" />
+                    {activeFilterCount > 0 && activeCat === 'trips' && <b className="trp-mfcount">{activeFilterCount}</b>}
+                  </button>
+                )}
               </div>
             )}
             {/* pravý vertikálny ovládací stack — vrstvy mapy, zoom, moja poloha (AllTrails vzor) */}
