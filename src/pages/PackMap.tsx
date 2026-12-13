@@ -3429,6 +3429,21 @@ const PALE_ADD_CSS = MAP_SKIN !== 'pale' ? '' : `
    rozhodnutie, aké 28. 8. dostala mobilná hlavička („na mobile nemusíme dávať ten rámikový
    nav ako má PC lebo by zaberal priestor"). Lem okolo celej obrazovky nie je rám bloku,
    je to len zjedený riadok na oboch stranách. */
+/* 🎨 ČLENSKÁ MAPA NA PC = ŠAT PAPYRUS 3D (Matej 13. 12. 2026: *„chcem aby sme mali dobrý dizajn a nie starý - všade aj v apke aj na pc!“*).
+   Rozloženie členov ostáva (pozdrav, roviny, filtre, horný pás) — mení sa LEN materiál: zlatý odliatok s pieskovcom
+   (goldFrameCSS) → papyrus s 3 px zlatou linkou, čiernym obrysom a zlatou spodnou hranou, ten istý recept ako hlavička appky.
+   ⚠️ Verejné rozloženie (FORCE_M_PC_CSS) sa členom NEDÁVA — „toto je obrazovka mapy pre verejnosť nie pre členov". */
+${pcCSS(`(min-width:${PALE_PC_MIN}px)`, `
+  html.papyrus3d .trp-sidebar .trp-cat-pills.pk-p3d-sw{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border:2.5px solid var(--p3d-ink);border-radius:16px;background:color-mix(in srgb,var(--p3d-gold) 34%,var(--p3d-paper));box-shadow:var(--p3d-inset);}
+  html.papyrus3d .trp-sidebar .trp-cat-pills.pk-p3d-sw>.trp-catpill{height:40px;min-width:0;padding:0 8px;border-radius:12px;font:400 16px/1 'LT Museum',serif;letter-spacing:0;text-transform:none;}
+  html.papyrus3d .trp-sidebar .trp-cat-pills.pk-p3d-sw>.trp-catpill.pk-b3{border:2.5px solid var(--b3-l);background:linear-gradient(180deg,var(--b3-a),var(--b3-b));color:var(--b3-i);}
+  html.papyrus3d .trp-sidebar .trp-cat-pills.pk-p3d-sw>.trp-catpill:not(.pk-b3){border:2.5px solid transparent;background:none;box-shadow:none;color:var(--p3d-ink);}
+  html.papyrus3d .trp-topbar .trp-mapsearch,html.papyrus3d .trp-topbar .trp-tagdd-btn,html.papyrus3d .trp-sidebar .trp-tagdd-btn{height:48px;padding:0 16px;border:2.5px solid var(--p3d-ink);border-radius:16px;background:var(--p3d-paper-hi);box-shadow:var(--p3d-inset);color:var(--p3d-ink);font:500 16px 'Space Grotesk',sans-serif;}
+  html.papyrus3d .trp-topbar .trp-mapsearch input{padding:0;font:500 16px 'Space Grotesk',sans-serif;color:var(--p3d-ink);}
+  html.papyrus3d .trp-sidebar .trp-tagdd-btn{padding:0 12px;font-size:14px;}
+  html.papyrus3d .trp-topbar .trp-tagdd-btn.on,html.papyrus3d .trp-sidebar .trp-tagdd-btn.on{border-color:var(--p3d-gold-ink);background:color-mix(in srgb,var(--p3d-gold) 22%,var(--p3d-paper-hi));}
+  html.papyrus3d .trp-sidebar,html.papyrus3d .trp-status-row,html.papyrus3d .trp-addhost,html.papyrus3d .trp-addhost:has(> .atl-guide) > .atl-log{background:var(--p3d-paper);background-image:var(--p3d-card);background-blend-mode:normal;border:3px solid var(--p3d-gold);border-radius:16px;box-shadow:var(--p3d-frame-sh);}
+`)}
 ${pcCSS(`(min-width:${PALE_PC_MIN}px)`, `
   .trp-addhost{${goldFrameCSS({ radius: SLAB.radius, rim: SLAB.rim })}backdrop-filter:none;-webkit-backdrop-filter:none;}
   /* ── AINUBIS NAD RÁMOM (Matej 15. 10. 2026: „ainubis pri tripflow má svoje miesto nad
@@ -7616,8 +7631,8 @@ export default function PackMap() {
             </div>
           </div>
 
-          <div className="trp-cat-pills">
-            <button type="button" className={`trp-catpill${activeCat === 'trips' ? ' on' : ''}`} onClick={() => setActiveCat('trips')}>{t('pack.map.catTrips')}</button>
+          <div className={`trp-cat-pills${APP_NEW ? ' pk-p3d-sw' : ''}`}>
+            <button type="button" className={`trp-catpill${activeCat === 'trips' ? ' on' : ''}${APP_NEW && activeCat === 'trips' ? ' pk-b3 pk-b3--lapis' : ''}`} onClick={() => setActiveCat('trips')}>{t('pack.map.catTrips')}</button>
             {/* design §D: Events sa aktivoval — zoznam plánovaných spoločných výletov + join.
                 Matej 2026-07-26: presunuté hneď vedľa Trips (pred Places/Services placeholdery).
                 🔒 ZAMKNUTÉ ZA `EVENTS_LIVE` 15. 9. 2026 — na LIVE neexistuje ani schéma podujatí
@@ -7625,9 +7640,9 @@ export default function PackMap() {
                 takže založené podujatie žije len v localStorage jedného prehliadača. Doteraz to
                 nevadilo, lebo mapa je na LIVE za DEV_FULL — ale launch = flip DEV_FULL, a vtedy
                 by sa podujatia odomkli naraz s ňou. Odôvodnenie celé v `lib/packFlags.ts`. */}
-            <button type="button" className={`trp-catpill${activeCat === 'events' ? ' on' : ''}${EVENTS_LIVE ? '' : ' soon'}`} aria-disabled={!EVENTS_LIVE} onClick={pickEvents}>{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
+            <button type="button" className={`trp-catpill${activeCat === 'events' ? ' on' : ''}${EVENTS_LIVE ? '' : ' soon'}${APP_NEW && activeCat === 'events' ? ' pk-b3 pk-b3--lapis' : ''}`} aria-disabled={!EVENTS_LIVE} onClick={pickEvents}>{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
             {eventsHint && <AinubisBubble className="trp-eventshint" role="status">{t('pack.map.eventsSoon')}</AinubisBubble>}
-            {BAZAAR_ON && <button type="button" className={`trp-catpill${activeCat === 'bazaar' ? ' on' : ''}`} onClick={() => setActiveCat('bazaar')}>{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'Market' : t('pack.bazaar.title')}</button>}
+            {BAZAAR_ON && <button type="button" className={`trp-catpill${activeCat === 'bazaar' ? ' on' : ''}${APP_NEW && activeCat === 'bazaar' ? ' pk-b3 pk-b3--lapis' : ''}`} onClick={() => setActiveCat('bazaar')}>{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'Market' : t('pack.bazaar.title')}</button>}
             {/* PARŤÁCI (BUDDY krok 3, 24. 9. 2026) — vstup do roviny `/pack/sniffer` (verejné meno SNIFFER od 24. 9. večer) (lock §8.1:
                 iný obsah sa prepína HORE). Dočasne v rade kategórií, kým VON nedostane horný
                 pás MAPA · PARŤÁCI — tvar toho pásu čaká na Mateja nad nákresom. */}
