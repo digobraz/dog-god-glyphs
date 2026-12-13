@@ -92,7 +92,7 @@ export function KrstIntroScreen() {
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof readKrstDraft>>>(null);
   useEffect(() => {
     setKrst(true); track('krst_start');
-    void ensureKrstOwner().then(() => {   // 🔒 cudzí stav z tej istej karty (iný účet) sa zahodí PRED čímkoľvek ďalším
+    void ensureKrstOwner().then(() => {   // POISTKA: cudzí stav z tej istej karty (iný účet) sa zahodí PRED čímkoľvek ďalším
       startKrstServerDraft();
       // Rozpísaný krst z iného okna/zariadenia (Matej 13. 12.) — CTA potom pokračuje, nezačína od svorky.
       // Číta sa VŽDY: po reloade má store meno psa zo sessionStorage a „Pokračovať“ inak zmizlo (test 13. 12.).
