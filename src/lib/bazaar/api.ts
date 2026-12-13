@@ -68,6 +68,13 @@ export interface ListFilters {
 }
 export type BazaarListingWithDistance = BazaarListing & { distance_km?: number };
 
+// Stĺpce namiesto hviezdičky v select (stráž check:spotreba, W1) — zrkadlia rozhrania vyššie; nový stĺpec = pridať aj sem.
+const OFFER_TYPE_COLS = 'id,sort,emoji,icon,name,has_price,price_modes,active';
+const CATEGORY_COLS = 'id,parent_id,sort,emoji,icon,name,offer_types,active';
+const BRANCH_COLS = 'id,owner_id,name,logo_url,web_url,has_eshop,address,lat,lng,country,region,hours,verified,created_at,updated_at';
+const LISTING_COLS = 'id,owner_id,dog_id,branch_id,seller_kind,offer_type,category_id,title,description,photos,price_cents,currency,price_mode,condition,lat,lng,place_label,country,region,web_url,show_in_feed,status,views_count,web_clicks_count,contact_count,meta,created_at,updated_at,expires_at';
+const REVIEW_COLS = 'id,author_id,listing_id,branch_id,paws,body,created_at';
+const COMMENT_COLS = 'id,listing_id,author_id,parent_id,body,created_at';
 const LISTING_ORDER = 'created_at';
 
 function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
@@ -91,11 +98,11 @@ async function uid(): Promise<string> {
 
 // ─── číselníky ────────────────────────────────────────────────────────────────
 export async function listOfferTypes(): Promise<BazaarOfferType[]> {
-  return check(await sb.from('bazaar_offer_types').select('*').eq('active', true).order('sort')) ?? [];
+  return check(await sb.from('bazaar_offer_types').select(OFFER_TYPE_COLS).eq('active', true).order('sort')) ?? [];
 }
 
 export async function listCategories(offerType?: OfferTypeId): Promise<BazaarCategory[]> {
-  let q = sb.from('bazaar_categories').select('*').eq('active', true).order('sort');
+  let q = sb.from('bazaar_categories').select(CATEGORY_COLS).eq('active', true).order('sort');
   if (offerType) q = q.contains('offer_types', [offerType]);
   return check(await q) ?? [];
 }
@@ -109,7 +116,7 @@ export async function canPost(): Promise<boolean> {
 
 // ─── inzeráty ─────────────────────────────────────────────────────────────────
 export async function listListings(f: ListFilters = {}): Promise<BazaarListingWithDistance[]> {
-  let q = sb.from('bazaar_listings').select('*')
+  let q = sb.from('bazaar_listings').select(LISTING_COLS)
     .in('status', ['active', 'reserved']).gt('expires_at', new Date().toISOString())
     .order(LISTING_ORDER, { ascending: false });
   if (f.offerType) q = q.eq('offer_type', f.offerType);
@@ -147,7 +154,7 @@ export async function listListings(f: ListFilters = {}): Promise<BazaarListingWi
 }
 
 export async function getListing(id: string): Promise<BazaarListing | null> {
-  const { data, error } = await sb.from('bazaar_listings').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await sb.from('bazaar_listings').select(LISTING_COLS).eq('id', id).maybeSingle();
   if (error) throw error;
   return data ?? null;
 }
@@ -155,17 +162,17 @@ export async function getListing(id: string): Promise<BazaarListing | null> {
 /** Zlyhá chybou RLS (42501), keď človek nemá 100 % DOG ID — UI má pred tým ukázať pozvánku (`canPost()`). */
 export async function createListing(input: BazaarListingInput): Promise<BazaarListing> {
   const owner_id = await uid();
-  return check(await sb.from('bazaar_listings').insert({ ...input, owner_id }).select('*').single());
+  return check(await sb.from('bazaar_listings').insert({ ...input, owner_id }).select(LISTING_COLS).single());
 }
 
 /** Úprava vlastného inzerátu vrátane stavu (označiť predané/darované = `status: 'done'`, skryť = `'hidden'`). */
 export async function updateListing(id: string, patch: BazaarListingPatch): Promise<BazaarListing> {
-  return check(await sb.from('bazaar_listings').update(patch).eq('id', id).select('*').single());
+  return check(await sb.from('bazaar_listings').update(patch).eq('id', id).select(LISTING_COLS).single());
 }
 
 export async function getMyListings(): Promise<BazaarListing[]> {
   const owner = await uid();
-  return check(await sb.from('bazaar_listings').select('*').eq('owner_id', owner)
+  return check(await sb.from('bazaar_listings').select(LISTING_COLS).eq('owner_id', owner)
     .order(LISTING_ORDER, { ascending: false })) ?? [];
 }
 
@@ -178,17 +185,17 @@ export async function trackListing(id: string, kind: TrackKind): Promise<boolean
 
 // ─── komentáre a recenzie ─────────────────────────────────────────────────────
 export async function listComments(listingId: string): Promise<BazaarComment[]> {
-  return check(await sb.from('bazaar_comments').select('*').eq('listing_id', listingId).order('created_at')) ?? [];
+  return check(await sb.from('bazaar_comments').select(COMMENT_COLS).eq('listing_id', listingId).order('created_at')) ?? [];
 }
 
 export async function addComment(listingId: string, body: string, parentId?: string | null): Promise<BazaarComment> {
   const author_id = await uid();
   return check(await sb.from('bazaar_comments')
-    .insert({ listing_id: listingId, author_id, body, parent_id: parentId ?? null }).select('*').single());
+    .insert({ listing_id: listingId, author_id, body, parent_id: parentId ?? null }).select(COMMENT_COLS).single());
 }
 
 export async function listReviews(target: { listingId?: string; branchId?: string }): Promise<BazaarReview[]> {
-  let q = sb.from('bazaar_reviews').select('*').order('created_at', { ascending: false });
+  let q = sb.from('bazaar_reviews').select(REVIEW_COLS).order('created_at', { ascending: false });
   if (target.listingId) q = q.eq('listing_id', target.listingId);
   else if (target.branchId) q = q.eq('branch_id', target.branchId);
   else return [];
@@ -202,13 +209,13 @@ export async function addReview(
   const author_id = await uid();
   const row = { author_id, listing_id: target.listingId ?? null, branch_id: target.branchId ?? null, paws, body };
   const onConflict = target.listingId ? 'author_id,listing_id' : 'author_id,branch_id';
-  return check(await sb.from('bazaar_reviews').upsert(row, { onConflict }).select('*').single());
+  return check(await sb.from('bazaar_reviews').upsert(row, { onConflict }).select(REVIEW_COLS).single());
 }
 
 // ─── pobočky ──────────────────────────────────────────────────────────────────
 /** Pobočka podľa id, alebo (bez argumentu) moja vlastná. */
 export async function getBranch(id?: string): Promise<BazaarBranch | null> {
-  let q = sb.from('bazaar_branches').select('*');
+  let q = sb.from('bazaar_branches').select(BRANCH_COLS);
   q = id ? q.eq('id', id) : q.eq('owner_id', await uid()).order('created_at').limit(1);
   const { data, error } = await q.maybeSingle();
   if (error) throw error;
@@ -216,7 +223,7 @@ export async function getBranch(id?: string): Promise<BazaarBranch | null> {
 }
 
 export async function upsertBranch(input: BazaarBranchInput, id?: string): Promise<BazaarBranch> {
-  if (id) return check(await sb.from('bazaar_branches').update(input).eq('id', id).select('*').single());
+  if (id) return check(await sb.from('bazaar_branches').update(input).eq('id', id).select(BRANCH_COLS).single());
   const owner_id = await uid();
-  return check(await sb.from('bazaar_branches').insert({ ...input, owner_id }).select('*').single());
+  return check(await sb.from('bazaar_branches').insert({ ...input, owner_id }).select(BRANCH_COLS).single());
 }

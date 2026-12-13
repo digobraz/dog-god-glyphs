@@ -20,8 +20,8 @@ export default function PlacesPanel() {
   const [err, setErr] = useState('');
   const load = useCallback(async () => {
     const [c, s, sh] = await Promise.all([
-      sb.from('shelter_claims').select('*').eq('status', 'new').order('created_at'),
-      sb.from('place_suggestions').select('*').eq('status', 'new').order('created_at'),
+      sb.from('shelter_claims').select('id,shelter_id,person,role,email,phone,note,created_at').eq('status', 'new').order('created_at'),
+      sb.from('place_suggestions').select('id,mode,place_type,lat,lon,name,note,created_at').eq('status', 'new').order('created_at'),
       sb.from('shelters').select('sid,name,phone,web'),
     ]);
     if (c.error || s.error) setErr(c.error?.message || s.error?.message || '');
