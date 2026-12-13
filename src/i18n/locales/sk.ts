@@ -9793,6 +9793,7 @@ export const sk: Partial<Dict> = {
   'pack.bazaar.new.mode': "Druh ceny",
   'pack.bazaar.new.photoAdd': "Pridať fotky",
   'pack.bazaar.new.photoErr': "Fotka sa nenahrala. Skús znova.",
+  'pack.bazaar.new.photoNeed': "Pridaj aspoň jednu fotku. Ľudia chcú vec vidieť.",
   'pack.bazaar.new.photoRemove': "Odstrániť fotku",
   'pack.bazaar.new.photos': "Fotky",
   'pack.bazaar.new.place': "Kde to je?",

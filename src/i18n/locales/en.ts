@@ -10100,6 +10100,7 @@ export const en = {
   'pack.bazaar.new.mode': "Price type",
   'pack.bazaar.new.photoAdd': "Add photos",
   'pack.bazaar.new.photoErr': "A photo did not upload. Try again.",
+  'pack.bazaar.new.photoNeed': "Add at least one photo. People want to see the thing.",
   'pack.bazaar.new.photoRemove': "Remove photo",
   'pack.bazaar.new.photos': "Photos",
   'pack.bazaar.new.place': "Where is it?",

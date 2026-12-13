@@ -5,6 +5,7 @@
 // Progres = `FlowBar` z krstu (*„zosúladme prvky a nemajme furt nové“*), nie vlastný pruh.
 // Bez 100 % DOG ID (`canPost()`) namiesto sprievodcu pozvánka dokončiť DOG ID (DB to vynúti aj tak — RLS `bazaar_can_post()`).
 // 🔴 Rozrobený text sa drží v IndexedDB (`bigStore`), nikdy v localStorage; fotky sa nahrávajú hneď a v koncepte je len ich adresa.
+import { marketUrl } from '@/lib/bazaar/marketUrl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PackTopRow } from '@/components/pack/PackTopRow';
@@ -222,7 +223,11 @@ export default function BazaarNew() {
   const priceCents = d.priceText.trim() ? Math.round(Number(d.priceText.replace(',', '.')) * 100) : null;
   const priceBad = priceCents != null && (!Number.isFinite(priceCents) || priceCents < 0 || priceCents > 100_000_000);
   const priceOk = !priceBad && (!type?.has_price || d.priceMode === 'negotiable' || d.priceMode === 'free' || priceCents != null || d.typeId === 'wanted');
-  const detailsOk = !!d.categoryId && d.title.trim().length >= 3 && !photos.busy && priceOk && !!d.place;
+  // VECI MAJÚ FOTKU (Matej 13. 12. 2026: *„ak človek nedá foto na inzerát musíme mať placeholder alebo podmienku“* → *„ano suhlasim“*):
+  // Produkt, Použitá vec, Darujem = aspoň 1 fotka; Služba a Hľadám bez fotky ukážu ikonku kategórie.
+  const needPhoto = d.typeId === 'product' || d.typeId === 'used' || d.typeId === 'gift';
+  const photoOk = !needPhoto || photos.urls.length > 0;
+  const detailsOk = !!d.categoryId && d.title.trim().length >= 3 && !photos.busy && priceOk && !!d.place && photoOk;
 
   const pickType = (id: string) => {
     const ty = types.find((x) => x.id === id);
@@ -296,7 +301,7 @@ export default function BazaarNew() {
         <p className="bzn-sub">{done.title} · {price(done)}</p>
         <div className="bzn-nav" style={{ width: '100%', marginTop: 0 }}>
           <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => navigate(`/pack/bazaar/${done.id}`, { replace: true })}>{tx('pack.bazaar.done.open', 'Open the offer')}</button>
-          <button type="button" className="pk-b3 pk-b3--paper" onClick={() => void shareOut({ text: `${done.title} · ${price(done)}`, url: `${window.location.origin}/pack/bazaar/${done.id}`, photo: done.photos[0] }, tx)}>{tx('pack.feed.act.share', 'Share')}</button>
+          <button type="button" className="pk-b3 pk-b3--paper" onClick={() => void shareOut({ text: `${done.title} · ${price(done)}`, url: marketUrl(done.id), photo: done.photos[0] }, tx)}>{tx('pack.feed.act.share', 'Share')}</button>
           <button type="button" className="bz-link" style={{ justifySelf: 'center' }} onClick={() => navigate('/pack/map?plane=market', { replace: true })}>{tx('pack.bazaar.done.list', 'Back to BAZAAR')}</button>
         </div>
       </div>,
@@ -381,6 +386,7 @@ export default function BazaarNew() {
             )}
           </div>
           <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void photos.add(e.target.files); e.target.value = ''; }} />
+          {needPhoto && photos.urls.length === 0 && !photos.busy && <p className="bz-note">{tx('pack.bazaar.new.photoNeed', 'Add at least one photo. People want to see the thing.')}</p>}
           {photos.error && <p className="bz-note bz-note--bad" role="alert">{tx('pack.bazaar.new.photoErr', 'A photo did not upload. Try again.')}</p>}
         </div>
         <label className="bzn-field"><span className="bz-lbl">{tx('pack.bazaar.new.title', 'Title')}</span>

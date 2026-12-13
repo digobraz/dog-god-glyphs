@@ -9534,6 +9534,7 @@ export const cs: Partial<Dict> = {
   'pack.bazaar.new.mode': "Druh ceny",
   'pack.bazaar.new.photoAdd': "Přidat fotky",
   'pack.bazaar.new.photoErr': "Fotka se nenahrála. Zkus znovu.",
+  'pack.bazaar.new.photoNeed': "Přidej aspoň jednu fotku. Lidé chtějí věc vidět.",
   'pack.bazaar.new.photoRemove': "Odstranit fotku",
   'pack.bazaar.new.photos': "Fotky",
   'pack.bazaar.new.place': "Kde to je?",
