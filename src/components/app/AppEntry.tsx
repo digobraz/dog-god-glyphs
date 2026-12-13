@@ -110,7 +110,7 @@ function Gate({ onDone }: { onDone: () => void }) {
         <i style={{ ...bg, clipPath: `inset(0 ${w - cx}px 0 0)` }} />
         <div className="ae-medal" style={{ transformOrigin: `${cx}px ${cy}px` }}>
           <div className="ae-medal-at" style={{ left: cx, top: cy, ['--medal-k' as string]: (2 * r / 100).toFixed(3) }}>
-            <NavMedallion still flat face={<b className="ae-medal-logo" style={{ WebkitMaskImage: `url(${hlava2026})`, maskImage: `url(${hlava2026})` }} />} />
+            <NavMedallion still flat face={<b className="ae-medal-logo" style={{ WebkitMaskImage: `url(\"${hlava2026}\")`, maskImage: `url(\"${hlava2026}\")` }} />} />
           </div>
         </div>
       </div>
@@ -139,17 +139,30 @@ function Touch({ onDone }: { onDone: () => void }) {
 // ── 2b · ROZCESTIE ───────────────────────────────────────────────────────────
 function Roz({ onHave }: { onHave: () => void }) {
   const t = useT();
+  const tx = (key: string, fallback: string) => { const v = t(key); return v === key ? fallback : v; };
   const navigate = useNavigate();
+  const create = () => navigate(ONBOARD_V2 ? '/join/hello' : FLOW_FIRST_STEP);
+  // BRÁNA E (Matej 13. 12. 2026: „daj e a tu bodku za ainubisom daj zelenú ako keby online“) — bez karty,
+  // AINUBIS · strážca brány s menovkou, reč v bubline, Vytvoriť účet / Už mám účet. Nákres
+  // `plany/nakresy/seria-zdravie-2026-12-13/sb-brana.html?v=E`.
   return (
-    <div className="ae-screen">
-      <div className="ae-body">
-        <div className="ae-roz" style={{ ...PACK_BOX.card }}>
-          <img className="ae-roz-medal" src={hekthorFace('name')} alt="" />
-          <h1 className="ae-title">{t('appEntry.roz.title')}</h1>
-          <p className="ae-sub">{t('appEntry.roz.sub')}</p>
-          <button type="button" className="ae-cta" onClick={() => navigate(ONBOARD_V2 ? '/join/hello' : FLOW_FIRST_STEP)}>{ONBOARD_V2 ? t('appEntry.roz.join') : t('appEntry.roz.create')}</button>
-          <button type="button" className="ae-cta ae-cta--ghost" onClick={onHave}>{t('appEntry.roz.have')}</button>
+    <div className="ae-screen ae-g2">
+      <div className="ae-g2-top">
+        <div className="ae-g2-idt">
+          <img className="ae-g2-img" src="/icons/ainubis-pes.webp" alt="" draggable={false} />
+          <div className="ae-g2-who">
+            <span className="ae-g2-nm"><span>AI</span>NUBIS</span><i aria-hidden="true" />
+            <span className="ae-g2-rl">{tx('appEntry.gate2.guard', 'gatekeeper')}</span>
+          </div>
         </div>
+        <div className="ae-g2-bub">
+          <h1 className="ae-g2-h"><b>{tx('appEntry.gate2.title1', 'Halt,')}</b> {tx('appEntry.gate2.title2', 'who goes there?')}</h1>
+          <p className="ae-g2-sub">{tx('appEntry.gate2.sub', 'I know dogs by their scent. People by their account.')}</p>
+        </div>
+      </div>
+      <div className="ae-g2-btns">
+        <button type="button" className="pk-b3 pk-b3--lapis ae-g2-cta" onClick={create}>{tx('appEntry.gate2.create', 'Create account')}</button>
+        <button type="button" className="pk-b3 ae-g2-cta" onClick={onHave}>{tx('appEntry.gate2.have', 'I have an account')}</button>
       </div>
     </div>
   );
@@ -630,6 +643,27 @@ const APP_ENTRY_CSS = `
 .ae-roz-medal { width: 120px; height: 120px; border-radius: ${PACK_R.pill}px; object-fit: cover; margin-bottom: ${PACK_SPACE.lg}px;
   border: 3px solid ${PACK_THEME.cardEdge}; box-shadow: ${PACK_SHADOW.card}; }
 .ae-roz .ae-sub { margin-bottom: ${PACK_SPACE.lg}px; }
+/* BRÁNA E — bez karty: identita (AINUBIS + menovka) · reč v bubline · dve 3D CTA dole */
+.ae-g2 { align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + ${PACK_SPACE.xxl}px) ${PACK_SPACE.lg}px calc(env(safe-area-inset-bottom, 0px) + ${PACK_SPACE.xl}px); }
+.ae-g2-top { flex: 1; width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${PACK_SPACE.xl}px; text-align: center; }
+.ae-g2-idt { display: flex; flex-direction: column; align-items: center; }
+.ae-g2-img { width: 200px; height: 200px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(42,22,8,.28)); }
+.ae-g2-who { position: relative; z-index: 1; margin-top: -28px; display: inline-flex; align-items: center; gap: ${PACK_SPACE.sm}px;
+  padding: ${PACK_SPACE.sm}px ${PACK_SPACE.lg}px; border-radius: ${PACK_R.pill}px; background: linear-gradient(#0E1E2D,#050A11); border: 2px solid ${AINUBIS.cyan};
+  box-shadow: 0 0 0 2px var(--p3d-ink), 0 4px 0 2px #1f4c52; }
+.ae-g2-nm { font-family: ${PACK_HEAD.card.fontFamily}; font-weight: 700; font-size: ${PACK_TEXT.lead}px; line-height: 1; letter-spacing: .02em; color: #E6FAFF; } /* písmo: meno */
+.ae-g2-nm span { color: ${AINUBIS.cyan}; }
+.ae-g2-who i { width: 8px; height: 8px; border-radius: ${PACK_R.pill}px; background: #2fbf5a; box-shadow: 0 0 0 2px #050A11, 0 0 8px #2fbf5a; }
+.ae-g2-rl { font-size: ${PACK_TEXT.micro}px; font-weight: 500; line-height: 1; letter-spacing: .22em; text-transform: uppercase; color: rgba(207,243,250,.7); }
+.ae-g2-bub { position: relative; width: 100%; max-width: 320px; box-sizing: border-box; padding: ${PACK_SPACE.lg}px ${PACK_SPACE.xl}px; border-radius: ${PACK_R.card}px;
+  background: var(--p3d-card); border: 2px solid var(--p3d-ink); box-shadow: 0 3px 0 var(--p3d-gold-solid); }
+.ae-g2-bub::before { content: ''; position: absolute; left: 50%; top: -11px; width: 18px; height: 18px; margin-left: -9px; background: #F9F2E3;
+  border-left: 2px solid var(--p3d-ink); border-top: 2px solid var(--p3d-ink); transform: rotate(45deg); }
+.ae-g2-h { margin: 0 0 ${PACK_SPACE.xs}px; font-family: ${PACK_HEAD.card.fontFamily}; font-weight: 700; font-size: ${PACK_TEXT.h1}px; line-height: 1.1; color: var(--p3d-ink); } /* písmo: nadpis */
+.ae-g2-h b { font-weight: inherit; color: var(--p3d-gold-solid); }
+.ae-g2-sub { margin: 0; font-size: ${PACK_TEXT.body}px; font-weight: 500; line-height: 1.45; color: #5C3F1A; }
+.ae-g2-btns { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: ${PACK_SPACE.lg}px; }
+.ae-g2-cta { width: 100%; height: 56px; }
 .ae-cta--ghost { margin-top: ${PACK_SPACE.sm}px; background: transparent; box-shadow: none; color: ${LAPIS.deep}; border: 1.5px solid ${LAPIS.edge}; }
 .ae-cta--ghost:hover:not(:disabled) { background: ${LAPIS.halo}; }
 /* ULOŽ HEROGLYF: hlava AINUBISa ako strážca brány, bez karty */
