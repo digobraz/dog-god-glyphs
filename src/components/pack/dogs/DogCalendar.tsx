@@ -41,6 +41,7 @@ ${FEED_AI_CSS}
 .dc-eb{display:block;font:500 ${TX.label}px ${FONT_UI};letter-spacing:.22em;text-transform:uppercase;color:${T.inkWarm};}
 .dc-ai .fai-b{flex-direction:row;align-items:center;gap:${S.md}px;}
 .dc-ai img{width:48px;height:48px;object-fit:contain;flex:none;}
+.dc-ai{margin-bottom:${S.sm}px;}
 .dc-ai .fai-who small{font-size:${TX.body}px;line-height:1.4;}
 .dc-ai .fai-who b b{color:inherit;}
 .dc-row{display:flex;align-items:center;gap:${S.md}px;width:100%;padding:${S.md}px;text-align:left;cursor:pointer;border-radius:${PACK_R.card}px;border:2px solid ${T.inkStrong};background:linear-gradient(#F9F2E3,#F3E4C4);box-shadow:var(--p3d-lift);color:${T.inkStrong};font-family:${FONT_UI};}
@@ -328,7 +329,7 @@ export function CareHome({ dogs, tx }: { dogs: CareDog[]; tx: Tx }) {
   if (!soon.length) return null;
   const go = () => navigate(CARE_TAB_URL);
   return (
-    <section className="dc" aria-label={tx('pack.care.homeTitle', 'Pack calendar')} style={{ margin: `0 ${S.lg}px` }}>
+    <section className="dc" aria-label={tx('pack.care.homeTitle', 'Pack calendar')} >
       <style>{CARE_CSS}</style>
       <div className="dc-head"><span className="dc-eb">{tx('pack.care.homeTitle', 'Pack calendar')}</span><button type="button" onClick={go}>{tx('pack.care.homeOpen', 'Open')}</button></div>
       {soon.map((r) => <CareItem key={r.id} r={r} dogs={dogs} tx={tx} onOpen={go} />)}

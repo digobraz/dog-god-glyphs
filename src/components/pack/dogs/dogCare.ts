@@ -152,7 +152,7 @@ export function icsText(title: string, details: string, r: Pick<CareRow, 'id' | 
 export function downloadIcs(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
   const a = document.createElement('a');
-  a.href = url; a.download = `${name.replace(/[^\w-]+/g, '-').slice(0, 40) || 'termin'}.ics`;
+  a.href = url; a.download = `${name.replace(/[^\p{L}\p{N}-]+/gu, '-').slice(0, 40) || 'termin'}.ics`;
   document.body.appendChild(a); a.click(); a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
