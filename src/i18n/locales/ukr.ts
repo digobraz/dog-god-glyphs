@@ -9362,6 +9362,8 @@ export const ukr: Partial<Dict> = {
   "onboard.hello.back": "Стоп, пес у мене є",
   "onboard.hello.wall": "Переглянути Залу псів",
   "onboard.hello.noDog": "Правило є правило. Того дня, коли у твоє життя прийде пес, брама відчиниться. А поки можна зазирнути в Залу псів.",
+  "onboard.hello.noDogTitle": "Правило є правило.",
+  "onboard.hello.noDogSub": "Того дня, коли у твоє життя прийде пес, брама відчиниться. А поки можна зазирнути в Залу псів.",
   "onboard.hello.nope": "У мене немає пса",
   "onboard.hello.yes": "У мене є пес",
   // ⟦/doplnok-2026-12-13⟧

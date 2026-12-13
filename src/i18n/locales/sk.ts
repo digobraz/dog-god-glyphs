@@ -9719,6 +9719,8 @@ export const sk: Partial<Dict> = {
   'onboard.hello.back': "Počkaj, psa mám",
   'onboard.hello.wall': "Pozrieť Sieň psov",
   'onboard.hello.noDog': "Pravidlo je pravidlo. V deň, keď ti do života príde pes, sa brána otvorí. Dovtedy si môžeš pozrieť Sieň psov.",
+  'onboard.hello.noDogTitle': "Pravidlo je pravidlo.",
+  'onboard.hello.noDogSub': "V deň, keď ti do života príde pes, sa brána otvorí. Dovtedy si môžeš pozrieť Sieň psov.",
   'onboard.hello.nope': "Nemám psa",
   'onboard.hello.yes': "Mám psa",
   'pack.onb.bondTitle': "Čo pre mňa pes znamená",

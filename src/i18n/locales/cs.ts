@@ -9852,6 +9852,8 @@ export const cs: Partial<Dict> = {
   "onboard.hello.back": "Počkej, psa mám",
   "onboard.hello.wall": "Prohlédnout Síň psů",
   "onboard.hello.noDog": "Pravidlo je pravidlo. V den, kdy ti do života přijde pes, se brána otevře. Do té doby si můžeš prohlédnout Síň psů.",
+  "onboard.hello.noDogTitle": "Pravidlo je pravidlo.",
+  "onboard.hello.noDogSub": "V den, kdy ti do života přijde pes, se brána otevře. Do té doby si můžeš prohlédnout Síň psů.",
   "onboard.hello.nope": "Nemám psa",
   "onboard.hello.yes": "Mám psa",
   "appEntry.roz.join": "ZAPSAT SE",

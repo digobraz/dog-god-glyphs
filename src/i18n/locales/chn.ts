@@ -6652,6 +6652,8 @@ export const chn: Partial<Dict> = {
   "onboard.hello.back": "等等，我有狗",
   "onboard.hello.wall": "查看狗狗殿堂",
   "onboard.hello.noDog": "规矩就是规矩。狗走进你生活的那一天，大门就会打开。在那之前，可以先看看狗狗殿堂。",
+  "onboard.hello.noDogTitle": "规矩就是规矩。",
+  "onboard.hello.noDogSub": "狗走进你生活的那一天，大门就会打开。在那之前，可以先看看狗狗殿堂。",
   "onboard.hello.nope": "我没有狗",
   "onboard.hello.yes": "我有狗",
   // ⟦/doplnok-2026-12-13⟧

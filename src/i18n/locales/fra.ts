@@ -9363,6 +9363,8 @@ export const fra: Partial<Dict> = {
   "onboard.hello.back": "Attends, j’ai bien un chien",
   "onboard.hello.wall": "Voir la Galerie des chiens",
   "onboard.hello.noDog": "Une règle est une règle. Le jour où un chien entre dans ta vie, la porte s’ouvre. En attendant, va jeter un œil à la Galerie des chiens.",
+  "onboard.hello.noDogTitle": "Une règle est une règle.",
+  "onboard.hello.noDogSub": "Le jour où un chien entre dans ta vie, la porte s’ouvre. En attendant, va jeter un œil à la Galerie des chiens.",
   "onboard.hello.nope": "Je n’ai pas de chien",
   "onboard.hello.yes": "J’ai un chien",
   // ⟦/doplnok-2026-12-13⟧

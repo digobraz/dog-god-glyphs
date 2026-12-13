@@ -651,13 +651,13 @@ export function OnboardFlow() {
    *  podnadpis drží miesto na dva riadky, obsah začína v tej istej výške (stage je zarovnaný hore, `.ob-top-stage`). */
   const escVars = (v: Record<string, string>) => Object.fromEntries(Object.entries(v).map(([k, x]) =>
     [k, String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')]));
-  const head = (key: string, title: string, sub: string, vars: Record<string, string> = {}) => (
+  const head = (key: string, title: string, sub: string, vars: Record<string, string> = {}, titleKey = `${key}.title`, subKey = `${key}.sub`) => (
     <div className="ob-top">
       {/* Holá ikonka AINUBISA bez krúžku, ako na bráne E (Matej 13. 12.: „zrušil krúžok nech je holá ikonka ako v prvom kroku“). */}
       <img className="ob-ainubis" src="/icons/ainubis-pes.webp" alt="" draggable={false} style={{ width: MEDAL + 16, height: MEDAL + 16 }} />
-      <h1 className="ob-h1">{tx(`${key}.title`, title, { dog: dogName, ...vars })}</h1>
+      <h1 className="ob-h1">{tx(titleKey, title, { dog: dogName, ...vars })}</h1>
       {/* 🔒 Premenné (meno psa, e-mail) idú do HTML ESCAPOVANÉ — meno `<img onerror>` by sa inak vykonalo (test 13. 12. 2026). */}
-      <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(`${key}.sub`, sub, escVars({ dog: dogName, ...vars })) }} />
+      <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(subKey, sub, escVars({ dog: dogName, ...vars })) }} />
       {/* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.) — prvok, lebo šat P3D nuluje okraje. */}
       <span className="ob-gap" aria-hidden />
     </div>
@@ -670,10 +670,12 @@ export function OnboardFlow() {
     // pár s prázdnym vodítkom v zákaze), dve voľby pod sebou namiesto tlačidla v doku.
     body = (
       <div className="ob-hello">
-        {head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>')}
+        {/* Po „Nemám psa“ sa vymení aj nadpis, nie len tlačidlá (Matej 13. 12. 2026: *„prečo tam zostane ten text z prvej obrazovky?“*). */}
+        {noDog
+          ? head('hello', 'A rule is a rule.', 'The day a dog comes into your life, the gate opens. Until then, have a look at the Hall of Dogs.', {}, 'hello.noDogTitle', 'hello.noDogSub')
+          : head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>')}
         {noDog ? (
           <div className="ob-nodog">
-            <p className="ob-sub">{tx('hello.noDog', 'A rule is a rule. The day a dog comes into your life, the gate opens. Until then, have a look at the Hall of Dogs.')}</p>
             <button type="button" className="hf-cta" onClick={() => navigate('/hall')}>{tx('hello.wall', 'See the Hall of Dogs')}</button>
             <button type="button" className="hf-skip" onClick={() => setNoDog(false)}>{tx('hello.back', 'Wait, I do have a dog')}</button>
           </div>
