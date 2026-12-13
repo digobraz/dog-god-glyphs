@@ -200,7 +200,7 @@ function ShelterClaim({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: () => voi
     const { error } = await sb.rpc('shelter_claim', { p_sid: s.sid, p_person: f.person, p_role: f.role, p_email: f.email, p_phone: f.phone, p_note: f.note });
     setBusy(false);
     const msg = !error ? 'pack.shelter.claimSent' : /already_pending/.test(error.message) ? 'pack.shelter.claimPending'
-      : /not_signed_in/.test(error.message) ? 'pack.shelter.claimLogin' : 'pack.suggest.fail';
+      : /daily_limit/.test(error.message) ? 'pack.shelter.claimLimit' : 'pack.suggest.fail';
     toast({ description: tx(msg) });
     if (!error) onDone();
   };

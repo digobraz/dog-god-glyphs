@@ -34,8 +34,18 @@ export default function PlacesPanel() {
     if (error) setErr(error.message); else void load();
   };
 
+  // Schválenie ide cez edge `shelter-approve`: žiadateľ bez účtu ho dostane (login appky účty nezakladá).
+  const [info, setInfo] = useState('');
+  const approve = async (id: string, ok: boolean) => {
+    const { data, error } = await sb.functions.invoke('shelter-approve', { body: { claim_id: id, ok } });
+    if (error || !data?.ok) { setErr(data?.error || error?.message || 'chyba'); return; }
+    setInfo(ok ? `Schválené. ${data.created_account ? 'Účet založený' : 'Účet už existoval'} — prihlásenie: dogypt.com/login, e-mail ${data.email}, kód príde na e-mail.` : 'Zamietnuté.');
+    void load();
+  };
+
   return (
     <div>
+      {info && <p style={{ color: '#3D7A4E' }}>{info}</p>}
       {err && <p style={{ color: '#B25640' }}>{err}</p>}
       <h3 style={{ color: GOLD }}>Žiadosti útulkov ({claims.length})</h3>
       {claims.length === 0 && <p style={{ opacity: 0.6 }}>Nič nečaká.</p>}
@@ -50,8 +60,8 @@ export default function PlacesPanel() {
             Zverejnené: {s?.phone ?? 'bez telefónu'} · {s?.web ?? 'bez webu'}
             {c.note && <><br />„{c.note}“</>}
             <div style={{ marginTop: 8 }}>
-              <button style={btn('#3D7A4E')} onClick={() => decide('shelter_claim_decide', { p_id: c.id, p_ok: true })}>Overené, schváliť</button>
-              <button style={btn('#B25640')} onClick={() => decide('shelter_claim_decide', { p_id: c.id, p_ok: false })}>Zamietnuť</button>
+              <button style={btn('#3D7A4E')} onClick={() => approve(c.id, true)}>Overené, schváliť</button>
+              <button style={btn('#B25640')} onClick={() => approve(c.id, false)}>Zamietnuť</button>
             </div>
           </div>
         );
