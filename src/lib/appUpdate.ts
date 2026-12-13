@@ -82,7 +82,9 @@ async function check() {
     import('@capacitor/core'),
   ]);
   await CapacitorUpdater.notifyAppReady();
-  if (APP_DEV) return;
+  // DEV appka sa aktualizuje LEN zo svojho kanála (`test-dev.sh` nastaví VITE_APP_UPDATE_BASE na appdev-dogypt…).
+  // Do 13. 12. 2026 tu bolo holé `if (APP_DEV) return` ⇒ DEV appka si nové verzie nikdy nestiahla.
+  if (APP_DEV && !import.meta.env.VITE_APP_UPDATE_BASE) return;
 
   // Rýchla cesta, bez siete: verzia stiahnutá minule → zapni ju TERAZ, na úplnom začiatku,
   // keď reload stojí zlomok sekundy. Appka sa sem vráti už s ňou ako `current`.
