@@ -145,6 +145,13 @@ export const SLEEP_EMOJI: Record<SleepKind, string> = {
   bivak: '🛖',           // bivak / prístrešok — strecha; či sa dá prespať, nesie chip `sleep_ok` (31. 10.)
 };
 
+/** 🐾 SLUŽBY PRE PSÍČKAROV (13. 12. 2026, `SLUZBY_ON`) — typ v dlaždici `svc_<druh>`.
+ *  ⚠️ PROVIZÓRNE: výber značiek čaká na Matejovu matricu; 🛏️ (útulňa) a 🏕️ sa tu zámerne nepoužívajú. */
+export const SVC_EMOJI: Record<string, string> = {
+  salon: '✂️', hotel: '🐕', skolka: '🧸', vycvik: '🎓', utulok: '🏠', petshop: '🛒',
+  kaviaren: '☕', restauracia: '🍽️', ubytovanie: '🏡',
+};
+
 /** Emoji bodu v dlaždici (`sleep_hut`…). Poistka pre starý uložený typ vracia útulňu —
  *  prázdna značka na mape je horšia než mierne nepresná. */
 export function sleepEmoji(t: string): string {

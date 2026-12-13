@@ -33,7 +33,8 @@ const PAN_BR: [number, number] = [20, 110];
 import L from 'leaflet';
 import { TRAIL_POI, POI_ATTRIBUTION, type TrailPoi } from '@/data/trailPoi.generated';
 import { FONT_UI, PACK_THEME as T, PACK_R } from '@/components/pack/packTheme';
-import { POI_EMOJI, sleepEmoji, WORLD_RIM } from '@/components/pack/mapnotes/markEmoji';
+import { POI_EMOJI, SVC_EMOJI, sleepEmoji, WORLD_RIM } from '@/components/pack/mapnotes/markEmoji';
+import { SLUZBY_ON } from '@/lib/packFlags';
 import { MAP_STICKERS_ON, stickerSrc, stickerImg, poiStickerPx } from '@/components/pack/mapnotes/mapStickers';
 import { circleMarkHtml, CIRCLE_MARK_CSS } from '@/components/pack/mapnotes/circleMark';
 import { usePoiTiles, type PoiTilePoint } from './usePoiTiles';
@@ -79,6 +80,8 @@ const LAKE_BIG_HA = 100;
 const prio = (t: string, sleep?: boolean, ha?: number) =>
   // veľké jazero pred malými vodami a hradom, ale ZA útulňou, prameňom, prístreškom a výhľadom (21. 11. večer)
   t.startsWith('water_') && (ha ?? 0) >= LAKE_BIG_HA ? 1.5
+    // 🐾 služby (13. 12.) stoja v obciach, kde prírodné body takmer nie sú — za výhľadom, pred sedlom
+    : t.startsWith('svc_') ? 1.3
     : t === 'sleep_bivak' && !sleep ? 0.5 : POI_PRIORITY[t] ?? 99;
 
 /** Bod ktoréhokoľvek z oboch zdrojov. `TrailPoi` má zúžený `t`, dlaždice nesú aj `sleep_*`. */
@@ -87,7 +90,9 @@ type AnyPoi = { t: string; lat: number; lon: number; name?: string; elev?: numbe
 /** Emoji podľa zdroja typu. Sady sú DVE (`POI_EMOJI` pre OSM body, `SLEEP_EMOJI` pre spacie
  *  miesta) zámerne — spacie miesta si Matej vyberá zvlášť a majú na mape iné postavenie. */
 const markEmojiFor = (t: string): string =>
-  t.startsWith('sleep_') ? sleepEmoji(t) : (POI_EMOJI as Record<string, string>)[t] ?? '📍';
+  t.startsWith('sleep_') ? sleepEmoji(t)
+    : t.startsWith('svc_') ? SVC_EMOJI[t.slice(4)] ?? '🐾'
+    : (POI_EMOJI as Record<string, string>)[t] ?? '📍';
 // Rozostup v px ~ veľkosť značky, nech sa dve nikdy neprekryjú. Značka je od 27. 8. kruh
 // `WORLD_CIRCLE_PX` (24 px) — teda stále tretina pôvodnej pilulky (78 px), takže sa na tú
 // istú mapu zmestí podstatne viac bodov. 26 nechávam zámerne o 2 px väčšie než kruh:
@@ -221,7 +226,7 @@ export function PoiLayer({ minZoom = POI_MIN_ZOOM, tiles = false, drawing = fals
     const bounds = map.getBounds().pad(0.2);
     const src: AnyPoi[] = tiles ? tilePoints : (TRAIL_POI as AnyPoi[]);
     // Hrad a jazero majú len samolepku, emoji sada ich nepozná: na webe pre členov sa zatiaľ nekreslia.
-    const vis = src.filter((p) => (p.t !== 'bench' || zoom >= POI_BENCH_MIN_ZOOM) && ((p.t !== 'castle' && !p.t.startsWith('water_')) || MAP_STICKERS_ON) && bounds.contains([p.lat, p.lon]));
+    const vis = src.filter((p) => (p.t !== 'bench' || zoom >= POI_BENCH_MIN_ZOOM) && ((p.t !== 'castle' && !p.t.startsWith('water_')) || MAP_STICKERS_ON) && (SLUZBY_ON || !p.t.startsWith('svc_')) && bounds.contains([p.lat, p.lon]));
     // ROZOSTUP (Matej 2026-07-30, prvé kolo naživo): značky sa na seba kopili — päť výhľadov
     // v jednom chumáči sa nedalo prečítať. Greedy filter v PIXELOCH: bod sa vykreslí len ak sa
     // jeho značka netrafí do už umiestnenej. Pri priblížení sa rozostup roztiahne a vynechané

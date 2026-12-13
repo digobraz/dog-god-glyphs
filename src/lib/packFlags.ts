@@ -238,3 +238,8 @@ export const POD_PLAYER_ON: boolean = TEST_BUILD || IS_APP; // 24. 11. 2026: obc
 // Supabase, na LIVE tabuľky `bazaar_*` neexistujú — `import.meta.env.DEV` je vo `vite build` false, takže sa celé vypne.
 // Zapnutie na LIVE = až po migrácii na LIVE a Matejovom „ok" (jeden riadok).
 export const BAZAAR_ON: boolean = import.meta.env.DEV;
+
+/** 🐾 SLUŽBY NA MAPE (13. 12. 2026, Matej: „v tejto session budeme pridávať miesta na mapu“) — salóny,
+ *  psie hotely, útulky, pet shopy, výcvik, kaviarne/reštaurácie/ubytovanie, kam smie pes. Body sú
+ *  v dlaždiciach POI ako typ `svc_*` (zdroj `plany/sluzby-zber/na-mapu.mjs`). Len DEV, LIVE až na jeho „ok“. */
+export const SLUZBY_ON: boolean = import.meta.env.DEV;
