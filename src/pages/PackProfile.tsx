@@ -77,6 +77,7 @@ import { BOND_OPTIONS, NEED_OPTIONS, needsOf } from '@/components/pack/profile/o
 import { HandCamera } from '@/components/pack/HandIcons';
 import { MisiaBody, MISIA_ON } from '@/components/pack/profile/MisiaGroup';
 import { useBeside, type Beside } from '@/components/pack/profile/profileMates';
+import { homeGeoOf } from '@/lib/homeGeo';
 
 const T = PACK_THEME;
 const S = PACK_SPACE;
@@ -189,6 +190,7 @@ const EDIT_CSS = `
 .pe-fr{display:grid;width:100%;align-items:end;gap:${S.md}px;}
 .pe-fr.r1{grid-template-columns:auto auto minmax(0,1fr) auto;}
 .pe-fr.r2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+.pe-geo-note{margin:0;font-family:${FONT_UI};font-size:${PACK_TEXT.micro}px;line-height:1.4;color:${T.inkDim};}
 .pe-fr > *{min-width:0;}
 .pe-fr .pf-field{width:100% !important;min-height:0 !important;justify-content:space-between;background:none !important;border:0 !important;border-bottom:1px solid ${T.hairline} !important;
   box-shadow:none !important;border-radius:0 !important;padding:${S.sm}px 0 !important;font-size:${PACK_TEXT.body}px !important;text-align:left !important;text-align-last:left !important;}
@@ -721,10 +723,12 @@ export default function PackProfile() {
                 <NationalitySelect value={human?.nationality ?? 'SK'} onChange={(v) => patchHuman({ nationality: v })} />
                 <HideWrap hidden={isHidden(profile, 'region')}>
                   <MiniChipInput emoji="📍" value={human?.region ?? ''} placeholder={tx('pack.profile.cityPlaceholder', 'City')} width={200}
-                    onSave={(v) => patchHuman({ region: v || undefined })} />
+                    onSave={(v) => { void homeGeoOf(v, lang, human?.nationality ?? 'SK').then((g) => patchHuman({ region: v || undefined, ...g })); }} />
                 </HideWrap>
                 <IdentityVisibilityEye profile={profile} patchHuman={patchHuman} />
               </div>
+              {/* ⓘ Mesto = okolie pre SOS (13. 12. 2026, Matej: „pridať (i) že dostane správu ak by sa v jeho okolí stratil pes“). */}
+              <p className="pe-geo-note">ⓘ {tx('pack.profile.cityNearbyNote', 'If a dog goes missing near your city, we will let you know.')}</p>
               <div className="pe-fr r2">
                 <StatusSelect value={human?.relationship} onChange={(v) => patchHuman({ relationship: v })} placeholder={tx('pack.profile.statusPlaceholder', 'Status')} />
                 <LifestyleSelect emoji="" placeholder={tx('pack.profile.smokePlaceholder', 'Smoke')} options={SMOKE_OPTIONS} value={human?.smoke} onChange={(v) => patchHuman({ smoke: v })} />

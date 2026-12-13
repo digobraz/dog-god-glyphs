@@ -6276,6 +6276,7 @@ export const en = {
   'pack.profile.bioPlaceholder': "My human wakes up at 6 just to walk me. Slightly obsessed. Would recommend. — 🐾",
   'pack.profile.changeAvatarAria': "Change avatar",
   'pack.profile.cityPlaceholder': "City",
+  'pack.profile.cityNearbyNote': "If a dog goes missing near your city, we will let you know.",
   'pack.profile.customPersonalityPlaceholder': "Your own…",
   'pack.profile.dietPlaceholder': "Diet",
   'pack.profile.dogMany': "dogs",

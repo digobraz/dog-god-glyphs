@@ -80,6 +80,9 @@ export interface HumanProfile {
   interests: ActivityTag[];
   vibes: TripVibe[];
   region?: string;          // SK kraj / mesto (voľný výber z existujúcej SK_GEO)
+  /** Poloha mesta (~1 km, `lib/homeGeo.ts`) — upozornenia „v okolí“ mailom pre ľudí bez appky (13. 12. 2026). */
+  home_lat?: number;
+  home_lng?: number;
   languages: string[];      // ['SK','EN']
   bio?: string;             // „About me" — ≤150 slov (word-count, nie znaky)
   lookingFor?: string;      // legacy — 1 veta „s kým/čím chodím na výlety", nahradené `intents`

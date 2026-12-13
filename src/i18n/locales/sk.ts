@@ -5970,6 +5970,7 @@ export const sk: Partial<Dict> = {
   'pack.profile.bioPlaceholder': "Môj človek vstáva o 6, len kvôli môjmu venčeniu. Mierna posadnutosť. Odporúčam. — 🐾",
   'pack.profile.changeAvatarAria': "Zmeniť fotku",
   'pack.profile.cityPlaceholder': "Mesto",
+  'pack.profile.cityNearbyNote': "Keď sa v okolí tvojho mesta stratí pes, dáme ti vedieť.",
   'pack.profile.customPersonalityPlaceholder': "Vlastné…",
   'pack.profile.dietPlaceholder': "Strava",
   'pack.profile.dogMany': "psov",
