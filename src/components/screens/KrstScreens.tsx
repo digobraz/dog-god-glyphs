@@ -3,6 +3,7 @@
 //     (Matej: *„kto je hektor už máme popup… ani prečo heroglyf, to predsa už máme vytvorené a schválené“*).
 //   · ČO SI ZÍSKAL `/heroglyph/ziskal`: po stene s číslom — večná stena, psie univerzum, staviame spolu + hodnosti.
 //     Nahrádza Dobrovoľné vstupné. 🔴 V appke sa NEKUPUJE (Apple 3.1.1): hodnosti len ako informácia, bez výzvy.
+import { GATE_BEFORE_KRST } from '@/lib/packFlags';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -81,7 +82,13 @@ const MEDAL = typeof window !== 'undefined' && window.innerHeight < 760 ? 104 : 
 
 /** ÚVOD KRSTU — Hektor krstiteľ (Matej 12. 12.: *„Vitaj meno, ja som Hektor a vykonám krst tvojich psov… text pod fotkou,
  *  v strede heroglyf, čierny bez bublinky, tak ako bol AINUBIS v onboardingu“*). */
+// Dvere pred krstom (GATE_BEFORE_KRST) — lenivo, aby AppEntry neťahal do balíka krstu (delenie balíkov, viď Pack.tsx 13. 12.).
+const KrstDoors = lazy(() => import('@/components/app/AppEntry').then((m) => ({ default: m.KrstDoors })));
+const DOORS_SEEN = 'dogypt_krst_doors';
+const doorsSeen = () => { try { return sessionStorage.getItem(DOORS_SEEN) === '1'; } catch { return true; } };
+
 export function KrstIntroScreen() {
+  const [doors, setDoors] = useState(() => GATE_BEFORE_KRST && !doorsSeen());
   const navigate = useNavigate();
   const tx = useTx();
   const [who, setWho] = useState(false);
@@ -114,6 +121,12 @@ export function KrstIntroScreen() {
     if (!ok) useDogyptStore.getState().setDogName('HEKTHOR');
     navigate('/heroglyph/dogs');
   };
+
+  if (doors) return (
+    <Suspense fallback={null}>
+      <KrstDoors onDone={() => { try { sessionStorage.setItem(DOORS_SEEN, '1'); } catch { /* súkromný režim */ } setDoors(false); }} />
+    </Suspense>
+  );
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">

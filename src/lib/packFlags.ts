@@ -249,3 +249,6 @@ export const SLUZBY_ON: boolean = import.meta.env.DEV || import.meta.env.MODE ==
  *  Zapnutie na LIVE = migrácia na LIVE + Matejovo „ok“ (dva riadky). */
 export const CARE_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
 export const WEEK_STREAK_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
+/** 🚪 PORADIE APPKY (13. 12. 2026, Matej: „dohodnime sa že toto bude 1. a nie brána… brána je až pred krstom“ +
+ *  „ano ale iba na deve“): prvá obrazovka = Stoj! Kto ide?, dvere a dotyk ruka–labka až pred úvodom krstu. LIVE = staré poradie. */
+export const GATE_BEFORE_KRST: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';

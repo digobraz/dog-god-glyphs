@@ -15,7 +15,7 @@ import {
 import { LAB } from '@/lib/labTheme';
 import { sizedUrl } from '@/services/cloudinaryService';
 import ainubisHead from '@/assets/ainubis-head.webp';
-import { APP_NEW } from '@/lib/packFlags';
+import { APP_NEW, GATE_BEFORE_KRST } from '@/lib/packFlags';
 import { AI_LOGO } from '@/components/pack/ainubis/3d/zaklad';
 const ainubisFace = APP_NEW ? AI_LOGO : ainubisHead;
 import doorImg from '@/assets/app/brana-dvere.webp';
@@ -470,6 +470,18 @@ function PermStep({ onDone }: { onDone: () => void }) {
 }
 
 // ── RIADENIE ─────────────────────────────────────────────────────────────────
+/** Dvere + dotyk ruka–labka ako samostatný úvod (GATE_BEFORE_KRST: pred krstom, nie po stiahnutí appky). */
+export function KrstDoors({ onDone }: { onDone: () => void }) {
+  const [st, setSt] = useState<'gate' | 'touch'>('gate');
+  return (
+    <div className="ae-root" style={{ position: 'fixed', inset: 0, zIndex: 60 }}>
+      <style>{NAV_MEDALLION_CSS + PILL_CSS + PF_FIELD_CSS + APP_ENTRY_CSS}</style>
+      {st === 'gate' && <Gate onDone={() => setSt('touch')} />}
+      {st === 'touch' && <Touch onDone={onDone} />}
+    </div>
+  );
+}
+
 export default function AppEntry() {
   const [params] = useSearchParams();
   const [sent, setSent] = useState<Sent | null>(readPending);
@@ -477,7 +489,7 @@ export default function AppEntry() {
   const devVitaj = import.meta.env.DEV && params.get('vitaj') === '1';
   // DEV náhľad jedného kroku pre storyboard (`?nahlad=gate|rules|perm`) — produkčný build ho ignoruje.
   const devKrok = import.meta.env.DEV ? (params.get('nahlad') as Step | null) : null;
-  const [step, setStep] = useState<Step>(() => (devKrok ? devKrok : devVitaj ? 'welcome' : params.get('joined') === '1' ? 'wait' : readPending() ? 'code' : 'gate'));
+  const [step, setStep] = useState<Step>(() => (devKrok ? devKrok : devVitaj ? 'welcome' : params.get('joined') === '1' ? 'wait' : readPending() ? 'code' : GATE_BEFORE_KRST ? 'roz' : 'gate'));
 
   const nextParam = params.get('next') ?? params.get('return');
   const target = nextParam && nextParam.startsWith('/pack') ? nextParam : '/pack';
