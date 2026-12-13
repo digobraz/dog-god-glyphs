@@ -9820,5 +9820,15 @@ export const cs: Partial<Dict> = {
   "onboard.hello.noDog": "Pravidlo je pravidlo. V den, kdy ti do života přijde pes, se brána otevře. Do té doby si můžeš prohlédnout Síň psů.",
   "onboard.hello.nope": "Nemám psa",
   "onboard.hello.yes": "Mám psa",
+  "appEntry.roz.join": "ZAPSAT SE",
+  "appEntry.code.noMail": "Kód nepřišel? Možná ještě nejsi v DOGYPTu.",
+  "appEntry.code.signup": "Zapiš se",
+  "pack.onb.bondTitle": "Co pro mě pes znamená",
+  "pack.onb.needsTitle": "Co mě zajímá",
+  "pack.onb.pending.one": "Ještě 1 pes čeká na zápis",
+  "pack.onb.pending.many": "Na zápis ještě čekají psi: {n}",
+  "pack.onb.pending.sub": "Zapiš je, ať je DOGYPT zná a nikdo se neztratí.",
+  "pack.onb.pending.cta": "Zapsat psa",
+  "pack.onb.pending.close": "Zavřít",
   // ⟦/doplnok-2026-12-13⟧
 };
