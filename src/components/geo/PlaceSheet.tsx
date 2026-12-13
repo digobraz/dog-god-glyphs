@@ -168,7 +168,9 @@ export function PlaceSheet({ point, kind, posts, drawing = false, onClose, tx }:
   useEffect(() => { setFull(false); setForm(drawing); }, [point.lat, point.lon, point.t, drawing]);
 
   const name = point.name || tx(placeLabelKey(point.t));
-  const scoredHere = alreadyScoredHere(posts);
+  // 🐾 Služby (salón, kaviareň…) body PÚTNIKA nedávajú — Matej 13. 12. 2026: „body za fotku pri markete by som nedával".
+  // Server to drží poistkou `place_posts_svc_bez_bodov`; tu sa len neukazuje „+10", ktoré by neprišlo.
+  const scoredHere = point.t.startsWith('svc_') || alreadyScoredHere(posts);
 
   const share = useCallback(async () => {
     const url = `${window.location.origin}/pack/map?place=${point.t},${point.lat.toFixed(5)},${point.lon.toFixed(5)}`;
@@ -541,7 +543,7 @@ function PlacePostForm({ point, kind, name, drawing, scoredHere, onDone, onClose
         kind, lat: point.lat, lon: point.lon, placeName: point.name ?? '',
         paws: paws || null, body: body.trim().slice(0, BODY_MAX), photos: ready, chips,
       });
-      onDone(r.scored);
+      onDone(r.scored && !kind.startsWith('svc_'));   // RPC počíta body pred poistkou v DB
     } catch {
       setErr(tx('pack.place.failed'));
       setSaving(false);
