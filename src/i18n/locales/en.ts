@@ -9883,6 +9883,7 @@ export const en = {
   'krst.list.appTxt': "Log your offline adventures there and collect online points. You will find plenty of useful features, and more keep coming from the community’s ideas.",
   'krst.list.and': " and ",
   'krst.list.hallFind': "You will find yours there by its number.",
+  'krst.list.hallPhoto': "The photo did not pass the check, so the number is waiting. Upload another photo in the app and your dog gets its number.",
   'krst.list.thanks': "Thank you! You are now {rank}. Your support goes to growing DOGYPT and to dogs in need.",
   'krst.list.cancelled': "The payment did not go through. You can try again or continue for free.",
   'krst.list.qr': "Scan it with your phone and get the app.",

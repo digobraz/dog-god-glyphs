@@ -9709,6 +9709,7 @@ export const cs: Partial<Dict> = {
   "krst.list.appTxt": "Zapisuj v ní svá offline dobrodružství a sbírej online body. Najdeš v ní spoustu užitečných funkcí a další přibývají díky nápadům komunity.",
   "krst.list.and": " a ",
   "krst.list.hallFind": "Svého psa tam najdeš podle jeho čísla.",
+  "krst.list.hallPhoto": "Fotka neprošla kontrolou, proto číslo čeká. Nahraj v appce jinou fotku a pes dostane číslo.",
   "krst.list.thanks": "Děkujeme! Od teď jsi {rank}. Tvoje podpora jde na růst DOGYPTU a na psy v nouzi.",
   "krst.list.cancelled": "Platba neprošla. Můžeš to zkusit znovu, nebo pokračovat zdarma.",
   "krst.list.qr": "Naskenuj ho telefonem a stáhni si appku.",

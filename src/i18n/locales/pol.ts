@@ -9214,6 +9214,7 @@ export const pol: Partial<Dict> = {
   "krst.list.appTxt": "Zapisuj w niej swoje offline przygody i zbieraj online punkty. Znajdziesz tam mnóstwo przydatnych funkcji, a kolejne dochodzą dzięki pomysłom społeczności.",
   "krst.list.and": " i ",
   "krst.list.hallFind": "Swojego psa znajdziesz tam po jego numerze.",
+  "krst.list.hallPhoto": "Zdjęcie nie przeszło weryfikacji, więc numer czeka. Wgraj w aplikacji inne zdjęcie, a pies dostanie numer.",
   "krst.list.thanks": "Dziękujemy! Od teraz twoja ranga to {rank}. Twoje wsparcie idzie na rozwój DOGYPTU i na psy w potrzebie.",
   "krst.list.cancelled": "Płatność nie przeszła. Możesz spróbować ponownie albo kontynuować za darmo.",
   "krst.list.qr": "Zeskanuj go telefonem i pobierz aplikację.",

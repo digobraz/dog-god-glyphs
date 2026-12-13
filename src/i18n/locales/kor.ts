@@ -6523,6 +6523,7 @@ export const kor: Partial<Dict> = {
   "krst.list.appTxt": "오프라인 모험을 기록하고 온라인 포인트를 모아 보세요. 유용한 기능이 가득하고, 커뮤니티의 아이디어로 새 기능도 계속 늘어나요.",
   "krst.list.and": " 그리고 ",
   "krst.list.hallFind": "번호로 내 강아지를 찾을 수 있어요.",
+  "krst.list.hallPhoto": "사진이 검토를 통과하지 못해 번호가 대기 중이에요. 앱에서 다른 사진을 올리면 번호를 받아요.",
   "krst.list.thanks": "감사해요! 이제 {rank} 등급이에요. 후원금은 DOGYPT의 성장과 도움이 필요한 개들을 위해 쓰여요.",
   "krst.list.cancelled": "결제가 되지 않았어요. 다시 시도하거나 무료로 계속할 수 있어요.",
   "krst.list.qr": "휴대폰으로 스캔하고 앱을 받으세요.",

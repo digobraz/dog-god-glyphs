@@ -9230,6 +9230,7 @@ export const ita: Partial<Dict> = {
   "krst.list.appTxt": "Registra lì le vostre avventure offline e raccogli punti online. Troverai un sacco di funzioni utili, e altre arrivano grazie alle idee della community.",
   "krst.list.and": " e ",
   "krst.list.hallFind": "Lì troverai il tuo grazie al suo numero.",
+  "krst.list.hallPhoto": "La foto non ha superato il controllo, quindi il numero aspetta. Carica un’altra foto nell’app e il tuo cane riceverà il suo numero.",
   "krst.list.thanks": "Grazie! Ora sei {rank}. Il tuo sostegno va alla crescita di DOGYPT e ai cani in difficoltà.",
   "krst.list.cancelled": "Il pagamento non è andato a buon fine. Puoi riprovare o continuare gratis.",
   "krst.list.qr": "Scansionalo con il telefono e scarica l'app.",

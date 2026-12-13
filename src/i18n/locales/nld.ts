@@ -9068,6 +9068,7 @@ export const nld: Partial<Dict> = {
   "krst.list.appTxt": "Leg daar je offline avonturen vast en verzamel online punten. Je vindt er een hoop handige functies, en dankzij ideeën uit de community komen er steeds meer bij.",
   "krst.list.and": " en ",
   "krst.list.hallFind": "Je vindt jouw hond daar aan de hand van zijn nummer.",
+  "krst.list.hallPhoto": "De foto is niet goedgekeurd, dus het nummer wacht. Upload een andere foto in de app en je hond krijgt zijn nummer.",
   "krst.list.thanks": "Dankjewel! Je bent nu {rank}. Je steun gaat naar de groei van DOGYPT en naar honden in nood.",
   "krst.list.cancelled": "De betaling is niet gelukt. Je kunt het opnieuw proberen of gratis verdergaan.",
   "krst.list.qr": "Scan hem met je telefoon en download de app.",

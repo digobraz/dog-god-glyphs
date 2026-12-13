@@ -6523,6 +6523,7 @@ export const tur: Partial<Dict> = {
   "krst.list.appTxt": "Çevrimdışı maceralarınızı orada kaydet ve çevrimiçi puan topla. İşine yarayacak bir sürü özellik var, topluluğun fikirleriyle yenileri de geliyor.",
   "krst.list.and": " ve ",
   "krst.list.hallFind": "Köpeğini orada numarasıyla bulursun.",
+  "krst.list.hallPhoto": "Fotoğraf kontrolden geçmedi, bu yüzden numara bekliyor. Uygulamada başka bir fotoğraf yükle, köpeğin numarasını alsın.",
   "krst.list.thanks": "Teşekkürler! Artık {rank} oldun. Desteğin DOGYPT'in büyümesine ve zor durumdaki köpeklere gidiyor.",
   "krst.list.cancelled": "Ödeme gerçekleşmedi. Tekrar deneyebilir ya da ücretsiz devam edebilirsin.",
   "krst.list.qr": "Telefonunla tara ve uygulamayı indir.",

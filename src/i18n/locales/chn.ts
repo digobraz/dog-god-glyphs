@@ -6520,6 +6520,7 @@ export const chn: Partial<Dict> = {
   "krst.list.appTxt": "在这里记录你们的线下冒险，收集线上积分。你会发现很多实用功能，社区的点子也在不断带来新功能。",
   "krst.list.and": " 和 ",
   "krst.list.hallFind": "凭编号就能在那里找到你的狗。",
+  "krst.list.hallPhoto": "照片未通过审核，所以编号还在等待。在应用里上传另一张照片，你的狗就会得到编号。",
   "krst.list.thanks": "谢谢！你现在是{rank}了。你的支持将用于 DOGYPT 的发展和有需要的狗狗。",
   "krst.list.cancelled": "付款没有成功。你可以再试一次，或者免费继续。",
   "krst.list.qr": "用手机扫一扫，下载 App。",

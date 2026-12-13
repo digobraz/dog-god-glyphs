@@ -254,7 +254,7 @@ export function KrstGainScreen() {
     if (ret === 'zrusene') { setCancelled(true); setOpen('rank'); track('krst_support_cancel'); return; }
     if (/^cs_(test|live)_/.test(ret)) void paidRank(ret).catch(() => null).then((r) => { if (r) { setPaid(r); setOpen('rank'); track('krst_support_paid', { rank: r }); } });
   }, []);
-  type DbDog = { id: string; dog_name: string; pack_number: number | null; selections: Record<string, string> | null; owner_name: string | null; patron_svg: string | null; created_at: string };
+  type DbDog = { id: string; dog_name: string; pack_number: number | null; photo_review?: string | null; selections: Record<string, string> | null; owner_name: string | null; patron_svg: string | null; created_at: string };
   const [dbDogs, setDbDogs] = useState<DbDog[]>([]);
   const st = useDogyptStore();
   const email = st.guestEmail || st.email;
@@ -271,7 +271,7 @@ export function KrstGainScreen() {
       const [{ data: prof }, { data: rows }] = await Promise.all([
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pack_profiles nie je v types.ts (ako packProfile.ts `db`)
         (supabase as any).from('pack_profiles').select('human').eq('user_id', uid).maybeSingle(),
-        supabase.from('dogs').select('id, dog_name, pack_number, selections, owner_name, patron_svg, created_at')
+        supabase.from('dogs').select('id, dog_name, pack_number, photo_review, selections, owner_name, patron_svg, created_at')
           .eq('user_id', uid).not('heroglyph_sealed_at', 'is', null).order('pack_number', { ascending: true }),
       ]);
       const yRaw = Number((prof as { human?: { yearsWithDogs?: number } } | null)?.human?.yearsWithDogs);
@@ -293,7 +293,10 @@ export function KrstGainScreen() {
   const names = dogs.map((d) => d.name).join(tx('list.and', ' and '));
   const nums = dogs.map((d) => d.n).filter((n): n is number => typeof n === 'number').sort((a, b) => a - b);
   // Náhľad na DEV (`?dev=1`, storyboard) nemá zapísaného psa, a teda ani číslo — ukáž vzorové, nech je pilulka vidno.
-  if (!nums.length && import.meta.env.DEV) nums.push(11);
+  // Len v náhľade: pri skutočnom krste na DEV by vymyslené #11 zakrylo psa bez čísla (test 13. 12. 2026).
+  if (!nums.length && DEV_Q?.get('dev') === '1') nums.push(11);
+  // Zamietnutá fotka uvoľní číslo ⇒ Sieň psov NIE JE hotová a človek musí vedieť, čo urobiť (test 13. 12. 2026).
+  const photoRejected = dbDogs.some((d) => d.photo_review === 'rejected' && d.pack_number == null);
   const y = years ?? 0;
   const doneL = tx('list.done', 'Done');
 
@@ -315,9 +318,11 @@ export function KrstGainScreen() {
               <p className="kl-lead">{dogs.length > 1 ? tx('list.dogsHasN', '{names} have heroglyphs!', { names }) : tx('list.dogsHas', '{names} has a heroglyph!', { names })}</p>
               <p>{tx('list.dogsTxt', 'It is a one-of-a-kind symbol, a bit like a QR code and a fingerprint at once. And a beautiful design you will soon be able to buy, for example as personalised merch.')}</p>
             </ListRow>
-            <ListRow id="hall" i={2} open={open === 'hall'} onToggle={toggle} done doneLabel={doneL} icon={<img src="/icons/sys/krst-navzdy.webp" alt="" />} title={<>{tx('list.hallH', 'Hall of Dogs')}{nums.length > 0 && <span className="kl-tag kl-tag--lapis">#{nums[0]}{nums.length > 1 ? ` +${nums.length - 1}` : ''}</span>}</>}>
+            <ListRow id="hall" i={2} open={open === 'hall'} onToggle={toggle} done={nums.length > 0 && !photoRejected} doneLabel={doneL} icon={<img src="/icons/sys/krst-navzdy.webp" alt="" />} title={<>{tx('list.hallH', 'Hall of Dogs')}{nums.length > 0 && <span className="kl-tag kl-tag--lapis">#{nums[0]}{nums.length > 1 ? ` +${nums.length - 1}` : ''}</span>}</>}>
               <p>{tx('list.hallTxt', 'Every dog in DOGYPT has an eternal place in the Hall of Dogs on our website, with your message too.')}</p>
-              <p>{tx('list.hallFind', 'You will find yours there by its number.')}</p>
+              {photoRejected
+                ? <p className="kl-lead">{tx('list.hallPhoto', 'The photo did not pass the check, so the number is waiting. Upload another photo in the app and your dog gets its number.')}</p>
+                : <p>{tx('list.hallFind', 'You will find yours there by its number.')}</p>}
               <a className="kr-link" href="https://dogypt.com/hall" target="_blank" rel="noopener">www.dogypt.com/hall</a>
             </ListRow>
             <ListRow id="rank" i={3} open={open === 'rank'} onToggle={toggle} done doneLabel={doneL} icon={<img src="/icons/sys/krst-dogyptan.webp" alt="" />} title={<>{tx('list.rankH', 'Dogyptian')}{paid ? <span className="kl-tag kl-tag--lapis">{t(`pack.seal.${paid}`)}</span> : <span className="kl-tag kl-tag--green">{tx('list.free', 'Free')}</span>}</>}>

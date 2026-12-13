@@ -29,7 +29,9 @@ import { useLang, useT } from '@/i18n/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { usePackIdentity } from '@/components/pack/usePackIdentity';
 import { usePackUser } from '@/hooks/usePackUser';
-import { PendingDogsCard } from '@/components/pack/PendingDogsCard';
+// Lazy aj tu (ako v pages/Pack.tsx): statický import zlepil PendingDogsCard s Pack.tsx do jedného chunku bez
+// vstupného modulu a kontrola ROUTES vo vite.config.ts zhodila produkčný build (test 13. 12. 2026).
+const PendingDogsCard = lazy(() => import('@/components/pack/PendingDogsCard').then((m) => ({ default: m.PendingDogsCard })));
 // Lazy: statický import ťahal celý kalendár (vault, FeedAinubis) do balíka DOMOVa a rozbil delenie balíkov (/pack).
 const CareHome = lazy(() => import('@/components/pack/dogs/DogCalendar').then((m) => ({ default: m.CareHome })));
 import { useProfile } from '@/components/pack/profile/packProfile';
@@ -684,7 +686,7 @@ export function PackFeed() {
         {/* SOS (4. 11. 2026): červený blok stratených psov NAD VŠETKÝM, mimo `weave()`. Len TEST_BUILD (hook inak nevolá nič). */}
         {!searching && <FeedSosBlock rows={sosRows} />}
         {/* ČAKAJÚ NA ZÁPIS (11. 12. 2026) — psy z /join, ktoré človek nezapísal; až po načítaní psov (inak by sa východisko zapísalo ako 0). */}
-        {!searching && <PendingDogsCard dogs={dogsLoading ? null : dogs} />}
+        {!searching && <Suspense fallback={null}><PendingDogsCard dogs={dogsLoading ? null : dogs} /></Suspense>}
         {searching ? (<>
           <div className="pkf-sb" role="search">
             <SearchMark size={20} />

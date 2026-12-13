@@ -9234,6 +9234,7 @@ export const prt: Partial<Dict> = {
   "krst.list.appTxt": "Regista lá as vossas aventuras offline e junta pontos online. Vais encontrar imensas funções úteis, e chegam mais graças às ideias da comunidade.",
   "krst.list.and": " e ",
   "krst.list.hallFind": "Lá encontras o teu pelo número.",
+  "krst.list.hallPhoto": "A foto não passou na verificação, por isso o número está à espera. Envia outra foto na app e o teu cão recebe o número.",
   "krst.list.thanks": "Obrigado! Agora és {rank}. O teu apoio vai para o crescimento do DOGYPT e para cães necessitados.",
   "krst.list.cancelled": "O pagamento não foi concluído. Podes tentar outra vez ou continuar grátis.",
   "krst.list.qr": "Lê-o com o telemóvel e descarrega a app.",
