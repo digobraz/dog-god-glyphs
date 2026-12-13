@@ -147,6 +147,8 @@ function Roz({ onHave }: { onHave: () => void }) {
   // `plany/nakresy/seria-zdravie-2026-12-13/sb-brana.html?v=E`.
   return (
     <div className="ae-screen ae-g2">
+      {/* Jazyk aj na bráne, tá istá pilulka ako v „Mám účet“ (Matej 13. 12. 2026: *„hore v strede chýba pils s výberom jazykov“*). */}
+      <div className="ae-flag"><LanguagePicker variant="flow" /></div>
       <div className="ae-g2-top">
         <div className="ae-g2-idt">
           <img className="ae-g2-img" src="/icons/ainubis-pes.webp" alt="" draggable={false} />
@@ -208,43 +210,37 @@ function NumberStep({ onSent, onBack }: { onSent: (s: Sent) => void; onBack: () 
     setBusy(false);
   };
 
+  // „NEVIEM ČÍSLO PSA“ PREPNE TO ISTÉ OKNO NA MAIL (Matej 13. 12. 2026: *„po kliku je len záblesk popupu ale nedá sa tam
+  // napísať mail“*). Šuplík v iPhone hneď zavrel ten istý ťuk (prešiel na závoj pod ním). Žiadny popup: nadpis, veta
+  // a pole sa vymenia na mieste, Späť vráti číslo.
+  const isMail = sheet;
   return (
     <div className="ae-screen">
-      {/* Jazyk len na tomto kroku — klasická pilulka s vlajkou (krúžok patrí fotke psa). */}
       <div className="ae-flag"><LanguagePicker variant="flow" /></div>
-      <form className="ae-body" onSubmit={sendNumber}>
+      <form className="ae-body" onSubmit={isMail ? sendMail : sendNumber}>
         <p className="ae-eyebrow">{t('appEntry.eyebrow')}</p>
-        <h1 className="ae-title">{t('appEntry.number.title')}</h1>
-        <p className="ae-sub">{t('appEntry.number.sub')}</p>
-        <label className="ae-num pf-field">
-          <span aria-hidden>#</span>
+        <h1 className="ae-title">{t(isMail ? 'appEntry.mail.title' : 'appEntry.number.title')}</h1>
+        <p className="ae-sub">{t(isMail ? 'appEntry.mail.sub' : 'appEntry.number.sub')}</p>
+        {isMail ? (
           <input
-            inputMode="numeric" pattern="[0-9]*" autoComplete="off" aria-label={t('appEntry.number.title')}
-            value={num} onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 7))}
+            key="mail" className="ae-mail pf-field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off"
+            enterKeyHint="send" placeholder="meno@mail.com" value={mail} onChange={(e) => setMail(e.target.value)}
           />
-        </label>
-        {err && !sheet && <p className="ae-err" role="alert">{err}</p>}
-        <button type="submit" className="ae-cta" disabled={!num || busy}>{t('appEntry.continue')}</button>
-        <button type="button" className="ae-link" onClick={() => { setErr(''); setSheet(true); }}>{t('appEntry.noNumber')}</button>
-        <button type="button" className="ae-link ae-link--quiet" onClick={onBack}>{t('appEntry.number.back')}</button>
+        ) : (
+          <label className="ae-num pf-field">
+            <span aria-hidden>#</span>
+            <input
+              key="num" inputMode="numeric" pattern="[0-9]*" autoComplete="off" aria-label={t('appEntry.number.title')} enterKeyHint="go"
+              value={num} onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 7))}
+            />
+          </label>
+        )}
+        {err && <p className="ae-err" role="alert">{err}</p>}
+        <button type="submit" className="ae-cta" disabled={isMail ? busy || !mail.trim() : !num || busy}>{t(isMail ? 'appEntry.mail.send' : 'appEntry.continue')}</button>
+        {!isMail && <button type="button" className="ae-link" onClick={() => { setErr(''); setSheet(true); }}>{t('appEntry.noNumber')}</button>}
+        <button type="button" className="ae-link ae-link--quiet" onClick={() => { if (isMail) { setErr(''); setSheet(false); } else onBack(); }}>{t('appEntry.number.back')}</button>
         {/* Súhlas s podmienkami = výslovné SÚHLASÍM po kóde (`TermsGate.tsx`, 31. 10.), nie pasívny riadok tu. */}
       </form>
-
-      {sheet && (
-        <div className="ae-veil" onClick={() => setSheet(false)}>
-          <form className="ae-sheet" onClick={(e) => e.stopPropagation()} onSubmit={sendMail}>
-            <span className="ae-grip" />
-            <h2 className="ae-title ae-title--sheet">{t('appEntry.mail.title')}</h2>
-            <p className="ae-sub">{t('appEntry.mail.sub')}</p>
-            <input
-              className="ae-mail pf-field" type="email" inputMode="email" autoComplete="email" autoFocus
-              placeholder="meno@mail.com" value={mail} onChange={(e) => setMail(e.target.value)}
-            />
-            {err && <p className="ae-err" role="alert">{err}</p>}
-            <button type="submit" className="ae-cta" disabled={busy}>{t('appEntry.mail.send')}</button>
-          </form>
-        </div>
-      )}
     </div>
   );
 }
