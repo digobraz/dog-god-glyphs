@@ -229,7 +229,6 @@ const CSS = `
 .ob-q.is-off { opacity:.4; pointer-events:none; }
 html .hf-pale .ob-q select { height:46px !important; border:2.5px solid #2B2116 !important; border-radius:12px !important; background:linear-gradient(180deg,#fff,#F7EBCF) !important;
   box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D !important; font-size:18px !important; }
-.ob-hello > .ob-tick { margin:2px 0 0; }
 @media (max-height:760px) { .ob-q { padding:8px 6px 12px; } .ob-q > img { width:44px; height:44px; } .ob-gap { height:12px; } .ob-servant { padding:8px 14px !important; } }
 .ob-servant .top { display:flex; align-items:center; gap:14px; }
 .ob-servant { flex-direction:column; align-items:stretch !important; max-width:560px; }
@@ -263,12 +262,6 @@ html .hf-pale .ob-stray small { font-size:12.5px !important; line-height:1.3; co
 .ob-stray { border-radius:12px; border:2.5px dashed #B25640; background:rgba(178,86,64,.08); }
 .ob-stray .pct { color:#B23A2E; font-size:18px; }
 /* ── kolo 7 (11. 12.) ── */
-.ob-tick { display:inline-flex; align-items:center; gap:8px; margin-left:6px; padding:0; border:0; background:none; cursor:pointer; min-width:0; }
-.ob-tick .box { flex:none; width:28px; height:28px; border-radius:8px; border:2.5px solid #2B2116; background:#FFFDF7; display:grid; place-items:center; box-shadow:0 3px 0 #B3822D; transition:background .15s; }
-.ob-tick .box svg { width:18px; height:18px; opacity:0; transition:opacity .15s; }
-.ob-tick.on .box { background:linear-gradient(180deg,#26619C,#0A1A4A); }
-.ob-tick.on .box svg { opacity:1; }
-html .hf-pale .ob-tick .lbl { font-size:15px !important; white-space:nowrap; color:#2B2013; }
 .ob-head { margin-bottom:4px; }
 html .hf-pale .ob-name { text-transform:uppercase; letter-spacing:.06em; }
 html .hf-pale .ob-dogchip, html .hf-pale .ob-dogchip button { text-transform:uppercase !important; letter-spacing:.04em; }
@@ -562,7 +555,7 @@ export function OnboardFlow() {
       return;
     }
     setOnb({ rejected: [], recheck: false });
-    track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length, first: onb.first, years: onb.years });
+    track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length, first: onb.now === 1 && onb.passed === 0, years: onb.years });
     go('bond');
   };
 
@@ -670,13 +663,7 @@ export function OnboardFlow() {
             ))}
           </div>
         </div></div>
-        {/* Prvý pes v živote dáva zmysel LEN pri jedinom psovi a nule psov predtým (Matej: *„ako môže byť prvý, keď predtým už mal?"*). */}
-        {onb.now === 1 && onb.passed === 0 && (
-          <button type="button" className={`ob-tick${onb.first ? ' on' : ''}`} aria-pressed={onb.first} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
-            <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#F4ECD6" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
-            <span className="lbl">{tx('count.firstShort', 'My first dog')}</span>
-          </button>
-        )}
+        {/* „Môj prvý pes“ ZRUŠENÉ (Matej 13. 12.: *„nechápem to môj prvý… asi to dajme celkom preč, bude zjavné ak dá 1 pes bez psy predtým“*). */}
         {/* Matej 12. 12.: *„pod tým bude blok na celú šírku: Počet rokov v službe"* — roky ako SLUŽOBNÍK. */}
         <div className="ob-years">
           <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
@@ -762,13 +749,13 @@ export function OnboardFlow() {
             <img src="/icons/sys/zivuca-legenda.webp" alt="" />
             <span className="q">{tx('count.qNow', 'Dogs today')}</span>
             <PaleSelect width={92} value={onb.now} ariaLabel={tx('count.qNow', 'Dogs today')} options={num(10)}
-              onChange={(v) => setOnb({ now: +v, ...(+v !== 1 ? { first: false } : {}) })} />
+              onChange={(v) => setOnb({ now: +v, first: false })} />
           </div>
-          <div className={`ob-q${onb.first ? ' is-off' : ''}`}>
+          <div className="ob-q">
             <img src="/icons/sys/psi-anjel.webp" alt="" />
             <span className="q">{tx('count.qPassed', 'Dogs before')}</span>
-            <PaleSelect width={92} value={onb.first ? 0 : onb.passed} ariaLabel={tx('count.qPassed', 'Dogs before')} options={num(20)}
-              onChange={(v) => setOnb({ passed: +v, ...(+v > 0 ? { first: false } : {}) })} />
+            <PaleSelect width={92} value={onb.passed} ariaLabel={tx('count.qPassed', 'Dogs before')} options={num(20)}
+              onChange={(v) => setOnb({ passed: +v, first: false })} />
           </div>
         </div>
         <button type="button" className="hf-cta hf-dock" disabled={!ok} onClick={toDogs}>{tx('continue', 'Continue')}</button>
