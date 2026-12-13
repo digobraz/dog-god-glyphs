@@ -8,7 +8,7 @@ import { FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
 import { FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
-import { callLogin, readPending, registerFreeInApp, savePending, sendLoginCode } from '@/lib/appRegister';
+import { callLogin, readPending, registerFreeInApp, saveLead, savePending, sendLoginCode } from '@/lib/appRegister';
 import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
 import { appTarget } from '@/lib/appStores';
@@ -58,7 +58,7 @@ const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
-type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number }; regSig?: string };
+type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number }; regSig?: string; leadEmail?: string; leadId?: string };
 const ONB_KEY = 'dogypt_onboard_v1';
 const readOnb = (): Onb => {
   try { return { now: 1, passed: 0, years: 3, bond: '', needs: [], types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
@@ -524,6 +524,22 @@ export function OnboardFlow() {
     track('onboard_count', { now: onb.now, passed: onb.passed });
     go('count');
   };
+  // ── JA, PSÍČKAR → e-mail na server (lead) → Tvoji psi. Lead nezdrží: aj bez neho ide všetko ďalej. ──
+  const toCount = async () => {
+    const st = useDogyptStore.getState();
+    const em = st.email.trim().toLowerCase();
+    if (em !== onb.leadEmail) {
+      setBusy(true);
+      const id = await Promise.race([
+        saveLead(lang, { email: em, name: st.ownerName.trim(), now: onb.now, passed: onb.passed, prevId: onb.leadId }),
+        new Promise<null>((r) => setTimeout(() => r(null), 6000)),
+      ]);
+      setBusy(false);
+      setOnb({ leadEmail: em, leadId: id ?? undefined });
+      track('onboard_lead', { fresh: !!id });
+    }
+    toDogs();
+  };
   const addDog = (life: 'alive' | 'deceased') => {
     const st = useDogyptStore.getState();
     const d = { ...newExtraDog(), lifeStatus: life };
@@ -692,7 +708,7 @@ export function OnboardFlow() {
             onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
         </div>
         {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={!ok4 || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta3', 'Create account')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={!ok4 || busy} onClick={finishPack}>{tx('continue', 'Continue')}</button>
       </div>
     );
   } else if (step === 'bond') {
@@ -779,7 +795,7 @@ export function OnboardFlow() {
               onChange={(v) => setOnb({ passed: +v, first: false })} />
           </div>
         </div>
-        <button type="button" className="hf-cta hf-dock" disabled={!ok} onClick={toDogs}>{tx('continue', 'Continue')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={!ok || busy} onClick={() => void toCount()}>{tx('continue', 'Continue')}</button>
       </div>
     );
   } else if (step === 'badge') {
@@ -827,7 +843,7 @@ export function OnboardFlow() {
         <input className="ob-code" inputMode="numeric" autoComplete="one-time-code" maxLength={pend?.codeLength || 6} value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={'•'.repeat(pend?.codeLength || 6)} />
         {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={busy || code.length < (pend?.codeLength || 6)} onClick={verify}>{tx('code.cta', 'Confirm')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={busy || code.length < (pend?.codeLength || 6)} onClick={verify}>{tx('pack.cta3', 'Create account')}</button>
         <button type="button" className="hf-skip" onClick={resend}>{tx('code.again', 'Send the code again')}</button>
         {/* Preklep v e-maile: späť na Ja, psíčkar — po oprave nový zápis (iný podpis) a nový kód na správnu adresu. */}
         <button type="button" className="hf-skip" onClick={() => { savePending(null); go('pack'); }}>{tx('code.change', 'Change e-mail')}</button>

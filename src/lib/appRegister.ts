@@ -128,6 +128,17 @@ export async function registerFreeInApp(lang: string, opts: { onboard?: boolean;
   return sendLoginCode(lang, email, opts.human);
 }
 
+/** VSTUP krok 3 (13. 12. 2026): e-mail na server hneď po „Ja, psíčkar" — neoverený účet bez psa (`app-login` lead).
+ *  Vráti id účtu, len keď ho server práve založil (pri preklepe ho ďalšie volanie s `prevId` zmaže). Zlyhanie
+ *  človeka nezdrží — zápis v kroku 4 a kód po otázkach fungujú aj bez leadu. */
+export async function saveLead(lang: string, d: { email: string; name: string; now: number; passed: number; prevId?: string }): Promise<string | null> {
+  try {
+    const { data } = await callLogin({ action: 'lead', email: d.email.trim().toLowerCase(), name: d.name, now: d.now, passed: d.passed, lang,
+      ...(d.prevId ? { prevId: d.prevId } : {}), cfToken: (await turnstileToken('applogin_lead')) ?? undefined });
+    return typeof data.id === 'string' ? data.id : null;
+  } catch { return null; }
+}
+
 /** Pošle prihlasovací kód a zapamätá si čakajúce overenie. `human` = odpovede o človeku zo Vstupu:
  *  server ich zapíše len tam, kde ešte nič nie je; po overení ich prepíše `saveHuman` z tohto zariadenia
  *  (kto kód overí na inom zariadení, nepríde o ne — inak Služobník LVL 0). */
