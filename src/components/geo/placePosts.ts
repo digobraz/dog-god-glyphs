@@ -18,7 +18,10 @@ import { uploadPlacePhoto } from '@/services/cloudinaryService';
 import { compressFile } from '@/lib/photoIntake';
 
 /** Päť druhov bodov (Matej 31. 10.). `bivak` = Bivak / prístrešok, rozlíšenie nesie chip. */
-export const PLACE_KINDS = ['hut', 'camp', 'bivak', 'spring', 'viewpoint'] as const;
+export const PLACE_KINDS = ['hut', 'camp', 'bivak', 'spring', 'viewpoint',
+  // 🐾 služby (13. 12. 2026, `20261213_place_posts_sluzby.sql`) — druh = typ v dlaždici `poi/sluzby-v1`
+  'svc_salon', 'svc_hotel', 'svc_skolka', 'svc_vycvik', 'svc_utulok', 'svc_petshop',
+  'svc_kaviaren', 'svc_restauracia', 'svc_ubytovanie'] as const;
 export type PlaceKind = (typeof PLACE_KINDS)[number];
 
 /** Typ bodu v dlaždici / `TRAIL_POI` → druh miesta. Iné typy (lavička, sedlo…) miestom NIE SÚ. */
@@ -31,7 +34,7 @@ export function placeKindOf(poiType: string): PlaceKind | null {
     case 'shelter': return 'bivak';
     case 'spring': return 'spring';
     case 'viewpoint': return 'viewpoint';
-    default: return null;
+    default: return (PLACE_KINDS as readonly string[]).includes(poiType) && poiType.startsWith('svc_') ? poiType as PlaceKind : null;
   }
 }
 

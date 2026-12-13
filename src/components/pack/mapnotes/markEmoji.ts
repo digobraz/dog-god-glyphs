@@ -230,6 +230,10 @@ export const EVENT_RIM = T.brandBlueLite;
  *  KOMENTÁR svorky — presne tá zámena, ktorej sa toto pravidlo vyhýba. */
 export const WORLD_RIM = '#4A3826';
 
+/** 🐾 SLUŽBY (Matej 13. 12. 2026: „pre služby by som dal modrý lem"). Tmavá značková modrá, NIE `EVENT_RIM`
+ *  (svetlá `brandBlueLite` = podujatia a TRIPWISH) — inak by kaviareň vyzerala ako podujatie. */
+export const SVC_RIM = T.brandBlue;
+
 /**
  * CIEĽ PLÁNOVANÉHO VÝLETU — Matejov výber. Bývalá ružová kvapka.
  *

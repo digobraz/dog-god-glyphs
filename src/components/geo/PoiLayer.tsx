@@ -33,7 +33,7 @@ const PAN_BR: [number, number] = [20, 110];
 import L from 'leaflet';
 import { TRAIL_POI, POI_ATTRIBUTION, type TrailPoi } from '@/data/trailPoi.generated';
 import { FONT_UI, PACK_THEME as T, PACK_R } from '@/components/pack/packTheme';
-import { POI_EMOJI, SVC_EMOJI, sleepEmoji, WORLD_RIM } from '@/components/pack/mapnotes/markEmoji';
+import { POI_EMOJI, SVC_EMOJI, SVC_RIM, sleepEmoji, WORLD_RIM } from '@/components/pack/mapnotes/markEmoji';
 import { SLUZBY_ON } from '@/lib/packFlags';
 import { MAP_STICKERS_ON, stickerSrc, stickerImg, poiStickerPx } from '@/components/pack/mapnotes/mapStickers';
 import { circleMarkHtml, CIRCLE_MARK_CSS } from '@/components/pack/mapnotes/circleMark';
@@ -134,7 +134,7 @@ const poiIcon = (t: string, zoom: number, done = false) => {
     className: 'mk-wrap',
     html: src
       ? stickerImg(src, done ? PLACE_DONE_CLASS : '', poiStickerPx(zoom))
-      : circleMarkHtml(markEmojiFor(t), WORLD_RIM, ` mk-circle--world${done ? PLACE_DONE_CLASS : ''}`),
+      : circleMarkHtml(markEmojiFor(t), t.startsWith('svc_') ? SVC_RIM : WORLD_RIM, ` mk-circle--world${done ? PLACE_DONE_CLASS : ''}`),
   });
 };
 
