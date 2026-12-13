@@ -3,7 +3,7 @@
 //     (Matej: *„kto je hektor už máme popup… ani prečo heroglyf, to predsa už máme vytvorené a schválené“*).
 //   · ČO SI ZÍSKAL `/heroglyph/ziskal`: po stene s číslom — večná stena, psie univerzum, staviame spolu + hodnosti.
 //     Nahrádza Dobrovoľné vstupné. 🔴 V appke sa NEKUPUJE (Apple 3.1.1): hodnosti len ako informácia, bez výzvy.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
@@ -130,8 +130,16 @@ const servantTier = (y: number) => S_FROM.reduce((t, f, i) => (y >= f ? i : t), 
 /** Riadok sumára: ikonka vľavo, veta, rozbalenie; hotové nesie zelenú pilulku HOTOVO cez horný pravý roh
  *  (Matej 12. 12.: *„namiesto checklistu dajme ikonky na ľavo a cez horný pravý bok dajme pils HOTOVO zeleným“*). */
 function ListRow({ id, i, open, onToggle, done, icon, title, doneLabel, children }: { id: string; i: number; open: boolean; onToggle: (id: string) => void; done: boolean; icon: ReactNode; title: ReactNode; doneLabel: string; children: ReactNode }) {
+  // Otvorený riadok sa vysunie nad dok CTA (Matej 13. 12.: *„teraz sa otvorí dolu pod cta a človek musí scrolovať“*).
+  // Okraje drží `scroll-margin` v CSS; vysoký riadok sa zarovná hore, nízky len do viditeľnej časti.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }));
+  }, [open]);
   return (
-    <div className={`kl-row${open ? ' is-open' : ''}${done ? '' : ' is-todo'}`}>
+    <div ref={ref} className={`kl-row${open ? ' is-open' : ''}${done ? '' : ' is-todo'}`}>
       <button type="button" className="kl-head" aria-expanded={open} onClick={() => onToggle(id)}>
         <span className="kl-ico">{icon}</span>
         <span className="kl-t">{title}</span>
@@ -155,19 +163,24 @@ const KL_CSS = `
 .kl-row.is-todo { border-color: #16307A; box-shadow: inset 0 0 0 1px rgba(22,48,122,.35), 0 4px 0 #0A1A4A; }
 @keyframes klPop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kl-done img.is-on { animation: none; } }
-.kl-done { align-self: stretch; display: flex; align-items: center; padding-left: 12px; border-left: 2px solid #2B2116; }
-.kl-done img { width: 34px; height: 34px; object-fit: contain; }
+.kl-done { width: 48px; flex: none; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; border-left: 2px solid #2B2116; }
+.kl-done img { flex: none; width: 34px; height: 34px; object-fit: contain; }
 .kl-done img.is-on { animation: klPop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(.35s + var(--i, 0) * .22s); }
 .kl-done img.is-off { opacity: .3; filter: grayscale(1); }
 /* Ikonky +15 % (56 → 64) a vyrovnané na Sieň psov, ktorá kresbou vypĺňa celý štvorec (Matej 13. 12.). */
-.kl-head { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; width: 100%; padding: 8px 14px; background: none; border: 0; cursor: pointer; text-align: left; color: #2B2013; }
+.kl-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) 48px; gap: 14px; align-items: center; width: 100%; padding: 8px 14px; background: none; border: 0; cursor: pointer; text-align: left; color: #2B2013; }
 .kl-ico { width: 64px; height: 64px; display: grid; place-items: center; }
 .kl-ico img { width: 64px; height: 64px; object-fit: contain; }
 .kl-ico img.is-servant { scale: 1.45; }
 .kl-ico img.is-rank { scale: 1.3; }
 .kl-ico img.is-glyph { scale: 1.1; }
 html .hf-pale .kl-row .kl-t, html[data-flow-p3d] .hf-pale .kl-row .kl-t { display: flex; align-items: center; gap: 8px; font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700; font-size: 22px; line-height: 1.1; color: #2B2013; }
-.kl-tag { flex: none; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; border-radius: 999px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2B2013; background: #FFFDF7; border: 1.5px solid #B3822D; }
+.kl-tag { flex: 0 1 auto; min-width: 0; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; border-radius: 999px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2B2013; background: #FFFDF7; border: 1.5px solid #B3822D; }
+.kl-tag { display: inline-flex; gap: 4px; }
+.kl-tag .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kl-tag .more { flex: none; }
+/* Dlhé meno alebo „+N“: menšie písmo a užšie rozostupy, „+N“ sa nikdy neoreže (Matej 13. 12.). */
+.kl-tag.is-sm { font-size: 10px; letter-spacing: .03em; padding: 3px 7px; max-width: 11em; }
 .kl-tag--lapis { color: #EFD79A; border-color: #0A1A4A; background: linear-gradient(180deg, #26619C, #0A1A4A); }
 .kl-tag--green { color: #2E6B3F; border-color: #3D7A4E; background: transparent; } /* ZDARMA = zelený obrys, nie plná (Matej 13. 12.) */
 /* Nadpis: logo medzi dvoma zlatými čiarami, ktoré do strán blednú. */
@@ -182,14 +195,15 @@ html body .hf-stage.kr-stage.kl-stage > * { margin-top: 0 !important; }
 .kl-acts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html .hf-pale .kl-act { width: 100%; min-height: 44px; padding: 8px 6px; font-size: 14px !important; letter-spacing: .02em !important; white-space: nowrap; }
 html .hf-pale .kl-acts2 .kl-act { font-size: 13px !important; }
-.kl-body { padding: 0 14px 14px 92px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.kl-acts2 { width: 100%; margin-top: 4px; }
+.kl-row { scroll-margin: 16px 0 112px; } /* 112 = dok CTA + vzduch */
+.kl-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .kl-body p { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(43,32,19,.85); }
 .kl-body p.kl-lead { font-size: 15px; font-weight: 700; color: #2B2013; }
 .kl-dogs { display: flex; flex-wrap: wrap; gap: 4px; }
 .kl-dogs span { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(201,154,63,.7); font-size: 12px; color: #2B2013; background: rgba(255,250,236,.6); }
 .kl-ico .is-rank { filter: drop-shadow(0 0 6px rgba(255,200,90,.9)); }
-@media (max-width: 380px) { .kl-body { padding-left: 14px; } }
-@media (max-height: 700px) { .kl-list { gap: 14px; } .kl-head { padding: 2px 12px; } .kl-ico, .kl-ico img { width: 56px; height: 56px; } .kl-head { grid-template-columns: 56px 1fr auto; } }
+@media (max-height: 700px) { .kl-list { gap: 14px; } .kl-head { padding: 2px 12px; } .kl-ico, .kl-ico img { width: 56px; height: 56px; } .kl-head { grid-template-columns: 56px minmax(0, 1fr) 48px; } }
 `;
 
 export function KrstGainScreen() {
@@ -253,31 +267,29 @@ export function KrstGainScreen() {
             <ListRow id="servant" i={0} open={open === 'servant'} onToggle={toggle} done doneLabel={doneL} icon={<img className="is-servant" src={`/icons/pack/rank/servant-${servantTier(y)}.webp`} alt="" />} title={<>{tx('list.servantH', 'Servant')}<span className="kl-tag kl-tag--lapis">LVL {y}</span></>}>
               <p>{tx('list.servantTxt', 'Caring for dogs earned you the Servant badge. You are a professional dog person, and the badge grows with every year!')}</p>
             </ListRow>
-            <ListRow id="dogs" i={1} open={open === 'dogs'} onToggle={toggle} done doneLabel={doneL} icon={<img className="is-glyph" src="/icons/sys/krst-heroglyf.webp" alt="" />} title={<>{tx('list.dogsH', 'Heroglyph')}{dogs[0] && <span className="kl-tag">{dogs[0].name}{dogs.length > 1 ? ` +${dogs.length - 1}` : ''}</span>}</>}>
+            <ListRow id="dogs" i={1} open={open === 'dogs'} onToggle={toggle} done doneLabel={doneL} icon={<img className="is-glyph" src="/icons/sys/krst-heroglyf.webp" alt="" />} title={<>{tx('list.dogsH', 'Heroglyph')}{dogs[0] && <span className={`kl-tag${dogs[0].name.length + (dogs.length > 1 ? 3 : 0) > 8 ? ' is-sm' : ''}`}><span className="nm">{dogs[0].name}</span>{dogs.length > 1 && <span className="more">+{dogs.length - 1}</span>}</span>}</>}>
               <p className="kl-lead">{dogs.length > 1 ? tx('list.dogsHasN', '{names} have heroglyphs!', { names }) : tx('list.dogsHas', '{names} has a heroglyph!', { names })}</p>
               <p>{tx('list.dogsTxt', 'It is a one-of-a-kind symbol, a bit like a QR code and a fingerprint at once. And a beautiful design you will soon be able to buy, for example as personalised merch.')}</p>
             </ListRow>
             <ListRow id="hall" i={2} open={open === 'hall'} onToggle={toggle} done doneLabel={doneL} icon={<img src="/icons/sys/krst-navzdy.webp" alt="" />} title={<>{tx('list.hallH', 'Hall of Dogs')}{nums.length > 0 && <span className="kl-tag kl-tag--lapis">#{nums[0]}{nums.length > 1 ? ` +${nums.length - 1}` : ''}</span>}</>}>
               <p>{tx('list.hallTxt', 'Every dog in DOGYPT has an eternal place in the Hall of Dogs on our website, with your message too.')}</p>
+              <p>{tx('list.hallFind', 'You will find yours there by its number.')}</p>
               <a className="kr-link" href="https://dogypt.com/hall" target="_blank" rel="noopener">www.dogypt.com/hall</a>
             </ListRow>
             <ListRow id="rank" i={3} open={open === 'rank'} onToggle={toggle} done doneLabel={doneL} icon={<img src="/icons/sys/krst-dogyptan.webp" alt="" />} title={<>{tx('list.rankH', 'Dogyptian')}<span className="kl-tag kl-tag--green">{tx('list.free', 'Free')}</span></>}>
               <p>{tx('list.rankTxt', 'Every member can contribute voluntarily. The money goes to growing and running the project and to helping dogs in need. 100% transparent: members see all the accounts.')}</p>
               {/* 🔴 Apple 3.1.1: v appke sa nekupuje ani neodkazuje na platbu — tlačidlá len na webe. */}
-              {!IS_APP && <div className="kl-acts">
-                <button type="button" className="pk-b3 pk-b3--gold kl-act" onClick={() => { track('krst_support', { pick: 'yes' }); enter('/pack/profile/edit#misia'); }}>{tx('list.support', 'I want to support')}</button>
-                <div className="kl-acts2">
-                  <button type="button" className="pk-b3 pk-b3--paper kl-act" onClick={() => { track('krst_support', { pick: 'later' }); setOpen(''); }}>{tx('list.later', 'Maybe later')}</button>
-                  <button type="button" className="pk-b3 pk-b3--paper kl-act" onClick={() => { track('krst_support', { pick: 'free' }); setOpen(''); }}>{tx('list.freePick', 'I want it free')}</button>
-                </div>
+              {!IS_APP && <div className="kl-acts2">
+                <button type="button" className="pk-b3 pk-b3--green kl-act" onClick={() => { track('krst_support', { pick: 'yes' }); enter('/pack/profile/edit#misia'); }}>{tx('list.support', 'I want to support')}</button>
+                <button type="button" className="pk-b3 pk-b3--paper kl-act" onClick={() => { track('krst_support', { pick: 'later' }); setOpen(''); }}>{tx('list.later', 'Maybe later')}</button>
               </div>}
             </ListRow>
             <ListRow id="app" i={4} open={open === 'app'} onToggle={toggle} done={IS_APP} doneLabel={doneL} icon={<img src="/icons/sys/krst-kluc.webp" alt="" />} title={tx('list.appH', 'App access')}>
               <p className="kl-lead">{IS_APP ? tx('list.appInT', 'You are in the app.') : tx('list.appT', 'Last step: get the app.')}</p>
               <p>{tx('list.appTxt', 'Log your offline adventures there and collect online points. You will find plenty of useful features, and more keep coming from the community’s ideas.')}</p>
               {!IS_APP && <p>{email
-                ? (store ? tx('list.app', 'You sign in with {email}, we send you a code.', { email }) : tx('list.appSoon', 'The app is coming to the stores soon. Until then we let you into the web app, you sign in with {email}.', { email }))
-                : (store ? tx('list.appNo', 'You sign in with your e-mail, we send you a code.') : tx('list.appSoonNo', 'The app is coming to the stores soon. Until then we let you into the web app, you sign in with your e-mail.'))}</p>}
+                ? tx('list.app', 'You sign in with {email}, we send you a code.', { email })
+                : tx('list.appNo', 'You sign in with your e-mail, we send you a code.')}</p>}
               {!IS_APP && store && <button type="button" className="kr-link" onClick={() => enter()}>{tx('list.web', 'Continue on the web')}</button>}
             </ListRow>
           </div>

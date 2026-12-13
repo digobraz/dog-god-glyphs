@@ -9789,6 +9789,7 @@ export const en = {
   'krst.list.freePick': "I want it free",
   'krst.list.appTxt': "Log your offline adventures there and collect online points. You will find plenty of useful features, and more keep coming from the community’s ideas.",
   'krst.list.and': " and ",
+  'krst.list.hallFind': "You will find yours there by its number.",
   'krst.list.servantH': "Servant",
   'krst.list.dogsH': "Heroglyph",
   'krst.list.hallH': "Hall of Dogs",

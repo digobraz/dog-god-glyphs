@@ -9482,6 +9482,7 @@ export const sk: Partial<Dict> = {
   'krst.list.freePick': "Chcem to zdarma",
   'krst.list.appTxt': "Zapisuj v nej vaše offline dobrodružstvá a zbieraj online body. Nájdeš v nej kopu užitočných funkcií a ďalšie pribúdajú vďaka nápadom komunity.",
   'krst.list.and': " a ",
+  'krst.list.hallFind': "Svojho psa tam nájdeš podľa jeho čísla.",
   'krst.list.servantH': "Služobník",
   'krst.list.dogsH': "Heroglyf",
   'krst.list.hallH': "Sieň psov",
