@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '@/integrations/supabase/client';
 import { PACK_BOX } from '@/components/pack/packTheme';
+import { SysIcon } from '@/components/pack/SysIcon';
 import { useToast } from '@/hooks/use-toast';
 
 const sb = supabase as any; // tabuľka `shelters` ešte nie je v generovaných typoch
@@ -88,14 +89,14 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
     <>
       <div className="plc-chips">
         <span className="plc-chip">{tx(`pack.shelter.kind.${s.kind}`)}</span>
-        {s.claimed_at && <span className="plc-chip"><i>✅</i>{tx('pack.shelter.claimed')}</span>}
-        {s.svps && <span className="plc-chip"><i>✔</i>{tx('pack.shelter.svps')} · {s.svps}</span>}
-        {s.volunteers && <span className="plc-chip"><i>🙋</i>{tx('pack.shelter.wantsVolunteers')}</span>}
+        {s.claimed_at && <span className="plc-chip"><i><SysIcon name="fajka-zelena" size={16} /></i>{tx('pack.shelter.claimed')}</span>}
+        {s.svps && <span className="plc-chip"><i><SysIcon name="certifikat" size={16} /></i>{tx('pack.shelter.svps')} · {s.svps}</span>}
+        {s.volunteers && <span className="plc-chip"><i><SysIcon name="pridaj-cloveka" size={16} /></i>{tx('pack.shelter.wantsVolunteers')}</span>}
       </div>
 
       <div className="plc-btns plc-btns--row">
         <button type="button" className="plc-link" aria-pressed={!!follow?.mine} onClick={toggleFollow}>
-          {follow?.mine ? `🔔 ${tx('pack.shelter.following')}` : `🔕 ${tx('pack.shelter.follow')}`}
+          {follow?.mine ? <><SysIcon name="zvoncek" size={16} /> {tx('pack.shelter.following')}</> : <><SysIcon name="zvoncek" size={16} off /> {tx('pack.shelter.follow')}</>}
         </button>
         {!!follow?.n && <span className="plc-empty">{tx('pack.shelter.followers', { n: follow.n })}</span>}
       </div>
@@ -104,16 +105,16 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
         <div className="plc-eb">{tx('pack.shelter.needsTitle')}</div>
         {s.needs.length > 0 ? (
           <div className="plc-chips">
-            {s.needs.map((n, i) => <span key={i} className="plc-chip">{n.u && <i>❗</i>}{n.t}</span>)}
+            {s.needs.map((n, i) => <span key={i} className="plc-chip">{n.u && <i><SysIcon name="pozor" size={16} /></i>}{n.t}</span>)}
           </div>
         ) : <p className="plc-empty">{tx('pack.shelter.needsEmpty')}</p>}
-        <p className="plc-about">🤝 {tx('pack.shelter.askFirst')}</p>
+        <p className="plc-about"><SysIcon name="komentar" size={16} /> {tx('pack.shelter.askFirst')}</p>
       </section>
 
       {s.volunteers && (
         <section>
           <div className="plc-eb">{tx('pack.shelter.volunteerTitle')}</div>
-          {s.volunteer_hours && <p className="plc-about" style={{ whiteSpace: 'pre-line' }}>🕒 {s.volunteer_hours}</p>}
+          {s.volunteer_hours && <p className="plc-about" style={{ whiteSpace: 'pre-line' }}><SysIcon name="caka" size={16} /> {s.volunteer_hours}</p>}
           {s.volunteer_note && <p className="plc-about">{s.volunteer_note}</p>}
           <p className="plc-about">{tx('pack.shelter.volunteerCall')}</p>
         </section>
@@ -125,7 +126,7 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
           <div className="plc-info" style={{ ...PACK_BOX.subblock }}>
             {s.iban && s.iban_source && (
               <div>
-                <span>💶 {s.iban}</span>
+                <span><SysIcon name="peniaze" size={16} /> {s.iban}</span>
                 <button type="button" className="plc-link" onClick={() => copy(s.iban!)}>{tx('pack.place.copy')}</button>
               </div>
             )}
@@ -148,7 +149,7 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
 
       {panel === '' && (
         <button type="button" className="plc-link" onClick={() => setPanel(canEdit ? 'edit' : 'claim')}>
-          {canEdit ? `✏️ ${tx('pack.shelter.edit')}` : `🏠 ${tx('pack.shelter.claim')}`}
+          {canEdit ? <><SysIcon name="ceruzka" size={16} /> {tx('pack.shelter.edit')}</> : <><SysIcon name="doma" size={16} /> {tx('pack.shelter.claim')}</>}
         </button>
       )}
       {panel === 'edit' && <ShelterEditor s={s} tx={tx} onDone={(n) => { if (n) { setS(n); all = null; } setPanel(''); }} />}
@@ -164,7 +165,7 @@ export function SuggestFix({ point, tx }: { point: { t: string; lat: number; lon
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
-  if (!open) return <button type="button" className="plc-link" onClick={() => setOpen(true)}>✏️ {tx('pack.suggest.open')}</button>;
+  if (!open) return <button type="button" className="plc-link" onClick={() => setOpen(true)}><SysIcon name="ceruzka" size={16} /> {tx('pack.suggest.open')}</button>;
   const send = async () => {
     setBusy(true);
     const { error } = await sb.rpc('suggest_place', { p_mode: mode, p_type: point.t, p_lat: point.lat, p_lon: point.lon, p_name: point.name ?? '', p_note: note });
@@ -265,9 +266,9 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
         {needs.map((n, i) => (
           <span key={i} className="plc-chip">
             <button type="button" className="plc-link" title={tx('pack.shelter.urgent')}
-              onClick={() => setNeeds(needs.map((x, j) => (j === i ? { ...x, u: !x.u } : x)))}>{n.u ? '❗' : '·'}</button>
+              onClick={() => setNeeds(needs.map((x, j) => (j === i ? { ...x, u: !x.u } : x)))}>{n.u ? <SysIcon name="pozor" size={16} /> : '·'}</button>
             {n.t}
-            <button type="button" className="plc-link" aria-label="×" onClick={() => setNeeds(needs.filter((_, j) => j !== i))}>✕</button>
+            <button type="button" className="plc-link" aria-label={tx('pack.bazaar.cancel')} onClick={() => setNeeds(needs.filter((_, j) => j !== i))}><SysIcon name="krizik" size={16} /></button>
           </span>
         ))}
       </div>
@@ -276,7 +277,7 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
         <button type="button" className="plc-link" disabled={!nw.trim()} onClick={() => { setNeeds([...needs, { t: nw.trim() }]); setNw(''); }}>{tx('pack.shelter.add')}</button>
       </div>
 
-      <div className="plc-eb">❗ {tx('pack.shelter.alertTitle')}</div>
+      <div className="plc-eb"><SysIcon name="pozor" size={16} /> {tx('pack.shelter.alertTitle')}</div>
       <p className="plc-empty">{tx('pack.shelter.alertHow')}</p>
       <div className="plc-btns plc-btns--row">
         <input className="pf-field" value={alert} maxLength={200} placeholder={tx('pack.shelter.f.alert')} onChange={(e) => setAlert(e.target.value)} style={{ flex: 1 }} />
@@ -321,7 +322,7 @@ function PayQr({ iban, name, tx }: { iban: string; name: string; tx: Tx }) {
       }] } as never));
     }).catch(() => setCode('x'));
   }, [open, code, iban, name]);
-  if (!open) return <div><button type="button" className="plc-link" onClick={() => setOpen(true)}>📱 {tx('pack.shelter.payQr')}</button></div>;
+  if (!open) return <div><button type="button" className="plc-link" onClick={() => setOpen(true)}><SysIcon name="peniaze" size={16} /> {tx('pack.shelter.payQr')}</button></div>;
   if (code === 'x') return <div><span className="plc-empty">{tx('pack.suggest.fail')}</span></div>;
   return (
     <div style={{ flexDirection: 'column', alignItems: 'center' }}>

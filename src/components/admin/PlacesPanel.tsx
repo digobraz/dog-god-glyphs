@@ -1,6 +1,7 @@
 // /admin → „Útulky & miesta“ (13. 12. 2026): žiadosti „Som zástupca útulku“ a návrhy úprav miest.
 // Overenie žiadosti robí Matej MIMO appky: e-mail na doméne útulku alebo telefonát na zverejnené číslo.
 // Schválenie = `shelter_claim_decide` (správca + odznak „Overený útulkom“). Oznam o novej žiadosti ide do Telegramu.
+import { SysIcon } from '@/components/pack/SysIcon';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -56,7 +57,7 @@ export default function PlacesPanel() {
         return (
           <div key={c.id} style={card}>
             <b>{s?.name ?? c.shelter_id}</b> · {new Date(c.created_at).toLocaleString('sk-SK')}<br />
-            {c.person}{c.role ? ` (${c.role})` : ''} · {c.email} {domOk ? '✅ doména sedí s webom' : '⚠️ doména nesedí s webom — zavolaj'} · {c.phone}<br />
+            {c.person}{c.role ? ` (${c.role})` : ''} · {c.email} {domOk ? <><SysIcon name="fajka-zelena" size={16} /> doména sedí s webom</> : <><SysIcon name="pozor" size={16} /> doména nesedí s webom — zavolaj</>} · {c.phone}<br />
             Zverejnené: {s?.phone ?? 'bez telefónu'} · {s?.web ?? 'bez webu'}
             {c.note && <><br />„{c.note}“</>}
             <div style={{ marginTop: 8 }}>
@@ -71,7 +72,7 @@ export default function PlacesPanel() {
       {sugs.length === 0 && <p style={{ opacity: 0.6 }}>Nič nečaká.</p>}
       {sugs.map((x) => (
         <div key={x.id} style={card}>
-          <b>{x.name || x.place_type}</b> · {x.mode === 'closed' ? '🚫 už neexistuje' : '✏️ údaje nesedia'} · {x.place_type}<br />
+          <b>{x.name || x.place_type}</b> · {x.mode === 'closed' ? <><SysIcon name="krizik" size={16} /> už neexistuje</> : <><SysIcon name="ceruzka" size={16} /> údaje nesedia</>} · {x.place_type}<br />
           {x.note || '—'}<br />
           <a style={{ color: GOLD }} href={`/pack/map?place=${x.place_type},${x.lat},${x.lon}`} target="_blank" rel="noreferrer">otvoriť na mape</a>
           <div style={{ marginTop: 8 }}>

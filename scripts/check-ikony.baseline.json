@@ -1,7 +1,7 @@
 {
  "_": "ZÁKLADŇA STRÁŽE IKONIEK — smie sa len ZMENŠOVAŤ. Zapisuje `npm run check:ikony -- --write`.",
  "__": "Rast ktorejkoľvek položky alebo nová položka = build padá. Register v brand manuáli sa generuje z tých istých čísel.",
- "merane": "2026-11-25",
+ "merane": "2026-12-13",
  "polozky": {
   "emoji@components/admin/AinubisPanel.tsx": 9,
   "emoji@components/pack/AvatarRing.tsx": 1,
