@@ -145,3 +145,10 @@ export function clearKrstSummaryPending(): void {
   void readHuman().then(({ human }) => (human.krstSummaryPending ? patchHuman({ krstSummaryPending: null }) : null)).catch(() => null);
 }
 export const KRST_SUMMARY = '/heroglyph/ziskal';
+
+/** Koniec krstu na sumári: koncept AJ značku sumára zmaže JEDNÝM zápisom. E2E 13. 12.: dve samostatné mazania
+ *  (`clearKrstDraft` + `clearKrstSummaryPending`) bežali naraz, obe čítali ten istý `human` a druhé vrátilo koncept späť
+ *  ⇒ `/heroglyph/krst` by neskôr ponúkol „Pokračovať v krste“ pri hotovom krste. */
+export function finishKrstState(): void {
+  void readHuman().then(({ human }) => (human.krstDraft || human.krstSummaryPending ? patchHuman({ krstDraft: null, krstSummaryPending: null }) : null)).catch(() => null);
+}

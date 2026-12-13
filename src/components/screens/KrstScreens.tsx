@@ -14,7 +14,7 @@ import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { WhoIsHekthorModal } from './NameScreen';
 import { EgyptModal } from './OwnerScreen';
-import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, clearKrstDraft, startKrstServerDraft, clearKrstSummaryPending } from '@/lib/krst';
+import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, startKrstServerDraft, finishKrstState } from '@/lib/krst';
 import { IS_APP } from '@/lib/isApp';
 import { track } from '@/lib/analytics';
 import { supabase } from '@/integrations/supabase/client';
@@ -271,8 +271,7 @@ export function KrstGainScreen() {
       if (Array.isArray(rows) && rows.length) setDbDogs(rows as unknown as DbDog[]);
     })().catch(() => null);
     track('krst_list_view');
-    clearKrstDraft(); // krst je hotový — rozpísaný koncept na serveri už netreba
-    clearKrstSummaryPending(); // sumár videl
+    finishKrstState(); // krst je hotový a sumár videl — koncept aj značka preč JEDNÝM zápisom (E2E 13. 12.)
   }, []);
   const toggle = (id: string) => { setOpen((o) => (o === id ? '' : id)); track('krst_list_open', { id }); };
   const store = appTarget().store || DEV_Q?.get('store') === '1';
