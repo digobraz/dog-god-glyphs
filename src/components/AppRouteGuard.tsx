@@ -14,7 +14,8 @@ import { IS_APP } from '@/lib/isApp';
 // <button>, nie <a>, takže ich nezasiahne. Táto stráž chytá zvyšok — programové `navigate()` a priame adresy.
 // Na webe sa komponent nevykreslí vôbec.
 
-const APP_PATHS = /^\/(pack|login|privacy|terms|lost)(\/|$|\?)/;
+// 13. 12. 2026: + `join` = nový Vstup (ONBOARD_V2). Bez neho „Vytvoriť účet“ otvoril ostrý web → 404.
+const APP_PATHS = /^\/(pack|login|privacy|terms|lost|join)(\/|$|\?)/;
 const PURCHASE = /^\/(checkout|payment|entry|welcome)(\/|$)|^\/heroglyph(\/?$|\/(stay|welcome|vstupne)(\/|$))/;
 const FLOW = /^\/heroglyph\/[^/]+/;
 
