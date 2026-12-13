@@ -63,7 +63,23 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
   const [s, setS] = useState<Shelter | null>(null);
   useEffect(() => { setS(s0); setPanel(''); }, [s0?.sid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s0) loadMine().then((m) => setCanEdit(m.has(s0.sid))).catch(() => {}); }, [s0?.sid]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 🔔 sledovanie (20261213e): push pri urgentnej výzve útulku
+  const [follow, setFollow] = useState<{ n: number; mine: boolean } | null>(null);
+  useEffect(() => {
+    if (!s0) return;
+    sb.rpc('shelter_follow_state', { p_sid: s0.sid }).then(({ data }: { data: { followers: number; mine: boolean }[] | null }) => {
+      const r = Array.isArray(data) ? data[0] : null;
+      setFollow(r ? { n: r.followers, mine: r.mine } : null);
+    });
+  }, [s0?.sid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null;
+  const toggleFollow = async () => {
+    const on = !follow?.mine;
+    const { data, error } = await sb.rpc('shelter_follow', { p_sid: s.sid, p_on: on });
+    if (error) { toast({ description: tx('pack.shelter.claimLogin') }); return; }
+    setFollow({ n: Number(data) || 0, mine: on });
+    toast({ description: tx(on ? 'pack.shelter.followOn' : 'pack.shelter.followOff') });
+  };
   const copy = (v: string) => { void navigator.clipboard?.writeText(v); toast({ description: tx('pack.shelter.copied') }); };
   const date = (d: string) => new Date(d).toLocaleDateString(lang, { day: 'numeric', month: 'numeric', year: 'numeric' });
 
@@ -74,6 +90,13 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
         {s.claimed_at && <span className="plc-chip"><i>✅</i>{tx('pack.shelter.claimed')}</span>}
         {s.svps && <span className="plc-chip"><i>✔</i>{tx('pack.shelter.svps')} · {s.svps}</span>}
         {s.volunteers && <span className="plc-chip"><i>🙋</i>{tx('pack.shelter.wantsVolunteers')}</span>}
+      </div>
+
+      <div className="plc-btns plc-btns--row">
+        <button type="button" className="plc-link" aria-pressed={!!follow?.mine} onClick={toggleFollow}>
+          {follow?.mine ? `🔔 ${tx('pack.shelter.following')}` : `🔕 ${tx('pack.shelter.follow')}`}
+        </button>
+        {!!follow?.n && <span className="plc-empty">{tx('pack.shelter.followers', { n: follow.n })}</span>}
       </div>
 
       <section>
@@ -211,7 +234,15 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
     iban: s.iban ?? '', iban_source: s.iban_source ?? '', ico: s.ico ?? '', phone: s.phone ?? '', web: s.web ?? '', email: s.email ?? '',
   });
   const [busy, setBusy] = useState(false);
+  const [alert, setAlert] = useState('');
   const { toast } = useToast();
+  const sendAlert = async () => {
+    setBusy(true);
+    const { error } = await sb.rpc('shelter_alert', { p_sid: s.sid, p_text: alert });
+    setBusy(false);
+    toast({ description: tx(!error ? 'pack.shelter.alertSent' : /daily_limit/.test(error.message) ? 'pack.shelter.alertLimit' : 'pack.suggest.fail') });
+    if (!error) { setNeeds([{ t: alert.trim(), u: true }, ...needs]); setAlert(''); }
+  };
   const save = async () => {
     setBusy(true);
     const patch = { needs, ...v };
@@ -241,6 +272,13 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
       <div className="plc-btns plc-btns--row">
         <input className="pf-field" value={nw} maxLength={80} placeholder={tx('pack.shelter.f.need')} onChange={(e) => setNw(e.target.value)} style={{ flex: 1 }} />
         <button type="button" className="plc-link" disabled={!nw.trim()} onClick={() => { setNeeds([...needs, { t: nw.trim() }]); setNw(''); }}>{tx('pack.shelter.add')}</button>
+      </div>
+
+      <div className="plc-eb">❗ {tx('pack.shelter.alertTitle')}</div>
+      <p className="plc-empty">{tx('pack.shelter.alertHow')}</p>
+      <div className="plc-btns plc-btns--row">
+        <input className="pf-field" value={alert} maxLength={200} placeholder={tx('pack.shelter.f.alert')} onChange={(e) => setAlert(e.target.value)} style={{ flex: 1 }} />
+        <button type="button" className="plc-link" disabled={alert.trim().length < 3 || busy} onClick={sendAlert}>{tx('pack.shelter.alertSend')}</button>
       </div>
 
       <div className="plc-eb">{tx('pack.shelter.volunteerTitle')}</div>
