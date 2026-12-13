@@ -3103,7 +3103,9 @@ ${mobCSS(`(max-width:${PALE_PC_MIN - 1}px)`, `
   html.papyrus3d .trp-root.von-a .trp-planepill{height:44px;margin:0 auto 0 8px;padding:0 12px;gap:6px;border-radius:16px;font:400 18px/1 'LT Museum',serif;letter-spacing:0;text-transform:none;white-space:nowrap;}
   html.papyrus3d .trp-root.von-a .trp-planepill img.trp-sysico{width:24px!important;height:24px!important;}
   html.papyrus3d .trp-root.von-a .trp-mheader-cats.pk-p3d-sw{display:none;}
-  html.papyrus3d .trp-root.von-a.plane-open .trp-mheader-cats.pk-p3d-sw{display:grid;position:absolute;left:12px;right:12px;top:calc(100% + 8px);z-index:950;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;gap:8px;padding:8px;background:var(--p3d-card);box-shadow:0 3px 0 var(--p3d-ink),0 12px 24px var(--p3d-sh);}
+  /* Výber roviny = ŠUPLÍK pod hlavičkou cez celú šírku, bez okrajov, hore rovný (Matej 13. 12. 2026). */
+  html.papyrus3d .trp-root.von-a.plane-open .trp-mheader-cats.pk-p3d-sw{display:grid;position:absolute;left:0;right:0;top:100%;margin-top:6px;z-index:950;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;gap:8px;padding:16px;border:0;border-bottom:6px solid var(--p3d-gold);border-radius:0 0 16px 16px;background:var(--p3d-card);box-shadow:0 3px 0 var(--p3d-ink),0 12px 24px var(--p3d-sh);animation:trpPlaneDrop .2s ease-out both;transform-origin:top;}
+  @keyframes trpPlaneDrop{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
   html.papyrus3d .trp-root.von-a.plane-open .trp-mheader-cats.pk-p3d-sw>button{height:72px;flex-direction:column;gap:6px;font-size:16px!important;}
   html.papyrus3d .trp-root.von-a.plane-open .trp-mheader-cats.pk-p3d-sw>button img.trp-sysico{width:32px!important;height:32px!important;}
   html.papyrus3d .trp-root.von-a.plane-open .trp-ctlstack{display:none!important;}
