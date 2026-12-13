@@ -58,8 +58,8 @@ export function PageTopBar({
   const logo = (
     <>
       {/* logo 2026 = len HLAVA, bez nápisu a bez bloku appky — Matej 24. 11. 2026 (staré zlaté logo a silueta odstránené 25. 11.) */}
-      <img src={dogyptHead2026} alt="DOGYPT" className="h-10 object-contain md:hidden" />
-      <img src={dogyptHead2026} alt="DOGYPT" className="hidden md:block md:h-11 object-contain" />
+      <img src={dogyptHead2026} alt="DOGYPT" width={202} height={192} className="h-10 w-auto object-contain md:hidden" />
+      <img src={dogyptHead2026} alt="DOGYPT" width={202} height={192} className="hidden md:block md:h-11 w-auto object-contain" />
     </>
   );
 
