@@ -129,3 +129,19 @@ export function resumeKrstDraft(d: KrstDraft): string {
 export function clearKrstDraft(): void {
   void readHuman().then(({ human }) => (human.krstDraft ? patchHuman({ krstDraft: null }) : null)).catch(() => null);
 }
+
+// ═══ DNEŠNÝ SUMÁR PRI PRVOM NÁVRATE (Matej 13. 12. 2026) ═══
+// Kto po zapečatení odíde (zavrie okno pri čísle psa), už by sumár nikdy nevidel — ani podporu, ani appku.
+// Značka `human.krstSummaryPending` vznikne pri zapečatení a zmaže ju až sumár ⇒ STARÝCH členov sa to netýka.
+export function markKrstSummaryPending(): void {
+  void patchHuman({ krstSummaryPending: true }).catch(() => null);
+}
+export async function needsKrstSummary(): Promise<boolean> {
+  if (!ONBOARD_V2) return false;
+  const { human } = await readHuman().catch(() => ({ human: {} as Record<string, unknown> }));
+  return human.krstSummaryPending === true;
+}
+export function clearKrstSummaryPending(): void {
+  void readHuman().then(({ human }) => (human.krstSummaryPending ? patchHuman({ krstSummaryPending: null }) : null)).catch(() => null);
+}
+export const KRST_SUMMARY = '/heroglyph/ziskal';

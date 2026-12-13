@@ -21,6 +21,7 @@ import { EMAIL_RE } from '@/lib/checkoutDraft';
 import { track } from '@/lib/analytics';
 import breedsData from '@/data/breeds.json';
 import { setKrst, KRST_START } from '@/lib/krst';
+import { snapshot, applyDraft } from '@/lib/flowDraft';
 
 // ════════════════════════════════════════════════════════════════════════════
 // NOVÝ ONBOARDING (10. 12. 2026) — rýchla registrácia, heroglyf až v appke
@@ -429,7 +430,43 @@ html .hf-pale .ob-need .tx b { font-weight:800 !important; font-size:14px; line-
 .ob-err { color:#B25640; font-size:14px; text-align:center; width:100%; }
 `;
 
+// ═══ ROZPÍSANÝ VSTUP PREŽIJE ZATVORENIE OKNA (13. 12. 2026, Matej: *„každá jedna situácia… poistená autoukladaním“*) ═══
+// Pred kódom e-mailu nevieme, kto človek je ⇒ server ešte nič nemá a koncept vie držať len TOTO zariadenie.
+// sessionStorage (`flowDraft.ts`) žije len v jednej karte — nové okno začínalo od psov. Preto kópia v localStorage:
+// ⚠️ krátka životnosť (3 dni) a zmaže sa hneď po overení kódu aj pri odchode na krst (zdieľané zariadenie, CLAUDE.md
+// §flowDraft: stale meno/foto medzi ľuďmi). Obnovuje sa pri načítaní modulu, PRED prvým vykreslením, len do prázdneho storu.
+const VSTUP_KEY = 'dogypt_onboard_dogs_v1';
+const VSTUP_TTL = 3 * 24 * 60 * 60 * 1000;
+export const clearVstupDraft = () => { try { localStorage.removeItem(VSTUP_KEY); } catch { /* súkromné okno */ } };
+(function restoreVstupDraft() {
+  if (typeof window === 'undefined') return;
+  try {
+    const d = JSON.parse(localStorage.getItem(VSTUP_KEY) || 'null') as { ts: number; data: Record<string, unknown> } | null;
+    if (!d) return;
+    if (Date.now() - d.ts > VSTUP_TTL || !d.data?.dogName) { clearVstupDraft(); return; }
+    const st = useDogyptStore.getState();
+    if (!st.dogName) applyDraft(useDogyptStore, d.data);
+  } catch { clearVstupDraft(); }
+})();
+let vstupSaving = false;
+function startVstupDraft() {
+  if (vstupSaving) return;
+  vstupSaving = true;
+  let t: number | undefined;
+  useDogyptStore.subscribe(() => {
+    window.clearTimeout(t);
+    t = window.setTimeout(() => {
+      // Len kým beží Vstup (pred overením kódu) — krst a appka majú vlastné poistky (server).
+      if (!/^\/join(\/|$)/.test(window.location.pathname) || /\/join\/badge/.test(window.location.pathname)) return;
+      const st = useDogyptStore.getState();
+      if (!st.dogName) return;
+      try { localStorage.setItem(VSTUP_KEY, JSON.stringify({ ts: Date.now(), data: snapshot(st) })); } catch { /* plné úložisko — bonus */ }
+    }, 400);
+  });
+}
+
 export function OnboardFlow() {
+  useEffect(() => { startVstupDraft(); }, []);
   const { step = 'hello' } = useParams();
   const navigate = useNavigate();
   const t = useT();
@@ -505,15 +542,17 @@ export function OnboardFlow() {
     track('onboard_dogs', { filled: done.length + 1, waiting });
     const kept = cards.filter((c) => c.key === MAIN_DOG_ID || done.includes(c.key));
     const angels = kept.filter((c) => c.life === 'deceased').length;
-    setOnb({ pending: { alive: Math.max(0, onb.now - (kept.length - angels)), angels: Math.max(0, onb.passed - angels) } } as Partial<Onb>);
-    void register();
+    const pending = { alive: Math.max(0, onb.now - (kept.length - angels)), angels: Math.max(0, onb.passed - angels) };
+    setOnb({ pending } as Partial<Onb>);
+    void register({ pending });
   };
 
   // ── ŠTÍT → zápis + kód ──
-  const register = async () => {
+  const register = async (extra: Partial<Onb> = {}) => {
     if (busy) return;
     setBusy(true); setErr(null);
-    const r = await registerFreeInApp(lang, { onboard: true });
+    const cur = { ...readOnb(), ...extra };
+    const r = await registerFreeInApp(lang, { onboard: true, human: { dogBond: cur.bond || undefined, needs: cur.needs.length ? cur.needs : undefined, ...(cur.needs.includes('other') && cur.needsOther?.trim() ? { needsOther: cur.needsOther.trim().slice(0, 120) } : {}), yearsWithDogs: cur.years, ...(cur.pending ? { dogsPending: cur.pending } : {}) } });
     setBusy(false);
     if (!r.ok) {
       setErr(r.error === 'email' ? tx('errEmail', 'Check your e-mail address.') : r.error === 'photo' ? tx('errPhoto', 'The photo is still uploading. Try again in a moment.') : tx('errSave', 'Something went wrong. Try again.'));
@@ -534,6 +573,7 @@ export function OnboardFlow() {
       const { error } = await supabase.auth.setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token) });
       if (error) throw error;
       savePending(null);
+      clearVstupDraft(); // účet je overený — ďalej drží koncept server (krst)
       // Odpovede o človeku do profilu JA (to isté pole `human`, žiadne nové miesto na údaje o človeku).
       await saveHuman({ dogBond: onb.bond || undefined, needs: onb.needs.length ? onb.needs : undefined, ...(onb.needs.includes('other') && onb.needsOther?.trim() ? { needsOther: onb.needsOther.trim().slice(0, 120) } : {}), yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
       track('onboard_verified');
@@ -733,6 +773,7 @@ export function OnboardFlow() {
     const tgt = IS_APP ? { href: '/login?app=1&joined=1', store: false } : appTarget();
     const leave = () => {
       try { localStorage.removeItem(ONB_KEY); } catch { /* */ }
+      clearVstupDraft();
       track('onboard_done', { store: tgt.store, app: IS_APP });
       // KRST hneď po odznaku (Matej 12. 12. 2026, varianta A: krst je povinný). Store sa NEMAŽE — nesie psov
       // zo Vstupu, krst ich len doplní. Kto má appku stiahnuť (web, appka v obchodoch), ten krst dostane v appke.

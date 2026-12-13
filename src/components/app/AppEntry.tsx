@@ -30,7 +30,8 @@ import { hekthorFace } from '@/lib/hekthorFaces';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { clearFlowDraft } from '@/lib/flowDraft';
 import { requestAppPush } from '@/lib/appPush';
-import { needsKrst, setKrst, KRST_START } from '@/lib/krst';
+import { IS_APP } from '@/lib/isApp';
+import { needsKrst, needsKrstSummary, setKrst, KRST_START, KRST_SUMMARY } from '@/lib/krst';
 
 // ════════════════════════════════════════════════════════════════════════════
 // PRVÉ OTVORENIE APPKY (20. 10. 2026)
@@ -486,9 +487,14 @@ export default function AppEntry() {
       void needsKrst().then((need) => {
         if (off) return;
         if (need) { setKrst(true); window.location.replace(KRST_START); return; }
-        if (!termsOk(data.session!.user)) setStep('rules');
-        else if (permAsked()) goHome();
-        else setStep('perm');
+        // Zapečatený, ale Dnešný sumár ešte nevidel (odišiel pri čísle psa) → najprv sumár (Matej 13. 12.).
+        void needsKrstSummary().then((sum) => {
+          if (off) return;
+          if (sum) { window.location.replace(KRST_SUMMARY); return; }
+          if (!termsOk(data.session!.user)) setStep('rules');
+          else if (permAsked() || !IS_APP) goHome();
+          else setStep('perm');
+        });
       });
     });
     return () => { off = true; };
@@ -496,7 +502,9 @@ export default function AppEntry() {
   const goTouch = useCallback(() => setStep('touch'), []);
   const goRoz = useCallback(() => setStep('roz'), []);
   const goNumber = useCallback(() => setStep('number'), []);
-  const afterRules = useCallback(() => { if (permAsked()) goHome(); else setStep('perm'); }, [goHome]);
+  // Na WEBE krok povolení NIE JE (Matej 13. 12.: áno) — prehliadač sa na notifikácie a polohu spýta sám, až keď ich
+  // funkcia potrebuje; okno hneď na štarte ľudia odklikajú „Blokovať“. Appka ho má (Apple 5.1.1: vysvetlenie pred systémovým oknom).
+  const afterRules = useCallback(() => { if (permAsked() || !IS_APP) goHome(); else setStep('perm'); }, [goHome]);
   // Po kóde: PRAVIDLÁ SVORKY (výslovné SÚHLASÍM, App Store 1.2) → povolenia → DOMOV. Kto už súhlasil, ide ďalej.
   const toRules = useCallback(() => {
     void supabase.auth.getUser().then(({ data }) => { if (termsOk(data.user)) afterRules(); else setStep('rules'); });

@@ -316,7 +316,9 @@ function CodeStep({ sent, onSent, onIn }: { sent: Sent; onSent: (s: Sent) => voi
 }
 
 // ── HODNOSTI ─────────────────────────────────────────────────────────────────
-function Ranks({ cancelled }: { cancelled: boolean }) {
+/** Výber hodností. Používa ho aj Dnešný sumár krstu (13. 12. 2026, Matej: podpora bez brány pravidiel): `back` = kam sa
+ *  Stripe vráti, `onDone` = čo urobí „Veriaci zadarmo“ / už platená hodnosť (inak sa ide na uvítanie heroflowu). */
+export function Ranks({ cancelled, back = BACK, onDone }: { cancelled: boolean; back?: string; onDone?: (qs: string) => void }) {
   const navigate = useNavigate();
   const t = useT();
   const { lang } = useLang();
@@ -335,7 +337,7 @@ function Ranks({ cancelled }: { cancelled: boolean }) {
     return `€${eur(PRICES[pick], lang)} ${t(`${K}perMonth`)}`;
   }, [pick, amt, kind, lang, t]);
 
-  const go = (qs: string) => navigate(`/heroglyph/welcome?${qs}`);
+  const go = (qs: string) => (onDone ? onDone(qs) : navigate(`/heroglyph/welcome?${qs}`));
   const proceed = async () => {
     if (busy) return;
     if (pick === 0) { track('vstupne_free'); go('free=1'); return; }
@@ -343,7 +345,7 @@ function Ranks({ cancelled }: { cancelled: boolean }) {
     if (!rank) return;
     setBusy(true); setFail(false);
     track('vstupne_pay_initiated', { rank, kind: pick === 4 ? kind : 'month' });
-    const r = await startCheckout(rank, pick === 4 ? kind : 'month', pick === 4 ? amt : undefined, lang, BACK).catch(() => 'error' as const);
+    const r = await startCheckout(rank, pick === 4 ? kind : 'month', pick === 4 ? amt : undefined, lang, back).catch(() => 'error' as const);
     if (r === 'owned') { go(`rank=${rank}`); return; } // už platí mesačne → hodnosť má, ďalej
     if (r === 'login' || r === 'error') { setFail(true); setBusy(false); }
   };
@@ -412,7 +414,7 @@ function Ranks({ cancelled }: { cancelled: boolean }) {
 
 const SUBBLOCK = `background:${PACK_BOX.subblock.background};border:${PACK_BOX.subblock.border};border-radius:${PACK_R.tile}px;box-shadow:${PACK_BOX.subblock.boxShadow};`;
 
-const VSTUPNE_CSS = `
+export const VSTUPNE_CSS = `
 .vs-col { width: 100%; max-width: 576px; display: flex; flex-direction: column; gap: ${PACK_SPACE.sm}px; }
 .vs-form { display: flex; flex-direction: column; align-items: center; gap: ${PACK_SPACE.md}px; text-align: center; }
 .vs-h1 { margin: 0; text-align: center; white-space: pre-line; font-size: ${PACK_TEXT.h1}px; line-height: 1.1; text-transform: uppercase; color: #000; }

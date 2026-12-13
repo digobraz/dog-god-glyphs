@@ -6,7 +6,7 @@ import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { IS_APP } from '@/lib/isApp';
 import { registerFreeInApp } from '@/lib/appRegister';
-import { isKrst } from '@/lib/krst';
+import { isKrst, markKrstSummaryPending } from '@/lib/krst';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { useFlowKeyboardFix } from '@/hooks/useFlowKeyboardFix';
 import { PageTopBar } from '@/components/PageTopBar';
@@ -192,7 +192,8 @@ export function FlowRevealScreen() {
     setAppBusy(true); setAppErr('');
     const r = await registerFreeInApp(lang, { krst: true });
     setAppBusy(false);
-    if (r.ok) { navigate('/heroglyph/welcome?free=1&krst=1'); return; }
+    // Kto po zapečatení odíde pred Dnešným sumárom, uvidí ho pri prvom návrate (Matej 13. 12.).
+    if (r.ok) { markKrstSummaryPending(); navigate('/heroglyph/welcome?free=1&krst=1'); return; }
     setAppErr(t(r.error === 'photo' ? 'appEntry.save.errPhoto' : r.error === 'email' ? 'appEntry.save.badMail' : 'appEntry.save.errSave'));
   };
   const goOn = () => {

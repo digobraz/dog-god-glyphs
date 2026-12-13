@@ -383,15 +383,37 @@ function OnPackDeletionGate() {
 /** KRST JE POVINNÝ (Matej 12. 12. 2026, varianta A): kto má účet, ale ani jedného pokrsteného psa, do /pack
  *  nevojde — ide na krst. Kontrola raz za načítanie; `lib/krst` (a s ním Supabase) sa ťahá len na /pack. */
 let krstChecked = false;
+// 🔴 OPRAVA 13. 12. 2026 (E2E): brána sa pýtala HNEĎ pri prvom /pack — po čerstvom prihlásení (kód na webe, odkaz z mailu)
+// ešte session nebola, `needsKrst` vrátil false, príznak sa zapísal a druhýkrát sa už nespýtala ⇒ človek s nedokončeným
+// krstom skončil vo FEEDe. Teraz: kontrola LEN so session a znova pri každom prihlásení (onAuthStateChange).
+// Popri krste pošle aj na Dnešný sumár, ak ho po zapečatení ešte nevidel.
 function OnPackKrstGate() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
-    if (!ONBOARD_V2 || NOAUTH_DEV || krstChecked || !/^\/pack(\/|$)/.test(pathname)) return;
-    krstChecked = true;
-    void import('@/lib/krst').then(async (m) => {
-      if (await m.needsKrst()) { m.setKrst(true); navigate(m.KRST_START, { replace: true }); }
-    }).catch(() => { krstChecked = false; });
+    if (!ONBOARD_V2 || NOAUTH_DEV || !/^\/pack(\/|$)/.test(pathname)) return;
+    let off = false;
+    let unsub: (() => void) | undefined;
+    void Promise.all([import('@/lib/krst'), import('@/integrations/supabase/client')]).then(([m, { supabase }]) => {
+      const check = async () => {
+        if (off || krstChecked) return;
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session || off || krstChecked) return;
+        krstChecked = true;
+        try {
+          if (await m.needsKrst()) { m.setKrst(true); navigate(m.KRST_START, { replace: true }); return; }
+          if (await m.needsKrstSummary()) navigate(m.KRST_SUMMARY, { replace: true });
+        } catch { krstChecked = false; }
+      };
+      void check();
+      const { data } = supabase.auth.onAuthStateChange((ev, s) => {
+        if (ev === 'SIGNED_OUT') krstChecked = false;
+        // ⚠️ Mimo callbacku (setTimeout): volanie supabase vnútri onAuthStateChange zamkne klienta (supabase-js v2).
+        else if (s) window.setTimeout(() => void check(), 0);
+      });
+      unsub = () => data.subscription.unsubscribe();
+    }).catch(() => null);
+    return () => { off = true; unsub?.(); };
   }, [pathname, navigate]);
   return null;
 }

@@ -3,7 +3,7 @@
 //     (Matej: *„kto je hektor už máme popup… ani prečo heroglyf, to predsa už máme vytvorené a schválené“*).
 //   · ČO SI ZÍSKAL `/heroglyph/ziskal`: po stene s číslom — večná stena, psie univerzum, staviame spolu + hodnosti.
 //     Nahrádza Dobrovoľné vstupné. 🔴 V appke sa NEKUPUJE (Apple 3.1.1): hodnosti len ako informácia, bez výzvy.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
@@ -14,12 +14,25 @@ import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { WhoIsHekthorModal } from './NameScreen';
 import { EgyptModal } from './OwnerScreen';
-import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, clearKrstDraft, startKrstServerDraft } from '@/lib/krst';
+import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, clearKrstDraft, startKrstServerDraft, clearKrstSummaryPending } from '@/lib/krst';
 import { IS_APP } from '@/lib/isApp';
 import { track } from '@/lib/analytics';
 import { supabase } from '@/integrations/supabase/client';
 import { appTarget } from '@/lib/appStores';
 import dogyptHead2026 from '@/assets/dogypt-hlava-2026.webp';
+import { PageTopBar } from '@/components/PageTopBar';
+import { FLOW_CARVE_CSS } from './flowPaleSkin';
+import { FLOW_PANEL_CSS } from './flowPanel';
+import { paidRank, type Rank } from '@/pages/appWeb/vstupne';
+import { QRCodeSVG } from 'qrcode.react';
+
+/** Hodnosti nad sumárom (A, Matej 13. 12. 2026: *„chcem podporiť otvára bránu“* → bez pravidiel a povolení). Ten istý
+ *  výber a tá istá platba ako Dobrovoľné vstupné (`FlowVstupneScreen` · edge `vstupne`); Stripe sa vráti na sumár. */
+const RanksLayer = lazy(() => import('./FlowVstupneScreen').then((m) => ({
+  default: (p: { cancelled: boolean; onDone: (qs: string) => void }) => (
+    <><style>{FLOW_CARVE_CSS}{FLOW_PANEL_CSS}{m.VSTUPNE_CSS}</style><m.Ranks cancelled={p.cancelled} back="/heroglyph/ziskal" onDone={p.onDone} /></>
+  ),
+})));
 
 function useTx() {
   const t = useT();
@@ -124,6 +137,11 @@ export function KrstIntroScreen() {
 /** KRSTNÝ LIST — po stene s číslom, pred pravidlami appky. Matej 12. 12. večer: *„návrh krstný list je ok aj položky“* —
  *  checklist s rozbaľovaním (zatvorený riadok = fajka + jedna veta), členské zaznie ticho ako ZAŠKRTNUTÁ hodnosť Veriaci
  *  (nie prázdne políčko = tlak), jediný nezaškrtnutý riadok = posledný krok: appka. 🔴 Apple 3.1.1: v appke bez odkazu na platbu. */
+/** Telefón (aj iPad, ktorý sa hlási ako Mac) — rovnaké pravidlo ako `/get` vo workeri. PC dostane QR namiesto obchodu. */
+const DEV_Q = import.meta.env.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+// DEV náhľad (storyboard): `?phone=1|0` = telefón/PC, `?store=1` = appka už v obchodoch. Produkčný build ich ignoruje.
+const PHONE = DEV_Q?.get('phone') ? DEV_Q.get('phone') === '1'
+  : typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 const S_FROM = [0, 4, 9, 14, 19, 24, 30, 40]; // ten istý rebrík ako rankBadge.tsx / OnboardFlow
 const servantTier = (y: number) => S_FROM.reduce((t, f, i) => (y >= f ? i : t), 0);
 
@@ -163,6 +181,12 @@ const KL_CSS = `
 .kl-row.is-todo { border-color: #16307A; box-shadow: inset 0 0 0 1px rgba(22,48,122,.35), 0 4px 0 #0A1A4A; }
 @keyframes klPop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kl-done img.is-on { animation: none; } }
+.kl-qr { display: flex; align-items: center; gap: 12px; }
+.kl-qr p { margin: 0; font-weight: 600; }
+.hf-dock.kl-dock-up { --dock-up: 32px; } /* P3D dok pozná premennú --dock-up (vzor .vs-dock.has-later) */
+.kl-webcta { position: fixed; z-index: 40; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0 auto; width: max-content; padding: 4px 8px; background: none; border: 0; cursor: pointer;
+  font: 600 14px 'Fira Sans', sans-serif; color: #16307A; text-decoration: underline; }
+.kl-ranks { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow-y: auto; }
 .kl-done { width: 48px; flex: none; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; border-left: 2px solid #2B2116; }
 .kl-done img { flex: none; width: 34px; height: 34px; object-fit: contain; }
 .kl-done img.is-on { animation: klPop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(.35s + var(--i, 0) * .22s); }
@@ -208,8 +232,20 @@ html .hf-pale .kl-acts2 .kl-act { font-size: 13px !important; }
 
 export function KrstGainScreen() {
   const tx = useTx();
+  const t = useT();
   const [open, setOpen] = useState<string>(''); // všetko zatvorené = sumár bez scrollu (Matejovo okno)
   const [years, setYears] = useState<number | null>(null);
+  // Podpora (A): vrstva hodností + návrat zo Stripe (`?vstupne=cs_…` zaplatené · `zrusene` zrušené).
+  const [ranksOpen, setRanksOpen] = useState(false);
+  const [paid, setPaid] = useState<Rank | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  useEffect(() => {
+    const ret = new URLSearchParams(window.location.search).get('vstupne');
+    if (!ret) return;
+    window.history.replaceState(null, '', window.location.pathname); // reload nesmie znova spracovať návrat
+    if (ret === 'zrusene') { setCancelled(true); setOpen('rank'); track('krst_support_cancel'); return; }
+    if (/^cs_(test|live)_/.test(ret)) void paidRank(ret).catch(() => null).then((r) => { if (r) { setPaid(r); setOpen('rank'); track('krst_support_paid', { rank: r }); } });
+  }, []);
   type DbDog = { id: string; dog_name: string; pack_number: number | null; selections: Record<string, string> | null; owner_name: string | null; patron_svg: string | null; created_at: string };
   const [dbDogs, setDbDogs] = useState<DbDog[]>([]);
   const st = useDogyptStore();
@@ -236,9 +272,10 @@ export function KrstGainScreen() {
     })().catch(() => null);
     track('krst_list_view');
     clearKrstDraft(); // krst je hotový — rozpísaný koncept na serveri už netreba
+    clearKrstSummaryPending(); // sumár videl
   }, []);
   const toggle = (id: string) => { setOpen((o) => (o === id ? '' : id)); track('krst_list_open', { id }); };
-  const { store } = appTarget();
+  const store = appTarget().store || DEV_Q?.get('store') === '1';
   const enter = (next = '/pack') => {
     setKrst(false);
     useDogyptStore.getState().reset();
@@ -276,11 +313,13 @@ export function KrstGainScreen() {
               <p>{tx('list.hallFind', 'You will find yours there by its number.')}</p>
               <a className="kr-link" href="https://dogypt.com/hall" target="_blank" rel="noopener">www.dogypt.com/hall</a>
             </ListRow>
-            <ListRow id="rank" i={3} open={open === 'rank'} onToggle={toggle} done doneLabel={doneL} icon={<img src="/icons/sys/krst-dogyptan.webp" alt="" />} title={<>{tx('list.rankH', 'Dogyptian')}<span className="kl-tag kl-tag--green">{tx('list.free', 'Free')}</span></>}>
+            <ListRow id="rank" i={3} open={open === 'rank'} onToggle={toggle} done doneLabel={doneL} icon={<img src="/icons/sys/krst-dogyptan.webp" alt="" />} title={<>{tx('list.rankH', 'Dogyptian')}{paid ? <span className="kl-tag kl-tag--lapis">{t(`pack.seal.${paid}`)}</span> : <span className="kl-tag kl-tag--green">{tx('list.free', 'Free')}</span>}</>}>
               <p>{tx('list.rankTxt', 'Every member can contribute voluntarily. The money goes to growing and running the project and to helping dogs in need. 100% transparent: members see all the accounts.')}</p>
               {/* 🔴 Apple 3.1.1: v appke sa nekupuje ani neodkazuje na platbu — tlačidlá len na webe. */}
-              {!IS_APP && <div className="kl-acts2">
-                <button type="button" className="pk-b3 pk-b3--green kl-act" onClick={() => { track('krst_support', { pick: 'yes' }); enter('/pack/profile/edit#misia'); }}>{tx('list.support', 'I want to support')}</button>
+              {paid && <p className="kl-lead">{tx('list.thanks', 'Thank you! You are now {rank}. Your support goes to growing DOGYPT and to dogs in need.', { rank: t(`pack.seal.${paid}`) })}</p>}
+              {cancelled && !paid && <p>{tx('list.cancelled', 'The payment did not go through. You can try again or continue for free.')}</p>}
+              {!IS_APP && !paid && <div className="kl-acts2">
+                <button type="button" className="pk-b3 pk-b3--green kl-act" onClick={() => { track('krst_support', { pick: 'yes' }); setCancelled(false); setRanksOpen(true); }}>{tx('list.support', 'I want to support')}</button>
                 <button type="button" className="pk-b3 pk-b3--paper kl-act" onClick={() => { track('krst_support', { pick: 'later' }); setOpen(''); }}>{tx('list.later', 'Maybe later')}</button>
               </div>}
             </ListRow>
@@ -290,14 +329,37 @@ export function KrstGainScreen() {
               {!IS_APP && <p>{email
                 ? tx('list.app', 'You sign in with {email}, we send you a code.', { email })
                 : tx('list.appNo', 'You sign in with your e-mail, we send you a code.')}</p>}
-              {!IS_APP && store && <button type="button" className="kr-link" onClick={() => enter()}>{tx('list.web', 'Continue on the web')}</button>}
+              {/* PC (C, Matej 13. 12.): obchod by poslal PC na úvodnú stránku — QR kód na `/get` sa naskenuje telefónom. */}
+              {!IS_APP && store && !PHONE && <div className="kl-qr"><QRCodeSVG value="https://dogypt.com/get" size={128} bgColor="transparent" fgColor="#1E150B" level="M" /><p>{tx('list.qr', 'Scan it with your phone and get the app.')}</p></div>}
             </ListRow>
           </div>
         </motion.div>
       </div>
-      {!IS_APP && store
-        ? <button type="button" className="hf-cta hf-dock" onClick={() => { track('krst_get_app'); setKrst(false); window.location.href = '/get'; }}>{tx('list.get', 'Get the app')}</button>
-        : <button type="button" className="hf-cta hf-dock" onClick={() => enter()}>{tx('gain.enter', 'Continue to the app')}</button>}
+      {/* KONIEC (B + C, Matej 13. 12.): appka → do appky · web v telefóne, appka v obchodoch → Stiahnuť appku + malé
+          „Pokračovať na webe“ · PC → Pokračovať na webe (QR je v riadku Prístup do appky) · kým appka nie je v obchodoch → webová appka. */}
+      {IS_APP || !store
+        ? <button type="button" className="hf-cta hf-dock" onClick={() => enter()}>{tx('gain.enter', 'Continue to the app')}</button>
+        : PHONE
+          ? <>
+              <button type="button" className="hf-cta hf-dock kl-dock-up" onClick={() => { track('krst_get_app'); setKrst(false); window.location.href = '/get'; }}>{tx('list.get', 'Get the app')}</button>
+              <button type="button" className="kl-webcta" onClick={() => { track('krst_web_instead'); enter(); }}>{tx('list.web', 'Continue on the web')}</button>
+            </>
+          : <button type="button" className="hf-cta hf-dock" onClick={() => { track('krst_web_pc'); enter(); }}>{tx('list.web', 'Continue on the web')}</button>}
+      {ranksOpen && !IS_APP && (
+        <div className="kl-ranks hf-pale" role="dialog" aria-modal="true">
+          <div className="hf-topbar flex-shrink-0"><PageTopBar brandBack onBack={() => setRanksOpen(false)} /></div>
+          <div className="hf-stage"><div className="vs-col">
+            <Suspense fallback={null}>
+              <RanksLayer cancelled={cancelled} onDone={(qs) => {
+                setRanksOpen(false);
+                const r = new URLSearchParams(qs).get('rank') as Rank | null;
+                if (r) setPaid(r); // hodnosť už platí (mesačne) — `vstupne` vráti 409 → „owned“
+                track('krst_support_done', { qs });
+              }} />
+            </Suspense>
+          </div></div>
+        </div>
+      )}
     </div>
   );
 }

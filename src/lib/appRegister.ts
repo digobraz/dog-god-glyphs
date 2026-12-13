@@ -65,7 +65,7 @@ export type RegisterError = 'photo' | 'email' | 'save' | 'send' | 'lost' | 'reje
 /** Zapíše psov z flowu ako hostí a pošle kód na e-mail z flowu. Store NEČISTÍ — to až po overení kódu
  *  (kým človek nezadá kód, môže sa vrátiť opraviť e-mail a flow má ešte dáta). */
 /** `opts.onboard` = nový onboarding (10. 12. 2026): psi idú BEZ heroglyfu, server ich označí ako nezapečatených. */
-export async function registerFreeInApp(lang: string, opts: { onboard?: boolean; krst?: boolean } = {}): Promise<{ ok: boolean; error?: RegisterError; rejected?: string[] }> {
+export async function registerFreeInApp(lang: string, opts: { onboard?: boolean; krst?: boolean; human?: Record<string, unknown> } = {}): Promise<{ ok: boolean; error?: RegisterError; rejected?: string[] }> {
   const s = useDogyptStore.getState();
   const email = s.email.trim();
   if (!s.dogName) return { ok: false, error: 'lost' };
@@ -119,7 +119,9 @@ export async function registerFreeInApp(lang: string, opts: { onboard?: boolean;
     return { ok: false, error: 'save' };
   }
   try {
-    const { data } = await callLogin({ action: 'send', email: email.toLowerCase(), lang });
+    // Vstup (13. 12. 2026): odpovede o človeku idú na server UŽ TERAZ — kto kód overí na inom zariadení, nepríde o ne
+    // (inak Služobník LVL 0). Server ich zapíše len tam, kde ešte nič nie je; po overení ich prepíše `saveHuman` z tohto zariadenia.
+    const { data } = await callLogin({ action: 'send', email: email.toLowerCase(), lang, ...(opts.human ? { human: opts.human } : {}) });
     if (!data.ok) return { ok: false, error: 'send' };
     savePending({
       masked: String(data.masked), codeLength: Number(data.codeLength) || 6, dogs: [], email: email.toLowerCase(), save: true,
