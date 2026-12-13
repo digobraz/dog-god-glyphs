@@ -3097,11 +3097,23 @@ ${mobCSS(`(max-width:${PALE_PC_MIN - 1}px)`, `
   html.papyrus3d .trp-mheader.is-search .trp-mheader-cats{display:none;}
   html.papyrus3d .trp-mlist{padding-top:calc(var(--trp-mheader-h,159px) + 12px);}
   html.papyrus3d .trp-mheader.is-search .trp-mheader-row2{order:2;flex:1 1 100%;min-width:0;}
-  /* 4 ROVINY 2×2 (Matej 13. 12. 2026: *„skús to urobiť 2x2 nie 4 vedľa seba, lebo v iných jazykoch sa to nezmestí“*; len DEV):
-     dve rady po dvoch dlaždiciach, ikonka vedľa názvu; filter ostáva vedľa prepínača (lupa a filter sa nespájajú). */
-  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw>button{height:40px;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:clip;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mheader-row2{align-self:center;}
+  /* HLAVIČKA A (Matej 13. 12. 2026: *„dajme A… po kliku na výber sa ten drop dá nad všetko a nebude vidno tie 4 možnosti“*), len DEV:
+     rovina = lapisová pilulka ▾ vedľa avatara; prepínač 2×2 je ZÁVOJ pod hlavičkou, kým je otvorený, lišty na mape zmiznú.
+     Lupa a filter sú na mape v ľavej lište, v zozname prvý riadok (pole + filter). Zoom zmizol (prsty). */
+  html.papyrus3d .trp-root.von-a .trp-planepill{height:44px;margin:0 auto 0 8px;padding:0 12px;gap:6px;border-radius:16px;font:400 18px/1 'LT Museum',serif;letter-spacing:0;text-transform:none;white-space:nowrap;}
+  html.papyrus3d .trp-root.von-a .trp-planepill img.trp-sysico{width:24px!important;height:24px!important;}
+  html.papyrus3d .trp-root.von-a .trp-mheader-cats.pk-p3d-sw{display:none;}
+  html.papyrus3d .trp-root.von-a.plane-open .trp-mheader-cats.pk-p3d-sw{display:grid;position:absolute;left:12px;right:12px;top:calc(100% + 8px);z-index:950;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;gap:8px;padding:8px;background:var(--p3d-card);box-shadow:0 3px 0 var(--p3d-ink),0 12px 24px var(--p3d-sh);}
+  html.papyrus3d .trp-root.von-a.plane-open .trp-mheader-cats.pk-p3d-sw>button{height:72px;flex-direction:column;gap:6px;font-size:16px!important;}
+  html.papyrus3d .trp-root.von-a.plane-open .trp-mheader-cats.pk-p3d-sw>button img.trp-sysico{width:32px!important;height:32px!important;}
+  html.papyrus3d .trp-root.von-a.plane-open .trp-ctlstack{display:none!important;}
+  html.papyrus3d .trp-root.von-a .trp-zoomgroup{display:none!important;}
+  html.papyrus3d .trp-root.von-a .trp-ctlstack{top:calc(var(--trp-mheader-h,80px) + 12px)!important;}
+  html.papyrus3d .trp-root.von-a .trp-ctlstack--left{right:auto!important;left:16px;margin-top:36px;} /* pod popisom mapy (POI © OSM) */
+  html.papyrus3d .trp-root.von-a .trp-ctlstack--left .trp-stylebtn{position:relative;}
+  html.papyrus3d .trp-root.von-a:not(.mlist-active) .trp-mfilterwrap{display:none;}
+  html.papyrus3d .trp-root.von-a.is-bazaar.mlist-active .trp-mheader-row2{display:none;}
+  html.papyrus3d .trp-root.von-a .trp-mheader-row2{flex:1 1 100%;order:3;}
   html.papyrus3d .trp-mlupa{flex:none;display:grid;place-items:center;width:44px;height:40px;margin:0 auto 0 8px;padding:0;border:0;background:none;cursor:pointer;}
   html.papyrus3d .trp-mfcount{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:${LAPIS.grad};color:${LAPIS.ink};font:600 12px/1 'Space Grotesk',sans-serif;}
   /* Zoznam a Mapa: stoja NAD dokom, plus vytŕča 20 px nad lištu (84 + 20) a tlačidlo ho nesmie prekryť */
@@ -4334,6 +4346,8 @@ export default function PackMap() {
   const [placeQuery, setPlaceQuery] = useState('');
   // Appka: pole hľadania sa otvára lupou vedľa fotky a na ten čas nahradí prepínač Výlety / Podujatia.
   const [mSearchOpen, setMSearchOpen] = useState(false);
+  // HLAVIČKA A (Matej 13. 12. 2026: *„dajme A“*): rovina je pilulka ▾, výber 2×2 sa rozbalí ako závoj nad všetkým. Len DEV.
+  const [planeOpen, setPlaneOpen] = useState(false);
   const [placeSug, setPlaceSug] = useState<PlaceSug[]>([]);
   /**
    * 🔴 HĽADANIE MLČALO PRI NULE (audit `/map`, opravené 17. 9. 2026). Ponuka sa
@@ -5005,6 +5019,7 @@ export default function PackMap() {
   useEffect(() => {
     if (!BAZAAR_ON) return;
     const u = new URL(window.location.href);
+    setPlaneOpen(false);
     if (activeCat === 'bazaar') setMSearchOpen(false);
     if (activeCat === 'trips') u.searchParams.delete('rovina'); else u.searchParams.set('rovina', activeCat);
     if (u.href !== window.location.href) window.history.replaceState(window.history.state, '', u.href);
@@ -7222,7 +7237,7 @@ export default function PackMap() {
   };
 
   return (
-    <div className={`trp-root${mobileView === 'list' ? ' mlist-active' : ''}${mg ? ' trp-root--mg' : ''}`}>
+    <div className={`trp-root${mobileView === 'list' ? ' mlist-active' : ''}${mg ? ' trp-root--mg' : ''}${APP_NEW && BAZAAR_ON ? ' von-a' : ''}${planeOpen ? ' plane-open' : ''}${activeCat === 'bazaar' ? ' is-bazaar' : ''}`}>
       <style>{FORCE_M ? CSS + FORCE_M_PC_CSS : CSS}</style>
       {unwalk && (
         <UnwalkConfirm
@@ -7736,7 +7751,7 @@ export default function PackMap() {
           .trp-status-row" logika, i15 bod 1 — km/✓/★/ADD TRIP), (2) search +
           Activity/Difficulty/Crowd + FILTER (sort) icon. Replaces the floating .trp-topbar on
           ≤760px. Visible in BOTH mobile map/list views. */}
-      <div className={`trp-mheader${placeSug.length > 0 || placeEmpty ? ' has-sug' : ''}${APP_NEW && mSearchOpen ? ' is-search' : ''}${APP_NEW && BAZAAR_ON ? ' is-4' : ''}`} ref={mheaderRef}>
+      <div className={`trp-mheader${placeSug.length > 0 || placeEmpty ? ' has-sug' : ''}${APP_NEW && mSearchOpen ? ' is-search' : ''}`} ref={mheaderRef}>
         {/* 2026-08-03 (Matej: „na mobil je toho veľa... potrebujem to vylepšiť tak aby to viac
             dýchalo"): mobilný status riadok UŽ NIE JE zdieľaný trojdielny split z desktopu.
             Desktop (.trp-topbar) ostáva 1:1 ako bol („na PC je to v skutku fajn"), mobil dostal
@@ -7763,8 +7778,15 @@ export default function PackMap() {
               <img src={sysSrc('tripstats')} alt="" />
             </button>
           )}
+          {APP_NEW && BAZAAR_ON && (
+            <button type="button" className="trp-planepill pk-b3 pk-b3--lapis" aria-haspopup="true" aria-expanded={planeOpen} onClick={() => setPlaneOpen((v) => !v)}>
+              <img src={activeCat === 'bazaar' ? '/icons/sys/market.webp' : activeCat === 'events' ? '/icons/sys/pridaj-podujatie.webp' : '/icons/kruhy/trip.webp'} alt="" className="trp-sysico" />
+              <span>{activeCat === 'bazaar' ? (t('pack.bazaar.title') === 'pack.bazaar.title' ? 'Market' : t('pack.bazaar.title')) : activeCat === 'events' ? t('pack.map.catEvents') : t('pack.map.catTrips')}</span>
+              <ThinArrow dir={planeOpen ? 'up' : 'down'} size={14} />
+            </button>
+          )}
           {/* V Markete lupa v hlavičke NIE JE — hľadá pole „Čo zháňaš?“ hneď pod hlavičkou (Matej 13. 12. 2026 večer, len pri Markete). */}
-          {APP_NEW && !(BAZAAR_ON && activeCat === 'bazaar') && (
+          {APP_NEW && !BAZAAR_ON && (
             <button type="button" className={`trp-mlupa${pcPanel ? ' pk-b3 pk-b3--gold' : ''}`} aria-label={t('pack.map.searchPlace')} aria-expanded={mSearchOpen}
               onClick={() => { if (mSearchOpen) setPlaceQuery(''); setMSearchOpen((v) => !v); }}>
               <SearchMark size={24} />
@@ -7784,7 +7806,7 @@ export default function PackMap() {
           {renderHeaderRight(MAP_SKIN !== 'pale')}
         </div>
         <div className="trp-mheader-row2" ref={mPlaceBoxRef}>
-          {(!APP_NEW || mSearchOpen) && <div className={`trp-mapsearch${APP_NEW ? ' pk-p3d-input' : ''}`}>
+          {(!APP_NEW || mSearchOpen || (BAZAAR_ON && mobileView === 'list')) && <div className={`trp-mapsearch${APP_NEW ? ' pk-p3d-input' : ''}`}>
             <img src={APP_NEW ? '/icons/sys/lupa.webp' : ICON('globe')} alt="" className={APP_NEW ? 'trp-sysico' : undefined} />
             {/* Pole hladania bolo UPLNE NEME: bez placeholdera aj bez aria-label, takze
                 v hlavicke stala prazdna pilulka s ikonkou zemegule a clovek nemal ako
@@ -8572,6 +8594,19 @@ export default function PackMap() {
               </div>
             </div>
 
+            {/* HLAVIČKA A: ľavá lišta = lupa + filter (zrkadlo pravej s vrstvami a polohou). Len DEV. */}
+            {APP_NEW && BAZAAR_ON && (
+              <div className="trp-ctlstack trp-ctlstack--left">
+                <button type="button" className={`trp-stylebtn pk-b3 pk-b3--paper${mSearchOpen ? ' on' : ''}`} aria-label={t('pack.map.searchPlace')} aria-expanded={mSearchOpen}
+                  onClick={() => { if (mSearchOpen) setPlaceQuery(''); setMSearchOpen((v) => !v); }}>
+                  <img src="/icons/sys/lupa.webp" alt="" className="trp-sysico" />
+                </button>
+                <button type="button" className="trp-stylebtn pk-b3 pk-b3--paper" aria-label={t('pack.map.filters')} aria-expanded={filterSheetOpen} onClick={() => setFilterSheetOpen(true)}>
+                  <img src="/icons/sys/filter.webp" alt="" className="trp-sysico" />
+                  {activeFilterCount > 0 && <b className="trp-mfcount">{activeFilterCount}</b>}
+                </button>
+              </div>
+            )}
             {/* pravý vertikálny ovládací stack — vrstvy mapy, zoom, moja poloha (AllTrails vzor) */}
             <div className="trp-ctlstack">
               {/* Rozbaľovací panel vrstiev (integračná vlna, spec-hmla.md) — nahrádza staré jedno
