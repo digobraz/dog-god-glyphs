@@ -12,7 +12,10 @@ import { NEW_HEROFLOW } from '@/lib/flowMode';
  * mení len omylom a hlavička bez vlajky je pokojnejšia. Starý (LIVE) flow nemení.
  */
 const LANG_STEPS = ['/heroglyph/photo', '/heroglyph/name'];
+// Vstup (/join): jazyk len na prvom kroku `hello` — na webe je to prvá obrazovka, v appke ho vybral na bráne
+// (Matej 14. 12. 2026: kroky bez jazyka, šípka späť ostáva).
 function langHiddenAt(path: string): boolean {
+  if (path.startsWith('/join/')) return path !== '/join/hello';
   if (!NEW_HEROFLOW) return false;
   const inFlow = path.startsWith('/heroglyph/') || path === '/checkout';
   return inFlow && !LANG_STEPS.includes(path);
