@@ -6789,6 +6789,8 @@ export default function PackMap() {
               onClick={() => {
                 pickedPlaceRef.current = s.name.trim();
                 setMapTarget({ ll: [s.lat, s.lon], zoom: placeZoom(s.type) });
+                // 🐾 stojí tam naše miesto (útulok, služba, útulňa)? → PoiLayer otvorí jeho kartu (13. 12. 2026)
+                if (s.type === 'poi') window.dispatchEvent(new CustomEvent('dogypt:poi-focus', { detail: { lat: s.lat, lon: s.lon, name: s.name } }));
                 setPlaceQuery(s.name);
                 setPlaceSug([]);
                 setMSearchOpen(false);

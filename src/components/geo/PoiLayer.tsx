@@ -220,9 +220,32 @@ export function PoiLayer({ minZoom = POI_MIN_ZOOM, tiles = false, drawing = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 🔎 Výber návrhu v hľadaní mapy (PackMap → `dogypt:poi-focus`): keď do 250 m stojí náš bod, otvorí sa jeho karta.
+  // Matej 13. 12. 2026: „dám lupu, napíšem útulok a kliknem — nič sa nedeje" (mapa sa posunula, ale nič sa neotvorilo).
+  const focusRef = useRef<{ lat: number; lon: number; name: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!tiles) return;
+    const on = (e: Event) => { focusRef.current = { ...(e as CustomEvent).detail, at: Date.now() }; setMoveTick((n) => n + 1); };
+    window.addEventListener('dogypt:poi-focus', on);
+    return () => window.removeEventListener('dogypt:poi-focus', on);
+  }, [tiles]);
+
   // Hook sa volá VŽDY, aj keď `tiles` nie je zapnuté — podmienené volanie hooku React
   // nedovolí. Vypnutý vráti prázdno a nesiahne na sieť.
   const tilePoints: PoiTilePoint[] = usePoiTiles(map, tiles && zoom >= minZoom, zoom, moveTick);
+
+  useEffect(() => {
+    const f = focusRef.current;
+    if (!f || !tilePoints.length) return;
+    if (Date.now() - f.at > 15000) { focusRef.current = null; return; }
+    const d = (p: { lat: number; lon: number }) => Math.hypot((p.lat - f.lat) * 111320, (p.lon - f.lon) * 75000);
+    const near = tilePoints.filter((p) => placeKindOf(p.t) && d(p) < 250 && (SLUZBY_ON || !p.t.startsWith('svc_')));
+    if (!near.length) return; // dlaždica ešte nemusí byť načítaná — skúsi sa pri ďalšom dotiahnutí
+    const low = (x?: string) => (x ?? '').toLowerCase();
+    near.sort((a, b) => Number(low(b.name).includes(low(f.name)) || low(f.name).includes(low(b.name))) - Number(low(a.name).includes(low(f.name)) || low(f.name).includes(low(a.name))) || d(a) - d(b));
+    focusRef.current = null;
+    setSel({ ...near[0] });
+  }, [tilePoints]);
 
   const items = useMemo(() => {
     if (zoom < minZoom) return [];

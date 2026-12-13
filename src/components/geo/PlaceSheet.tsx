@@ -217,13 +217,14 @@ export function PlaceSheet({ point, kind, posts, drawing = false, onClose, tx }:
   const addBtn = <AddButton tx={tx} points={!scoredHere} onClick={() => setForm(true)} />;
 
   if (wide) {
-    return createPortal(
-      <aside className="plc-side" aria-label={name}>
+    // 🖥️ PC = OKNO V STREDE so závojom (Matej 13. 12. 2026: „klikom vedľa sa nezruší… panel by som centroval na PC“).
+    // Do 13. 12. tu bol bočný panel `.plc-side` vpravo — nedal sa zavrieť klikom mimo. PackPopup to vie (závoj + Esc).
+    return (
+      <PackPopup label={name} onClose={onClose} className="plc-full">
         <style>{PLACE_SHEET_CSS}</style>
-        <div className="plc-side-body">{detail}</div>
-        <div className="plc-dock">{addBtn}</div>
-      </aside>,
-      document.body,
+        {detail}
+        <div className="plc-dock plc-dock--sticky">{addBtn}</div>
+      </PackPopup>
     );
   }
 
