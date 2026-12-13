@@ -41,8 +41,8 @@ const PUPPY: FoundPuppy[] = ['yes', 'no', 'unknown'];
 
 const CSS = `
 .fnd-prog{display:flex;gap:${S.xs}px;}
-.fnd-prog i{flex:1;height:${S.xs}px;border-radius:${PACK_R.pill}px;background:${T.hairline};}
-.fnd-prog i.on{background:${LAPIS.edge};}
+.fnd-prog span{flex:1;height:${S.xs}px;border-radius:${PACK_R.pill}px;background:${T.hairline};}
+.fnd-prog span.on{background:${LAPIS.edge};}
 .fnd-map{position:relative;width:100%;height:320px;border-radius:${PACK_R.tile}px;overflow:hidden;border:1px solid ${T.border};}
 .fnd-map .sosn-canvas{position:absolute;inset:0;cursor:crosshair;}
 .fnd-loc{position:absolute;left:${S.sm}px;top:${S.sm}px;z-index:800;width:auto;background:${T.card};}
@@ -261,7 +261,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
     <>
       {prog && (
         <>
-          <div className="fnd-prog" aria-hidden>{[1, 2, 3, 4].map((i) => <i key={i} className={i <= prog ? 'on' : ''} />)}</div>
+          <div className="fnd-prog" aria-hidden>{[1, 2, 3, 4].map((i) => <span key={i} className={i <= prog ? 'on' : ''} />)}</div>
           <p className="sos-eyebrow">{s('pack.sos.found.step', { n: prog, t: 4 })}</p>
         </>
       )}
