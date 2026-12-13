@@ -8,7 +8,7 @@ import { FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
 import { FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
-import { callLogin, readPending, registerFreeInApp, savePending } from '@/lib/appRegister';
+import { callLogin, readPending, registerFreeInApp, savePending, sendLoginCode } from '@/lib/appRegister';
 import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
 import { appTarget } from '@/lib/appStores';
@@ -58,7 +58,7 @@ const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
-type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number } };
+type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number }; regSig?: string };
 const ONB_KEY = 'dogypt_onboard_v1';
 const readOnb = (): Onb => {
   try { return { now: 1, passed: 0, years: 3, bond: '', needs: [], types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
@@ -542,23 +542,41 @@ export function OnboardFlow() {
     const angels = kept.filter((c) => c.life === 'deceased').length;
     const pending = { alive: Math.max(0, onb.now - (kept.length - angels)), angels: Math.max(0, onb.passed - angels) };
     setOnb({ pending } as Partial<Onb>);
-    void register({ pending });
+    // Späť z ďalších krokov a znova „Vytvoriť konto“ bez zmeny = žiadny druhý zápis (13. 12. 2026).
+    if (onb.regSig && onb.regSig === regSig()) { go('bond'); return; }
+    void register();
   };
+  /** Podpis zápisu: e-mail, meno, počty a mená psov. Zmena čohokoľvek = nový zápis na serveri. */
+  const regSig = () => {
+    const st = useDogyptStore.getState();
+    return JSON.stringify([st.email.trim().toLowerCase(), st.ownerName.trim(), onb.now, onb.passed, st.dogName, st.extraDogs.map((d) => d.name)]);
+  };
+  const humanOf = (cur: Onb) => ({ dogBond: cur.bond || undefined, needs: cur.needs.length ? cur.needs : undefined, ...(cur.needs.includes('other') && cur.needsOther?.trim() ? { needsOther: cur.needsOther.trim().slice(0, 120) } : {}), yearsWithDogs: cur.years, ...(cur.pending ? { dogsPending: cur.pending } : {}) });
 
-  // ── ŠTÍT → zápis + kód ──
-  const register = async (extra: Partial<Onb> = {}) => {
+  // ── TVOJI PSI → zápis na server (e-mail + psi), BEZ kódu: kód odíde až po otázkach (`toCode`) ──
+  const register = async () => {
     if (busy) return;
     setBusy(true); setErr(null);
-    const cur = { ...readOnb(), ...extra };
-    const r = await registerFreeInApp(lang, { onboard: true, human: { dogBond: cur.bond || undefined, needs: cur.needs.length ? cur.needs : undefined, ...(cur.needs.includes('other') && cur.needsOther?.trim() ? { needsOther: cur.needsOther.trim().slice(0, 120) } : {}), yearsWithDogs: cur.years, ...(cur.pending ? { dogsPending: cur.pending } : {}) } });
+    const r = await registerFreeInApp(lang, { onboard: true, sendCode: false });
     setBusy(false);
     if (!r.ok) {
       setErr(r.error === 'email' ? tx('errEmail', 'Check your e-mail address.') : r.error === 'photo' ? tx('errPhoto', 'The photo is still uploading. Try again in a moment.') : tx('errSave', 'Something went wrong. Try again.'));
       return;
     }
-    setOnb({ rejected: [], recheck: false });
+    setOnb({ rejected: [], recheck: false, regSig: regSig() });
     track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length, first: onb.now === 1 && onb.passed === 0, years: onb.years });
     go('bond');
+  };
+
+  // ── ČO ŤA ZAUJÍMA → kód (aj s odpoveďami o človeku) ──
+  const toCode = async () => {
+    if (busy) return;
+    setBusy(true); setErr(null);
+    const r = await sendLoginCode(lang, useDogyptStore.getState().email, humanOf(readOnb()));
+    setBusy(false);
+    if (!r.ok) { setErr(tx('errSave', 'Something went wrong. Try again.')); return; }
+    setCode('');
+    go('code');
   };
 
   const verify = async () => {
@@ -573,7 +591,7 @@ export function OnboardFlow() {
       savePending(null);
       clearVstupDraft(); // účet je overený — ďalej drží koncept server (krst)
       // Odpovede o človeku do profilu JA (to isté pole `human`, žiadne nové miesto na údaje o človeku).
-      await saveHuman({ dogBond: onb.bond || undefined, needs: onb.needs.length ? onb.needs : undefined, ...(onb.needs.includes('other') && onb.needsOther?.trim() ? { needsOther: onb.needsOther.trim().slice(0, 120) } : {}), yearsWithDogs: onb.years, ...(onb.pending ? { dogsPending: onb.pending } : {}) }).catch(() => null);
+      await saveHuman(humanOf(onb)).catch(() => null);
       track('onboard_verified');
       // Číslo psa sa pri Vstupe NEPRIDEĽUJE (Matej 12. 12.: B — až pri krste s fotkou).
       // Odhalenie odznaku SLUŽOBNÍK — na webe aj v appke; ďalej vedie jeho tlačidlo (`leave`).
@@ -729,7 +747,8 @@ export function OnboardFlow() {
           );
         })}</div>
         <p className="ob-later">{picked.length}/{NEEDS_MAX}</p>
-        <button type="button" className="hf-cta hf-dock" disabled={picked.length < 1} onClick={() => { track('onboard_needs', { needs: picked }); go('code'); }}>{tx('continue', 'Continue')}</button>
+        {err && <p className="ob-err">{err}</p>}
+        <button type="button" className="hf-cta hf-dock" disabled={picked.length < 1 || busy} onClick={() => { track('onboard_needs', { needs: picked }); void toCode(); }}>{busy ? tx('pack.sending', 'Sending the code…') : tx('continue', 'Continue')}</button>
       </div>
     );
   } else if (step === 'pack') {
@@ -739,7 +758,7 @@ export function OnboardFlow() {
     const ok = !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase()) && onb.now + onb.passed >= 1;
     body = (
       <div className="ob-hello has-dock">
-        {head('pack', 'Me, the dog person', 'Let me write you down. Remember every dog you have been a master to in your life.')}
+        {head('pack', 'Me, the dog person', 'Remember every dog you have been a master to in your life.')}
         <div className="hf-block hf-carved ob-pack"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
           <div className="ob-pk-me">
             <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
@@ -802,13 +821,16 @@ export function OnboardFlow() {
   } else {
     const pend = readPending();
     body = (<>
-      {head('code', 'One last thing', 'We sent a code to {mail}.', { mail: pend?.masked || '' })}
+      {/* Celý e-mail, nie maskovaný — je to vlastné zariadenie a preklep musí byť VIDNO (13. 12. 2026). */}
+      {head('code', 'One last thing', 'We sent a code to {mail}.', { mail: pend?.email || pend?.masked || '' })}
       <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         <input className="ob-code" inputMode="numeric" autoComplete="one-time-code" maxLength={pend?.codeLength || 6} value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={'•'.repeat(pend?.codeLength || 6)} />
         {err && <p className="ob-err">{err}</p>}
         <button type="button" className="hf-cta hf-dock" disabled={busy || code.length < (pend?.codeLength || 6)} onClick={verify}>{tx('code.cta', 'Confirm')}</button>
         <button type="button" className="hf-skip" onClick={resend}>{tx('code.again', 'Send the code again')}</button>
+        {/* Preklep v e-maile: späť na Ja, psíčkar — po oprave nový zápis (iný podpis) a nový kód na správnu adresu. */}
+        <button type="button" className="hf-skip" onClick={() => { savePending(null); go('pack'); }}>{tx('code.change', 'Change e-mail')}</button>
       </div></div>
     </>);
   }

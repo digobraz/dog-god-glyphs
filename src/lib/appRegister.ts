@@ -66,7 +66,7 @@ export type RegisterError = 'photo' | 'email' | 'save' | 'send' | 'lost' | 'reje
 /** Zapíše psov z flowu ako hostí a pošle kód na e-mail z flowu. Store NEČISTÍ — to až po overení kódu
  *  (kým človek nezadá kód, môže sa vrátiť opraviť e-mail a flow má ešte dáta). */
 /** `opts.onboard` = nový onboarding (10. 12. 2026): psi idú BEZ heroglyfu, server ich označí ako nezapečatených. */
-export async function registerFreeInApp(lang: string, opts: { onboard?: boolean; krst?: boolean; human?: Record<string, unknown> } = {}): Promise<{ ok: boolean; error?: RegisterError; rejected?: string[] }> {
+export async function registerFreeInApp(lang: string, opts: { onboard?: boolean; krst?: boolean; sendCode?: boolean; human?: Record<string, unknown> } = {}): Promise<{ ok: boolean; error?: RegisterError; rejected?: string[] }> {
   const s = useDogyptStore.getState();
   const email = s.email.trim();
   if (!s.dogName) return { ok: false, error: 'lost' };
@@ -122,13 +122,21 @@ export async function registerFreeInApp(lang: string, opts: { onboard?: boolean;
     console.error('app register (guest) error:', e);
     return { ok: false, error: 'save' };
   }
+  // Vstup (13. 12. 2026): zápis (e-mail + psi na serveri) je na konci kroku Tvoji psi, KÓD až po otázkach —
+  // príde, keď ho človek naozaj potrebuje, a nesie aj odpovede na vzťah a záujmy (`sendLoginCode`).
+  if (opts.sendCode === false) return { ok: true };
+  return sendLoginCode(lang, email, opts.human);
+}
+
+/** Pošle prihlasovací kód a zapamätá si čakajúce overenie. `human` = odpovede o človeku zo Vstupu:
+ *  server ich zapíše len tam, kde ešte nič nie je; po overení ich prepíše `saveHuman` z tohto zariadenia
+ *  (kto kód overí na inom zariadení, nepríde o ne — inak Služobník LVL 0). */
+export async function sendLoginCode(lang: string, email: string, human?: Record<string, unknown>): Promise<{ ok: boolean; error?: RegisterError }> {
   try {
-    // Vstup (13. 12. 2026): odpovede o človeku idú na server UŽ TERAZ — kto kód overí na inom zariadení, nepríde o ne
-    // (inak Služobník LVL 0). Server ich zapíše len tam, kde ešte nič nie je; po overení ich prepíše `saveHuman` z tohto zariadenia.
-    const { data } = await callLogin({ action: 'send', email: email.toLowerCase(), lang, ...(opts.human ? { human: opts.human } : {}) });
+    const { data } = await callLogin({ action: 'send', email: email.trim().toLowerCase(), lang, ...(human ? { human } : {}) });
     if (!data.ok) return { ok: false, error: 'send' };
     savePending({
-      masked: String(data.masked), codeLength: Number(data.codeLength) || 6, dogs: [], email: email.toLowerCase(), save: true,
+      masked: String(data.masked), codeLength: Number(data.codeLength) || 6, dogs: [], email: email.trim().toLowerCase(), save: true,
     });
     return { ok: true };
   } catch {
