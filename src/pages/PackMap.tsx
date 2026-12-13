@@ -3097,6 +3097,14 @@ ${mobCSS(`(max-width:${PALE_PC_MIN - 1}px)`, `
   html.papyrus3d .trp-mheader.is-search .trp-mheader-cats{display:none;}
   html.papyrus3d .trp-mlist{padding-top:calc(var(--trp-mheader-h,159px) + 12px);}
   html.papyrus3d .trp-mheader.is-search .trp-mheader-row2{order:2;flex:1 1 100%;min-width:0;}
+  /* 4 ROVINY (13. 12. 2026, DEV): prepínač cez celú šírku ako v AINUBISE, ikonka nad názvom, filter hore pri lupe. */
+  html.papyrus3d .trp-mheader.is-4 .trp-mfilterwrap{display:none;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw{flex:0 0 100%;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw>button{height:60px;flex-direction:column;justify-content:center;gap:4px;font-size:14px!important;line-height:1;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw>button img.trp-sysico{width:28px!important;height:28px!important;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mlupa{margin:0 0 0 8px;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mfilter4{position:relative;margin:0 auto 0 0;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mfilter4 img.trp-sysico{width:24px!important;height:24px!important;}
   html.papyrus3d .trp-mlupa{flex:none;display:grid;place-items:center;width:44px;height:40px;margin:0 auto 0 8px;padding:0;border:0;background:none;cursor:pointer;}
   html.papyrus3d .trp-mfcount{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:${LAPIS.grad};color:${LAPIS.ink};font:600 12px/1 'Space Grotesk',sans-serif;}
   /* Zoznam a Mapa: stoja NAD dokom, plus vytŕča 20 px nad lištu (84 + 20) a tlačidlo ho nesmie prekryť */
@@ -7723,7 +7731,7 @@ export default function PackMap() {
           .trp-status-row" logika, i15 bod 1 — km/✓/★/ADD TRIP), (2) search +
           Activity/Difficulty/Crowd + FILTER (sort) icon. Replaces the floating .trp-topbar on
           ≤760px. Visible in BOTH mobile map/list views. */}
-      <div className={`trp-mheader${placeSug.length > 0 || placeEmpty ? ' has-sug' : ''}${APP_NEW && mSearchOpen ? ' is-search' : ''}`} ref={mheaderRef}>
+      <div className={`trp-mheader${placeSug.length > 0 || placeEmpty ? ' has-sug' : ''}${APP_NEW && mSearchOpen ? ' is-search' : ''}${APP_NEW && BAZAAR_ON ? ' is-4' : ''}`} ref={mheaderRef}>
         {/* 2026-08-03 (Matej: „na mobil je toho veľa... potrebujem to vylepšiť tak aby to viac
             dýchalo"): mobilný status riadok UŽ NIE JE zdieľaný trojdielny split z desktopu.
             Desktop (.trp-topbar) ostáva 1:1 ako bol („na PC je to v skutku fajn"), mobil dostal
@@ -7754,6 +7762,14 @@ export default function PackMap() {
             <button type="button" className={`trp-mlupa${pcPanel ? ' pk-b3 pk-b3--gold' : ''}`} aria-label={t('pack.map.searchPlace')} aria-expanded={mSearchOpen}
               onClick={() => { if (mSearchOpen) setPlaceQuery(''); setMSearchOpen((v) => !v); }}>
               <SearchMark size={24} />
+            </button>
+          )}
+          {/* 4 ROVINY (Matej 13. 12. 2026: *„urobme horný header väčší ako je pri ainubisovi“*, len DEV pod BAZAAR_ON):
+              prepínač berie celú šírku ako v AINUBISE, filter sa preto presunul sem, vedľa lupy. */}
+          {APP_NEW && BAZAAR_ON && (
+            <button type="button" className="trp-mlupa trp-mfilter4" aria-label={t('pack.map.filters')} aria-expanded={filterSheetOpen} onClick={() => setFilterSheetOpen(true)}>
+              <img src="/icons/sys/filter.webp" alt="" className="trp-sysico" />
+              {activeFilterCount > 0 && <b className="trp-mfcount">{activeFilterCount}</b>}
             </button>
           )}
           {/* ⛔ TRIPLIST Z MOBILNEJ HLAVIČKY ODIŠIEL 3. 10. 2026 (Matej: *„tlačidlo triplist zrušme
@@ -7821,6 +7837,8 @@ export default function PackMap() {
           {eventsHint && <AinubisBubble className="trp-eventshint" role="status">{t('pack.map.eventsSoon')}</AinubisBubble>}
           <button type="button" role="tab" aria-selected={activeCat === 'events'} aria-disabled={!EVENTS_LIVE} className={(activeCat === 'events' ? 'on' : EVENTS_LIVE ? '' : 'is-locked') + (APP_NEW && activeCat === 'events' ? ' pk-b3 pk-b3--lapis' : '')} onClick={pickEvents}>{APP_NEW && <img src="/icons/sys/pridaj-podujatie.webp" alt="" className="trp-sysico" />}{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
           {BAZAAR_ON && <button type="button" role="tab" aria-selected={activeCat === 'bazaar'} className={(activeCat === 'bazaar' ? 'on' : '') + (APP_NEW && activeCat === 'bazaar' ? ' pk-b3 pk-b3--lapis' : '')} onClick={() => setActiveCat('bazaar')}>{APP_NEW && <img src="/icons/sys/market.webp" alt="" className="trp-sysico" />}{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'Market' : t('pack.bazaar.title')}</button>}
+          {/* Sniffer = štvrtá rovina (Matej 13. 12.). Rajón na mape ešte nie je postavený, preto zatiaľ otvorí /pack/sniffer (lock §8.1). */}
+          {APP_NEW && BAZAAR_ON && <button type="button" role="tab" aria-selected={false} onClick={() => navigate('/pack/sniffer')}><img src="/icons/sys/pridaj-sniffer.webp" alt="" className="trp-sysico" />{t('pack.feed.sniffer.topic')}</button>}
         </div>
       </div>
 
