@@ -132,12 +132,14 @@ const servantTier = (y: number) => S_FROM.reduce((t, f, i) => (y >= f ? i : t), 
 function ListRow({ id, i, open, onToggle, done, icon, title, doneLabel, children }: { id: string; i: number; open: boolean; onToggle: (id: string) => void; done: boolean; icon: ReactNode; title: ReactNode; doneLabel: string; children: ReactNode }) {
   return (
     <div className={`kl-row${open ? ' is-open' : ''}${done ? '' : ' is-todo'}`}>
-      {/* HOTOVO naskakuje postupne zhora (Matej 13. 12.: „daj to podľa teba“) — sumár sa „odškrtáva“ pred očami. */}
-      {done && <span className="kl-pill" style={{ ['--i' as string]: i } as CSSProperties}>{doneLabel}</span>}
       <button type="button" className="kl-head" aria-expanded={open} onClick={() => onToggle(id)}>
         <span className="kl-ico">{icon}</span>
         <span className="kl-t">{title}</span>
-        <svg className="kl-chev" viewBox="0 0 24 24" fill="none" stroke="#A07423" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+        {/* Namiesto pilulky HOTOVO a šípky: deliaca čiara + fajka (Matej 13. 12., nákres). Fajka naskakuje postupne
+            zhora; nedokončený krok má tú istú fajku vyblednutú (vzor P3D „nevyplnená téma“). */}
+        <span className="kl-done" role="img" aria-label={done ? doneLabel : undefined}>
+          <img className={done ? 'is-on' : 'is-off'} src="/icons/sys/fajka.webp" alt="" style={{ ['--i' as string]: i } as CSSProperties} />
+        </span>
       </button>
       {open && <div className="kl-body">{children}</div>}
     </div>
@@ -151,12 +153,14 @@ const KL_CSS = `
 .kl-row { position: relative; border-radius: 16px; background: linear-gradient(180deg, #FFFDF7, #F6EAD0); border: 2.5px solid #2B2116;
   box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 4px 0 #B3822D; }
 .kl-row.is-todo { border-color: #16307A; box-shadow: inset 0 0 0 1px rgba(22,48,122,.35), 0 4px 0 #0A1A4A; }
-.kl-pill { position: absolute; top: -12px; right: 12px; padding: 4px 10px; border-radius: 999px; background: #3D7A4E; color: #F4EBD6; font-size: 10px; font-weight: 700; letter-spacing: .26em; line-height: 1.2; text-transform: uppercase; border: 2px solid #FFFDF7; box-shadow: 0 2px 0 rgba(30,60,38,.55);
-  animation: klPop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(.35s + var(--i, 0) * .22s); }
 @keyframes klPop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .kl-pill { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kl-done img.is-on { animation: none; } }
+.kl-done { align-self: stretch; display: flex; align-items: center; padding-left: 12px; border-left: 2px solid #2B2116; }
+.kl-done img { width: 34px; height: 34px; object-fit: contain; }
+.kl-done img.is-on { animation: klPop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(.35s + var(--i, 0) * .22s); }
+.kl-done img.is-off { opacity: .3; filter: grayscale(1); }
 /* Ikonky +15 % (56 → 64) a vyrovnané na Sieň psov, ktorá kresbou vypĺňa celý štvorec (Matej 13. 12.). */
-.kl-head { display: grid; grid-template-columns: 64px 1fr 16px; gap: 14px; align-items: center; width: 100%; padding: 8px 14px; background: none; border: 0; cursor: pointer; text-align: left; color: #2B2013; }
+.kl-head { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; width: 100%; padding: 8px 14px; background: none; border: 0; cursor: pointer; text-align: left; color: #2B2013; }
 .kl-ico { width: 64px; height: 64px; display: grid; place-items: center; }
 .kl-ico img { width: 64px; height: 64px; object-fit: contain; }
 .kl-ico img.is-servant { scale: 1.45; }
@@ -165,7 +169,7 @@ const KL_CSS = `
 html .hf-pale .kl-row .kl-t, html[data-flow-p3d] .hf-pale .kl-row .kl-t { display: flex; align-items: center; gap: 8px; font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700; font-size: 22px; line-height: 1.1; color: #2B2013; }
 .kl-tag { flex: none; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; border-radius: 999px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2B2013; background: #FFFDF7; border: 1.5px solid #B3822D; }
 .kl-tag--lapis { color: #EFD79A; border-color: #0A1A4A; background: linear-gradient(180deg, #26619C, #0A1A4A); }
-.kl-tag--green { color: #F4EBD6; border-color: #2E5E3B; background: #3D7A4E; }
+.kl-tag--green { color: #2E6B3F; border-color: #3D7A4E; background: transparent; } /* ZDARMA = zelený obrys, nie plná (Matej 13. 12.) */
 /* Nadpis: logo medzi dvoma zlatými čiarami, ktoré do strán blednú. */
 .kl-crest { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 360px; margin: 0 auto; }
 .kl-crest i { flex: 1; height: 2px; border-radius: 999px; background: linear-gradient(90deg, rgba(201,154,63,0), #C99A3F); }
@@ -178,8 +182,6 @@ html body .hf-stage.kr-stage.kl-stage > * { margin-top: 0 !important; }
 .kl-acts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html .hf-pale .kl-act { width: 100%; min-height: 44px; padding: 8px 6px; font-size: 14px !important; letter-spacing: .02em !important; white-space: nowrap; }
 html .hf-pale .kl-acts2 .kl-act { font-size: 13px !important; }
-.kl-chev { width: 16px; height: 16px; transition: transform .2s; }
-.kl-row.is-open .kl-chev { transform: rotate(180deg); }
 .kl-body { padding: 0 14px 14px 92px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .kl-body p { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(43,32,19,.85); }
 .kl-body p.kl-lead { font-size: 15px; font-weight: 700; color: #2B2013; }
@@ -187,7 +189,7 @@ html .hf-pale .kl-acts2 .kl-act { font-size: 13px !important; }
 .kl-dogs span { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(201,154,63,.7); font-size: 12px; color: #2B2013; background: rgba(255,250,236,.6); }
 .kl-ico .is-rank { filter: drop-shadow(0 0 6px rgba(255,200,90,.9)); }
 @media (max-width: 380px) { .kl-body { padding-left: 14px; } }
-@media (max-height: 700px) { .kl-list { gap: 14px; } .kl-head { padding: 2px 12px; } .kl-ico, .kl-ico img { width: 56px; height: 56px; } .kl-head { grid-template-columns: 56px 1fr 16px; } }
+@media (max-height: 700px) { .kl-list { gap: 14px; } .kl-head { padding: 2px 12px; } .kl-ico, .kl-ico img { width: 56px; height: 56px; } .kl-head { grid-template-columns: 56px 1fr auto; } }
 `;
 
 export function KrstGainScreen() {
@@ -232,6 +234,8 @@ export function KrstGainScreen() {
   };
   const names = dogs.map((d) => d.name).join(tx('list.and', ' and '));
   const nums = dogs.map((d) => d.n).filter((n): n is number => typeof n === 'number').sort((a, b) => a - b);
+  // Náhľad na DEV (`?dev=1`, storyboard) nemá zapísaného psa, a teda ani číslo — ukáž vzorové, nech je pilulka vidno.
+  if (!nums.length && import.meta.env.DEV) nums.push(11);
   const y = years ?? 0;
   const doneL = tx('list.done', 'Done');
 
