@@ -118,9 +118,10 @@ export async function readKrstDraft(): Promise<KrstDraft | null> {
   return d;
 }
 
-/** Vloží koncept do prázdneho storu a vráti krok, kde krst pokračuje. */
-export function resumeKrstDraft(d: KrstDraft): string | null {
-  if (useDogyptStore.getState().dogName) return null; // táto karta už koncept má (sessionStorage)
+/** Vloží koncept do storu a vráti krok, kde krst pokračuje. O tom, či ho použiť, rozhoduje úvod krstu PRI NAČÍTANÍ
+ *  (store bez psa = karta nemá vlastný koncept). ⚠️ Nie tu podľa `dogName`: úvod medzitým volá `loadKrstDogs()`, ktoré
+ *  store naplní holým psom z DB — kontrola by koncept vždy zahodila a autosave by ho prepísal prázdnym (E2E 13. 12.). */
+export function resumeKrstDraft(d: KrstDraft): string {
   applyDraft(useDogyptStore, d.data);
   return d.path;
 }
