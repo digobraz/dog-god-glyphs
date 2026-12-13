@@ -95,7 +95,7 @@ export const NEEDS = [
   { id: 'training', icon: '/icons/sys/den-training.webp' },
   { id: 'compete', icon: '/icons/sys/den-contest.webp' },
   { id: 'help', icon: '/icons/sys/misia-help.webp' },
-  { id: 'sport', icon: '/icons/sys/typ-aktivita.webp' },
+  { id: 'sport', icon: '/icons/sys/den-play.webp' },
   { id: 'other', icon: '/icons/sys/ceruzka.webp' },
 ] as const;
 const NEEDS_MAX = 3;
@@ -362,6 +362,10 @@ html body .hf-stage.ob-top-stage > * { margin-top:clamp(0px, (100dvh - 680px) * 
 /* Nízke okno (iPhone SE, PC 724 px): hlavička sa stiahne, ale ZASE ROVNAKO na všetkých krokoch. */
 @media (max-height:760px) { .ob-top { gap:4px; } .ob-top .ob-h1 { padding-top:9px; } .ob-top .ob-h1 { font-size:24px; } .ob-top .ob-sub { font-size:15px; } .ob-top .ob-gap { height:4px; }
   .ob-servant .tx { display:none; } .ob-shield { width:128px; height:128px; } }
+/* ČO ŤA ZAUJÍMA bez scrollu (Matej 13. 12. 2026: *„je scroll - vypni“*). V appke je okno nižšie o bezpečné okraje
+   (~780 px na iPhone 17 Pro) a krok pretiekol o 6 px, na iPhone SE o 18 px. Hlavička ostáva rovnaká na všetkých krokoch,
+   zhustia sa len dlaždice (výška 44 = Apple minimum na dotyk). */
+@media (max-height:820px) and (max-width:767px) { html .hf-pale .ob-need { min-height:44px; padding-top:3px; padding-bottom:3px; } .ob-needs { gap:6px; } }
 @media (max-height:760px) and (min-width:768px) { .ob-door { min-height:128px; } .ob-door img { width:112px; height:112px; } }
 /* Tvoja svorka (12. 12.): riadok = ikonka (živý/anjel) + meno; pod nimi človek. */
 .ob-pk { display:flex; align-items:center; gap:10px; width:100%; }
