@@ -270,7 +270,11 @@ const MOBILE_BP = 1023;
 // 🗺️ VEREJNÁ MAPA `/map` NA PC = ROZLOŽENIE APPKY (Matej 11. 11. 2026, variant A). Verejná mapa sa otvára vo VLASTNEJ
 // karte (planétka na webe /app), preto stačí rozhodnúť pri načítaní modulu: mobilné pravidlá sa vtedy vložia bez media
 // query a desktopové vypadnú. Pre každého iného je výsledné CSS doslova to isté ako pred zmenou (žiadna kópia pravidiel).
-const FORCE_M = onPublicMap();
+// 🎨 ČLENSKÁ MAPA NA PC = TO ISTÉ (Matej 13. 12. 2026: *„chcem aby sme mali dobrý dizajn a nie starý — všade aj v apke aj na pc“*).
+// Pod APP_NEW (papyrus 3D) ide aj `/pack/map` na PC v rozložení appky; starý zlatý odliatok s pieskovcom (`.trp-sidebar`,
+// `.trp-topbar` z 27. 8.) ostáva len pre `APP_NEW=false`. Členom sa NESKRÝVAJÚ roviny ani SOS/správy (to je len verejná mapa).
+const ON_PUBLIC_MAP = onPublicMap();
+const FORCE_M = APP_NEW || ON_PUBLIC_MAP;
 const mobCSS = (mq: string, css: string) => (FORCE_M ? css : `@media ${mq}{${css}}`);
 const pcCSS = (mq: string, css: string) => (FORCE_M ? '' : `@media ${mq}{${css}}`);
 // Zoznam na verejnej mape: od 1024 px PEVNÝ panel vľavo (šírka PANEL_W, s ňou ráta aj rámovanie mapy), prepínač zmizne;
@@ -290,7 +294,7 @@ const FORCE_M_PC_CSS = `@media (min-width:768px){
      Bez prepínača Výlety/Podujatia a bez SOS/správ/zvončeka; fotky 2×, planétka väčšia, pes menší; km · výlety · krajiny;
      Štatistiky · lupa · filter. Tlačidlá mapy (vrstvy, zoom, poloha) idú POD panel. */
   html.papyrus3d .trp-root .trp-mheader{left:auto;right:16px;top:16px;width:auto;max-width:calc(100% - ${PANEL_W + 32}px);flex-direction:row;flex-wrap:nowrap;align-items:center;gap:16px;padding:12px 16px 12px 24px;border:3px solid var(--p3d-gold);border-radius:16px;box-shadow:0 0 0 2px var(--p3d-ink),0 7px 0 2px var(--p3d-gold-solid),0 13px 18px var(--p3d-sh);-webkit-mask-image:none;mask-image:none;}
-  html.papyrus3d .trp-root .trp-mheader-cats,html.papyrus3d .trp-root .trp-mheader .trp-headright{display:none!important;}
+  ${ON_PUBLIC_MAP ? 'html.papyrus3d .trp-root .trp-mheader-cats,html.papyrus3d .trp-root .trp-mheader .trp-headright{display:none!important;}' : '.pk-dock-band{z-index:960!important;}'}
   html.papyrus3d .trp-root .trp-mheader-status{flex:none;height:auto;top:0;display:flex;align-items:center;gap:16px;}
   html.papyrus3d .trp-root .trp-mheader-status .trp-midentity{flex:none;width:auto;height:84px;display:flex;align-items:center;gap:24px;}
   html.papyrus3d .trp-root .trp-mheader-status .trp-avs{position:relative;inset:auto;flex:none;width:104px;height:84px;display:block;}
@@ -309,10 +313,14 @@ const FORCE_M_PC_CSS = `@media (min-width:768px){
   html.papyrus3d .trp-root .trp-mheader .trp-mstatsbtn img{width:28px;height:28px;}
   html.papyrus3d .trp-root .trp-mheader-row2{display:flex;align-items:center;gap:8px;flex:none;}
   html.papyrus3d .trp-root .trp-ctlstack{top:156px;}
+  /* Ľavá lišta (lupa + filter) by ležala POD panelom zoznamu → posun vedľa neho (13. 12.). */
+  html.papyrus3d .trp-root .trp-ctlstack--left{left:${PANEL_W + 16}px!important;}
   /* Filter sa vysunie POD panel v jeho šírke, nie cez celé okno (Matej 11. 11.). Šírku a spodok panela meria efekt pcPanel. */
   html.papyrus3d .trp-msheet{left:auto;right:16px;bottom:auto;top:calc(var(--trp-hd-b,140px) + 16px);width:var(--trp-hd-w,640px);max-height:calc(100vh - var(--trp-hd-b,140px) - 32px);border:3px solid var(--p3d-gold);border-radius:16px;box-shadow:0 0 0 2px var(--p3d-ink),0 7px 0 2px var(--p3d-gold-solid),0 13px 18px var(--p3d-sh);}
   html.papyrus3d .trp-msheet .trp-msheet-top .pk-grab,html.papyrus3d .trp-msheet .pk-grab{display:none;}
-}`;
+}
+/* Členská mapa: hlavička nesie aj SOS/správy → pod 1400 px sa nezmestí aj s km·výlety·krajiny, čísla idú preč (13. 12.). */
+${ON_PUBLIC_MAP ? '' : '@media (min-width:1024px) and (max-width:1399px){html.papyrus3d .trp-root .trp-mheader .trp-pcstats{display:none;}}'}`;
 
 
 // (bod 4) so the selected trail centers in the map area actually visible next to the panel.
