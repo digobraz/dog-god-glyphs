@@ -21,7 +21,7 @@
 //   · značky a TRIPWISH z mapy vo feede nie sú (`FeedMapCard.tsx`) · návrat z výletu/Sniffera na to isté miesto feedu
 // 🔴 PRÁZDNE JE PRÁZDNE. Chýbajúce dáta sa nenahrádzajú vymyslenými osobami ani číslami — čo potrebuje server
 //    (cudzí autori, lajky výletov a citátov, komentáre výletu, ankety), je v `feedData.ts` a v zozname migrácií.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent } from 'react';
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { canStepBack } from '@/lib/stepBack';
 import { SearchMark } from '@/components/pack/SysIcon';
@@ -30,7 +30,8 @@ import { useToast } from '@/hooks/use-toast';
 import { usePackIdentity } from '@/components/pack/usePackIdentity';
 import { usePackUser } from '@/hooks/usePackUser';
 import { PendingDogsCard } from '@/components/pack/PendingDogsCard';
-import { CareHome } from '@/components/pack/dogs/DogCalendar';
+// Lazy: statický import ťahal celý kalendár (vault, FeedAinubis) do balíka DOMOVa a rozbil delenie balíkov (/pack).
+const CareHome = lazy(() => import('@/components/pack/dogs/DogCalendar').then((m) => ({ default: m.CareHome })));
 import { useProfile } from '@/components/pack/profile/packProfile';
 import { PACK_THEME, PACK_R, PACK_SPACE, PACK_TEXT, PACK_HEAD, PACK_COL_PAD, FONT_TITLE, FONT_UI, PILL_CSS, MEDALLION_CSS, PAPER_BG } from '@/components/pack/packTheme';
 import { AINUBIS } from '@/components/pack/ainubisSkin';
@@ -697,7 +698,7 @@ export function PackFeed() {
         </>) : (<>
           <div className="pkf-top">
             {/* KALENDÁR SVORKY (13. 12. 2026): nad výletmi, len keď je termín do 30 dní; ťuk = /pack/dogs záložka Kalendár. */}
-            {CARE_ON && !dogsLoading && <CareHome dogs={dogs} tx={tx} />}
+            {CARE_ON && !dogsLoading && <Suspense fallback={null}><CareHome dogs={dogs} tx={tx} /></Suspense>}
             {trips.length ? <TripStrip trips={trips.slice(0, 8)} /> : firstLoad && <SkelTrips />}
           </div>
           {/* TÉMY — tie isté štítky ako pri pridávaní príspevku (`postTags.ts`), kruhy s príbehovým prstencom (kolo 6). */}
