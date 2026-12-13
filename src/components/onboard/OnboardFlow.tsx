@@ -49,7 +49,10 @@ import { snapshot, applyDraft } from '@/lib/flowDraft';
 // *„onboarding má byť rýchly catch človeka a jeho emailu"*), psíčkar patrí do druhého onboardingu (heroflow/wizard v appke).
 // Poradie (Matej 12. 12. 2026): najprv vzťah a záujmy, potom počty; mená psov + človek na JEDNEJ obrazovke („Tvoja svorka");
 // odznak SLUŽOBNÍK = odhalenie na konci, po overení kódu. Fotka, narodenie a číslo psa patria krstu.
-const STEPS = ['hello', 'bond', 'needs', 'count', 'pack', 'code', 'badge'] as const;
+// Matej 13. 12. 2026: *„uvítanie ainubis a potom hneď ja psíčkar… do 3 dali pod email tie dva bloky psy dnes a predtým?
+// a do 4 roky v službe a rozpísaná svorka"* → pack = človek + počty, count = mená psov + roky. Konto (a kód) vzniká na konci
+// kroku 4 — zápis potrebuje meno aspoň prvého psa; kód príde, kým človek odpovedá na vzťah a záujmy, overí sa v `code`.
+const STEPS = ['hello', 'pack', 'count', 'bond', 'needs', 'code', 'badge'] as const;
 /** Staré adresy krokov (záložky, rozpísaný zápis) → nová obrazovka. */
 const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
 type Step = typeof STEPS[number];
@@ -523,8 +526,8 @@ export function OnboardFlow() {
     }
     st.setExtraDogs(extras);
     setActive(MAIN_DOG_ID);
-    track('onboard_count', { now: onb.now, passed: onb.passed, first: onb.first, years: onb.years });
-    go('pack');
+    track('onboard_count', { now: onb.now, passed: onb.passed });
+    go('count');
   };
   const addDog = (life: 'alive' | 'deceased') => {
     const st = useDogyptStore.getState();
@@ -559,8 +562,8 @@ export function OnboardFlow() {
       return;
     }
     setOnb({ rejected: [], recheck: false });
-    track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length });
-    go('code');
+    track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length, first: onb.first, years: onb.years });
+    go('bond');
   };
 
   const verify = async () => {
@@ -629,7 +632,7 @@ export function OnboardFlow() {
           // Matej 11. 12.: *„obrázky by mali byť v jednotlivých CTA = klikateľné bloky obrázok + popis"* —
           // dlaždica `.hf-pick` (materiál voľby z heroflowu), značka = dopravná (biely kruh, zelený/červený lem).
           <div className="ob-choice">
-            <button type="button" className="hf-pick is-pale ob-door ok" onClick={() => { track('onboard_hello', { dog: true }); go('bond'); }}>
+            <button type="button" className="hf-pick is-pale ob-door ok" onClick={() => { track('onboard_hello', { dog: true }); go('pack'); }}>
               <img src="/icons/sys/brana-so-psom.webp" alt="" />
               <span className="tx"><b>{tx('hello.yes', 'I have a dog')}</b><small>{tx('hello.ok', 'Entry allowed')}</small></span>
             </button>
@@ -649,23 +652,24 @@ export function OnboardFlow() {
     // Kolo 9 (Matej 11. 12.: *„všetko na sebe natlačené a malinké… aby to vyzeralo ľahko a jednoducho"*): DVE skupiny —
     // 12. 12.: dve dlaždice (psy dnes · psy predtým) a pod nimi blok Počet rokov v službe na celú šírku.
     const yearOpts = [...(onb.yearsSet ? [] : [{ value: '', label: '—' }]), ...Array.from({ length: YEARS_SELECT + 1 }, (_, i) => ({ value: i, label: String(i) }))];
+    // 13. 12.: KROK 4 = mená psov (počty z kroku 3) + prvý pes + roky v službe. Na konci vzniká konto a odíde kód.
+    const ok4 = cardDone(main) && onb.yearsSet && onb.now + onb.passed >= 1;
     body = (
       <div className="ob-hello has-dock">
-        {head('count', 'Your dogs', 'Remember every dog you have been a master to in your life.')}
-        <div className="ob-qs">
-          <div className="ob-q">
-            <img src="/icons/sys/zivuca-legenda.webp" alt="" />
-            <span className="q">{tx('count.qNow', 'Dogs today')}</span>
-            <PaleSelect width={92} value={onb.now} ariaLabel={tx('count.qNow', 'Dogs today')} options={num(10)}
-              onChange={(v) => setOnb({ now: +v, ...(+v !== 1 ? { first: false } : {}) })} />
+        {head('count', 'Your dogs', 'What are their names? The rest you can fill in later in the app.')}
+        {/* Matej 12. 12.: do 3 psov riadky pod sebou, od 4 mriežka 2 stĺpcov v okne s vlastným posúvaním — obrazovka ostáva rovnako vysoká. */}
+        <div className="hf-block hf-carved ob-pack"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
+          <p className="hf-legend ob-pk-you">{tx('pack.dogs', 'Your pack')}{cards.length > 1 ? ` · ${cards.length}` : ''}</p>
+          <div className={cards.length > 3 ? 'ob-pkgrid' : 'ob-pkrows'}>
+            {cards.map((c, i) => (
+              <label key={c.key} className="ob-pk">
+                <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
+                <input className="hf-field ob-name" placeholder={i === 0 ? tx('pack.dogName', 'Dog’s name') : tx('dogN', 'Dog {n}', { n: String(i + 1) })}
+                  value={c.name} maxLength={60} onChange={(e) => patchCard(c.key, { name: e.target.value })} />
+              </label>
+            ))}
           </div>
-          <div className={`ob-q${onb.first ? ' is-off' : ''}`}>
-            <img src="/icons/sys/psi-anjel.webp" alt="" />
-            <span className="q">{tx('count.qPassed', 'Dogs before')}</span>
-            <PaleSelect width={92} value={onb.first ? 0 : onb.passed} ariaLabel={tx('count.qPassed', 'Dogs before')} options={num(20)}
-              onChange={(v) => setOnb({ passed: +v, ...(+v > 0 ? { first: false } : {}) })} />
-          </div>
-        </div>
+        </div></div>
         {/* Prvý pes v živote dáva zmysel LEN pri jedinom psovi a nule psov predtým (Matej: *„ako môže byť prvý, keď predtým už mal?"*). */}
         {onb.now === 1 && onb.passed === 0 && (
           <button type="button" className={`ob-tick${onb.first ? ' on' : ''}`} aria-pressed={onb.first} onClick={() => setOnb({ first: !onb.first, passed: 0 })}>
@@ -680,7 +684,8 @@ export function OnboardFlow() {
           <PaleSelect width={92} value={onb.yearsSet ? y : ''} ariaLabel={tx('count.yearsTitle', 'Years of service')} options={yearOpts}
             onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
         </div>
-        <button type="button" className="hf-cta hf-dock" disabled={onb.now + onb.passed < 1 || !onb.yearsSet} onClick={toDogs}>{tx('continue', 'Continue')}</button>
+        {err && <p className="ob-err">{err}</p>}
+        <button type="button" className="hf-cta hf-dock" disabled={!ok4 || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta3', 'Create account')}</button>
       </div>
     );
   } else if (step === 'bond') {
@@ -735,38 +740,38 @@ export function OnboardFlow() {
           );
         })}</div>
         <p className="ob-later">{picked.length}/{NEEDS_MAX}</p>
-        <button type="button" className="hf-cta hf-dock" disabled={picked.length < 1} onClick={() => { track('onboard_needs', { needs: picked }); go('count'); }}>{tx('continue', 'Continue')}</button>
+        <button type="button" className="hf-cta hf-dock" disabled={picked.length < 1} onClick={() => { track('onboard_needs', { needs: picked }); go('code'); }}>{tx('continue', 'Continue')}</button>
       </div>
     );
   } else if (step === 'pack') {
     // TVOJA SVORKA (Matej 12. 12. 2026): *„na jednej obrazovke by boli mená psov, majiteľa a e-mail… žiadna fotka ani
     // narodeniny"*. Riadky = počty z kroku Tvoji psi (živí → živá legenda, zosnulí → psí anjel). Stačí meno prvého psa.
-    const ok = cardDone(main) && !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase());
+    // 13. 12.: KROK 3 = človek (meno, e-mail) + počty psov (dnes / predtým). Ďalej `toDogs` pripraví karty na mená.
+    const ok = !!s.ownerName.trim() && EMAIL_RE.test(s.email.trim().toLowerCase()) && onb.now + onb.passed >= 1;
     body = (
       <div className="ob-hello has-dock">
-        {head('pack', 'Me, the dog person', 'What are your names, pack?')}
-        {/* Matej 12. 12.: *„ak 1–3 psy, riadky pod sebou; ak viac, musíme vymyslieť nejaké karty… aby nevytvorili scroll
-            a nenarušili štruktúru onboardingu"*. Človek hore (pevne), psi pod ním: do 3 riadky, od 4 mriežka 2 stĺpcov
-            v okne s vlastným posúvaním — obrazovka ostáva rovnako vysoká, nech je psov koľkokoľvek. */}
+        {head('pack', 'Me, the dog person', 'Let me write you down. Remember every dog you have been a master to in your life.')}
         <div className="hf-block hf-carved ob-pack"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
           <div className="ob-pk-me">
             <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
             <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
           </div>
-          <p className="hf-legend ob-pk-you">{tx('pack.dogs', 'Your pack')}{cards.length > 1 ? ` · ${cards.length}` : ''}</p>
-          <div className={cards.length > 3 ? 'ob-pkgrid' : 'ob-pkrows'}>
-            {cards.map((c, i) => (
-              <label key={c.key} className="ob-pk">
-                <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
-                <input className="hf-field ob-name" placeholder={i === 0 ? tx('pack.dogName', 'Dog’s name') : tx('dogN', 'Dog {n}', { n: String(i + 1) })}
-                  value={c.name} maxLength={60} onChange={(e) => patchCard(c.key, { name: e.target.value })} />
-              </label>
-            ))}
-          </div>
-          {cards.length > 1 && <p className="ob-later">{tx('laterNote', 'The others you can fill in later in the app.')}</p>}
         </div></div>
-        {err && <p className="ob-err">{err}</p>}
-        <button type="button" className="hf-cta hf-dock" disabled={!ok || busy} onClick={finishPack}>{busy ? tx('pack.sending', 'Sending the code…') : tx('pack.cta3', 'Create account')}</button>
+        <div className="ob-qs">
+          <div className="ob-q">
+            <img src="/icons/sys/zivuca-legenda.webp" alt="" />
+            <span className="q">{tx('count.qNow', 'Dogs today')}</span>
+            <PaleSelect width={92} value={onb.now} ariaLabel={tx('count.qNow', 'Dogs today')} options={num(10)}
+              onChange={(v) => setOnb({ now: +v, ...(+v !== 1 ? { first: false } : {}) })} />
+          </div>
+          <div className={`ob-q${onb.first ? ' is-off' : ''}`}>
+            <img src="/icons/sys/psi-anjel.webp" alt="" />
+            <span className="q">{tx('count.qPassed', 'Dogs before')}</span>
+            <PaleSelect width={92} value={onb.first ? 0 : onb.passed} ariaLabel={tx('count.qPassed', 'Dogs before')} options={num(20)}
+              onChange={(v) => setOnb({ passed: +v, ...(+v > 0 ? { first: false } : {}) })} />
+          </div>
+        </div>
+        <button type="button" className="hf-cta hf-dock" disabled={!ok} onClick={toDogs}>{tx('continue', 'Continue')}</button>
       </div>
     );
   } else if (step === 'badge') {

@@ -154,7 +154,7 @@ const FLOW_ORDER_NEW = [
 /** Vyberá poradie podľa toho, ktorý vstup naozaj beží (`@/lib/flowMode`). */
 const FLOW_ORDER = NEW_HEROFLOW ? FLOW_ORDER_NEW : FLOW_ORDER_OLD;
 /** NOVÝ ONBOARDING `/join/*` (10. 12. 2026) — vlastné poradie pre ten istý pruh (`OnboardFlow.tsx`). */
-const JOIN_ORDER = ['/join/hello', '/join/bond', '/join/needs', '/join/count', '/join/pack', '/join/code', '/join/badge'];
+const JOIN_ORDER = ['/join/hello', '/join/pack', '/join/count', '/join/bond', '/join/needs', '/join/code', '/join/badge']; // poradie 13. 12. 2026 (OnboardFlow STEPS)
 
 const STORAGE_KEY = 'dogypt-flow-skin';
 export type FlowSkin = 'pale' | 'dark';
