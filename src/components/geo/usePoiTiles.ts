@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as LeafletMap } from 'leaflet';
 import { IS_APP } from '@/lib/isApp';
+import { SLUZBY_ON } from '@/lib/packFlags';
 
 /** Musí sedieť s `TILE_DEG` v `plany/gen-poi-tiles.mjs` — je to jediné číslo, ktoré si
  *  generátor a načítavač veria naslepo. Kontrola je nižšie: index nesie `tileDeg` a pri
@@ -53,6 +54,19 @@ type TileIndex = { v: number; tileDeg: number; types: string[]; attribution: str
 // 📱 Appka dlaždice NEMÁ v balíku (`scripts/app-bez-poi.mjs`, R3 21. 11. 2026) — ťahá ich z webu.
 // `VITE_POI_BASE` = test appky proti náhľadu (`go-live --preview`) skôr, než dáta pôjdu na dogypt.com.
 const BASE = IS_APP ? ((import.meta.env.VITE_POI_BASE as string) || 'https://dogypt.com/poi/v2') : '/poi/v2';
+
+// 🐾 SLUŽBY (13. 12. 2026) sú v SAMOSTATNEJ sade dlaždíc `/poi/sluzby-v1/` — staré verzie appky v obchodoch
+// čítajú `/poi/v2` z dogypt.com a neznámy typ `svc_*` by nakreslili ako 📍. Tá istá mriežka, ten istý tvar.
+const SVC_BASE = BASE.replace(/\/poi\/v2$/, '/poi/sluzby-v1');
+let svcIndexPromise: Promise<Set<string> | null> | null = null;
+let svcSet: Set<string> | null = null;
+function loadSvcIndex(): Promise<Set<string> | null> {
+  svcIndexPromise ||= fetch(`${SVC_BASE}/index.json`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: TileIndex | null) => (svcSet = j && j.tileDeg === TILE_DEG ? new Set(j.tiles) : null))
+    .catch(() => null);
+  return svcIndexPromise;
+}
 
 const tileCache = new Map<string, PoiTilePoint[]>();
 const inFlight = new Set<string>();
@@ -97,14 +111,17 @@ async function fetchTile(id: string): Promise<void> {
   if (tileCache.has(id) || inFlight.has(id)) return;
   inFlight.add(id);
   try {
-    const r = await fetch(`${BASE}/${id}.json`);
-    if (!r.ok) throw new Error(String(r.status));
+    const urls = [...(tileSet?.has(id) ? [`${BASE}/${id}.json`] : []), ...(svcSet?.has(id) ? [`${SVC_BASE}/${id}.json`] : [])];
+    const parts = await Promise.all(urls.map(async (u) => {
+      const r = await fetch(u);
+      if (!r.ok) throw new Error(String(r.status));
+      return (await r.json()) as Record<string, Array<[number, number, string?, (number | null)?, PoiTileExtra?]>>;
+    }));
     // Poziční n-tica z generátora: [lat, lon] · [lat, lon, meno] · [lat, lon, meno, výška] ·
     // [lat, lon, meno, výška, extra]. Prázdne meno / `null` výška pri bode s `extra` je zámer,
     // nie chyba dát — preto `name || undefined` a `elev != null`.
-    const raw = (await r.json()) as Record<string, Array<[number, number, string?, (number | null)?, PoiTileExtra?]>>;
     const pts: PoiTilePoint[] = [];
-    for (const [t, arr] of Object.entries(raw)) {
+    for (const [t, arr] of parts.flatMap((raw) => Object.entries(raw))) {
       for (const [lat, lon, name, elev, x] of arr) {
         pts.push({
           t: t === 'lake' ? LAKE_T[x?.lt ?? 'j'] : t, lat, lon,
@@ -150,9 +167,9 @@ export function usePoiTiles(map: LeafletMap, enabled: boolean, zoom: number, mov
     if (!enabled) return;
     let cancelled = false;
     (async () => {
-      const idx = await loadIndex();
+      const [idx] = await Promise.all([loadIndex(), SLUZBY_ON ? loadSvcIndex() : null]);
       if (!idx || cancelled || !alive.current) return;
-      const want = tileIdsFor(map).filter((id) => tileSet?.has(id) && !tileCache.has(id));
+      const want = tileIdsFor(map).filter((id) => (tileSet?.has(id) || svcSet?.has(id)) && !tileCache.has(id));
       if (!want.length) return;
       // Fronta so stropom súbežnosti. `Promise.all` nad celým zoznamom by pri prvom otvorení
       // mapy vystrelil všetky dlaždice naraz a pobil sa s podkladovou mapou o linku.
