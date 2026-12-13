@@ -22,7 +22,8 @@ const VerseOfTheDay = lazy(() => import('@/components/pack/VerseOfTheDay').then(
 const PlanAskCard = lazy(() => import('@/components/pack/PlanAskCard').then((m) => ({ default: m.PlanAskCard })));
 import { Gateways } from '@/components/pack/Gateways';
 import { useProfile } from '@/components/pack/profile/packProfile';
-import { PendingDogsCard } from '@/components/pack/PendingDogsCard';
+// Lazy: statický import z Pack.tsx aj PackFeed.tsx zlial Pack.tsx do zdieľaného balíka a zhodil build (start-app-after-curtain).
+const PendingDogsCard = lazy(() => import('@/components/pack/PendingDogsCard').then((m) => ({ default: m.PendingDogsCard })));
 import { DEV_FULL, PLANNING_LIVE, APP_NEW } from '@/lib/packFlags';
 import { DEV_NOAUTH, DEV_MOCK_DOGS, DEV_MOCK_USER } from '@/lib/devMockDogs';
 import { getAccessibleDogIds } from '@/lib/dogRights';
@@ -304,7 +305,7 @@ function PackLegacy() {
         <AmbientOrbs />
 
         {/* ČAKAJÚ NA ZÁPIS (11. 12. 2026) — psy z /join, ktorých človek nezapísal; počet klesá s každým pridaným psom, × ju schová. */}
-        <PendingDogsCard dogs={dogs} />
+        <Suspense fallback={null}><PendingDogsCard dogs={dogs} /></Suspense>
 
         {/* ── JA + SVORKA (`HeroCard`) z DOMOVA ODIŠLO 23. 10. 2026 — Matej: „1blok je už teraz
             aplikovaný v /profile = vymaž ho z homepage". Meno, psy, DEVOTION a BONES nesie
