@@ -200,7 +200,7 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
       </div>
 
       {l.description && <p className="bzd-desc">{l.description}</p>}
-      {l.condition && <p className="bz-note">{tx('pack.bazaar.condition', 'Condition')}: {l.condition}</p>}
+      {l.condition && <p className="bz-note">{tx('pack.bazaar.condition', 'Condition')}: {tx(`pack.bazaar.cond.${l.condition}`, l.condition)}</p>}
 
       <div className="bzd-acts" role="group">
         <button type="button" aria-pressed={marks.liked(l.id)} aria-label={tx('pack.feed.act.like', 'Like')} onClick={() => marks.toggle(l.id, 'like')}><LikeMark on={marks.liked(l.id)} /></button>
@@ -225,9 +225,6 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
             </span>
           </div>
         )}
-        {stats && (
-          <div className="bzd-meta"><RatingPaws stars={stats.avg} size={16} gap={3} /><span>{stats.avg.toLocaleString(loc, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} · {tx('pack.bazaar.reviews.count', '{n} reviews', { n: stats.n })}</span></div>
-        )}
       </div>
 
       {mine ? (
@@ -244,24 +241,8 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
         </div>
       )}
 
-      {/* RECENZIE — packy (nie hviezdičky). Vlastný inzerát nehodnotím. */}
-      <section className="bz" style={{ gap: S.sm }}>
-        <h2 className="bz-lbl">{tx('pack.bazaar.reviews', 'Reviews')} · {reviews.length}</h2>
-        <div className="bzd-box" style={{ ...PACK_BOX.subblock }}>
-          {reviews.length === 0 && <p className="bz-note">{tx('pack.bazaar.reviews.empty', 'No reviews yet.')}</p>}
-          {reviews.map((r) => {
-            const a = sellers.get(r.author_id);
-            return (
-              <div key={r.id} className="bzd-rv">
-                <div className="bzd-meta"><RatingPaws stars={r.paws} size={14} gap={2} /><b>{a?.name || tx('pack.feed.member', 'Member')}{a?.number != null && <span className="bzd-num"> #{a.number}</span>}</b></div>
-                {r.body && <p className="bzd-desc" style={{ fontSize: PACK_TEXT.body }}>{r.body}</p>}
-              </div>
-            );
-          })}
-          {!mine && <button type="button" className="bz-link" onClick={() => setRateOpen(true)}>{myReview ? tx('pack.bazaar.reviews.edit', 'Change my review') : tx('pack.bazaar.reviews.add', 'Rate this seller')}</button>}
-        </div>
-      </section>
-
+      {/* RECENZIE na inzeráte ZANIKLI (Matej 13. 12. 2026: *„inzerát/bazár nebude mať recenzie, veď to je jedna kúpa… recenziu bude mať človek ako predajca a obchod“*).
+          Hodnotenie predajcu príde na jeho profil a hodnotenie obchodu na miesto (model v4). */}
       {/* KOMENTÁRE */}
       <section className="bz" style={{ gap: S.sm }} ref={cmRef}>
         <h2 className="bz-lbl">{tx('pack.bazaar.comments', 'Comments')} · {comments.length}</h2>

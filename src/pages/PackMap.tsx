@@ -58,6 +58,7 @@ import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { BazaarBrowse } from '@/components/pack/bazaar/BazaarBrowse';
 import { BazaarMarkers } from '@/components/pack/bazaar/BazaarMarkers';
+import { useBrowseState } from '@/lib/bazaar/bazaarData';
 import { TripCardSlot } from '@/components/pack/TripCardSlot';
 import { MapContainer, TileLayer, Polyline, Polygon, Circle, Marker, ScaleControl, useMap, useMapEvent } from 'react-leaflet';
 import L from 'leaflet';
@@ -3097,14 +3098,11 @@ ${mobCSS(`(max-width:${PALE_PC_MIN - 1}px)`, `
   html.papyrus3d .trp-mheader.is-search .trp-mheader-cats{display:none;}
   html.papyrus3d .trp-mlist{padding-top:calc(var(--trp-mheader-h,159px) + 12px);}
   html.papyrus3d .trp-mheader.is-search .trp-mheader-row2{order:2;flex:1 1 100%;min-width:0;}
-  /* 4 ROVINY (13. 12. 2026, DEV): prepínač cez celú šírku ako v AINUBISE, ikonka nad názvom, filter hore pri lupe. */
-  html.papyrus3d .trp-mheader.is-4 .trp-mfilterwrap{display:none;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw{flex:0 0 100%;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw>button{height:60px;flex-direction:column;justify-content:center;gap:4px;font-size:14px!important;line-height:1;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw>button img.trp-sysico{width:28px!important;height:28px!important;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mlupa{margin:0 0 0 8px;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mfilter4{position:relative;margin:0 auto 0 0;}
-  html.papyrus3d .trp-mheader.is-4 .trp-mfilter4 img.trp-sysico{width:24px!important;height:24px!important;}
+  /* 4 ROVINY 2×2 (Matej 13. 12. 2026: *„skús to urobiť 2x2 nie 4 vedľa seba, lebo v iných jazykoch sa to nezmestí“*; len DEV):
+     dve rady po dvoch dlaždiciach, ikonka vedľa názvu; filter ostáva vedľa prepínača (lupa a filter sa nespájajú). */
+  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mheader-cats.pk-p3d-sw>button{height:40px;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:clip;}
+  html.papyrus3d .trp-mheader.is-4 .trp-mheader-row2{align-self:center;}
   html.papyrus3d .trp-mlupa{flex:none;display:grid;place-items:center;width:44px;height:40px;margin:0 auto 0 8px;padding:0;border:0;background:none;cursor:pointer;}
   html.papyrus3d .trp-mfcount{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:${LAPIS.grad};color:${LAPIS.ink};font:600 12px/1 'Space Grotesk',sans-serif;}
   /* Zoznam a Mapa: stoja NAD dokom, plus vytŕča 20 px nad lištu (84 + 20) a tlačidlo ho nesmie prekryť */
@@ -5003,7 +5001,16 @@ export default function PackMap() {
   // pilulka, ktorou by sa človek prepol naspäť na výlety, tam totiž tiež nie je. Preto sa
   // počiatočná hodnota vyhodnocuje cez flag, nie napevno.
   // BAZAAR (12. 12. 2026, len DEV): tretia rovina vedľa VÝLETOV a PODUJATÍ; `?rovina=bazaar` otvorí rovno ju (návrat z detailu inzerátu).
+  // Lupa v hlavičke hľadá v rovine Market priamo v ponukách (jedna lupa, 13. 12. 2026).
+  const [bzBrowse, setBzBrowse] = useBrowseState();
   const [activeCat, setActiveCat] = useState<'trips' | 'events' | 'bazaar'>(() => (BAZAAR_ON && new URLSearchParams(window.location.search).get('rovina') === 'bazaar' ? 'bazaar' : 'trips'));
+  // Rovina do adresy (`?rovina=`), aby panel `+` vedel, čo dať na prvé miesto (13. 12. 2026, len DEV pod BAZAAR_ON).
+  useEffect(() => {
+    if (!BAZAAR_ON) return;
+    const u = new URL(window.location.href);
+    if (activeCat === 'trips') u.searchParams.delete('rovina'); else u.searchParams.set('rovina', activeCat);
+    if (u.href !== window.location.href) window.history.replaceState(window.history.state, '', u.href);
+  }, [activeCat]);
   useEffect(() => { if (!EVENTS_LIVE && activeCat === 'events') setActiveCat('trips'); }, [activeCat]);
   // PILULKA PODUJATIA = ZÁMOK S VETOU (rozhodnutie 1A, 21. 9. 2026). Do 21. 9. sa na mobile
   // dala stlačiť a efekt vyššie ju ticho vrátil — človek nevedel, či je chyba v ňom, alebo
@@ -7764,14 +7771,7 @@ export default function PackMap() {
               <SearchMark size={24} />
             </button>
           )}
-          {/* 4 ROVINY (Matej 13. 12. 2026: *„urobme horný header väčší ako je pri ainubisovi“*, len DEV pod BAZAAR_ON):
-              prepínač berie celú šírku ako v AINUBISE, filter sa preto presunul sem, vedľa lupy. */}
-          {APP_NEW && BAZAAR_ON && (
-            <button type="button" className="trp-mlupa trp-mfilter4" aria-label={t('pack.map.filters')} aria-expanded={filterSheetOpen} onClick={() => setFilterSheetOpen(true)}>
-              <img src="/icons/sys/filter.webp" alt="" className="trp-sysico" />
-              {activeFilterCount > 0 && <b className="trp-mfcount">{activeFilterCount}</b>}
-            </button>
-          )}
+
           {/* ⛔ TRIPLIST Z MOBILNEJ HLAVIČKY ODIŠIEL 3. 10. 2026 (Matej: *„tlačidlo triplist zrušme
               s hlavičky"*; 28. 8. ho tu chcel). Ťuk na fotku vľavo otvorí ŠTATISTIKY a TRIPLIST
               je vedľa ako záložka — jeden ťuk navyše, hlavička voľnejšia. PC pilulka ostáva. */}
@@ -7792,14 +7792,14 @@ export default function PackMap() {
                 vediet, ze sa v nej hlada miesto. CSS pre ::placeholder pritom existuje
                 na troch miestach - text jediny chybal. */}
             <input
-              value={placeQuery}
-              onChange={(e) => setPlaceQuery(e.target.value)}
-              placeholder={t('pack.map.searchPlace')}
-              aria-label={t('pack.map.searchPlace')}
+              value={BAZAAR_ON && activeCat === 'bazaar' ? bzBrowse.q : placeQuery}
+              onChange={(e) => (BAZAAR_ON && activeCat === 'bazaar' ? setBzBrowse({ q: e.target.value }) : setPlaceQuery(e.target.value))}
+              placeholder={BAZAAR_ON && activeCat === 'bazaar' ? t('pack.bazaar.search') : t('pack.map.searchPlace')}
+              aria-label={BAZAAR_ON && activeCat === 'bazaar' ? t('pack.bazaar.search') : t('pack.map.searchPlace')}
               autoFocus={APP_NEW}
             />
           </div>}
-          {renderPlaceSug()}
+          {!(BAZAAR_ON && activeCat === 'bazaar') && renderPlaceSug()}
           {/* Matej 2026-07-27: jedna „Filters · N" pilulka namiesto troch selectov — všetky
               filtre (včetane country/region/tagov, ktoré na mobile chýbali ÚPLNE) žijú v sheete. */}
           <div className="trp-mfilterwrap">

@@ -165,7 +165,7 @@ export const createEmoji = (id: CreateId): string => (APP_NEW && EMOJI_APP[id]) 
 // Appka (Matej 8. 11. 2026): systémové ikonky z továrne `plany/ikonky/`, skupina Panel +. Web ostáva na emoji.
 const SYS_ICON: Partial<Record<CreateId, string>> = {
   devotion: 'pridaj-den', post: 'pridaj-post', trip: 'pridaj-vylet', sniffer: 'pridaj-sniffer', wish: 'pridaj-tripwish',
-  note: 'pridaj-odkaz', event: 'pridaj-podujatie', chat: 'pridaj-chat', podcast: 'pridaj-podcast', photo: 'foto',
+  note: 'pridaj-odkaz', event: 'pridaj-podujatie', chat: 'pridaj-chat', podcast: 'pridaj-podcast', photo: 'foto', bazaar: 'market',
 };
 const PanelIcon = ({ id }: { id: CreateId }) => {
   const sys = APP_NEW ? SYS_ICON[id] : undefined;

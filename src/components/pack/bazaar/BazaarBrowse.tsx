@@ -30,20 +30,7 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
     <div className="bz" data-bazaar-browse>
       <style>{PF_FIELD_CSS}{BAZAAR_CSS}</style>
 
-      <div className="bz-seg" role="tablist" aria-label={tx('pack.bazaar.kind.aria', 'Who is offering')}>
-        <button type="button" role="tab" aria-selected={s.kind === 'citizen'} className={s.kind === 'citizen' ? 'on' : ''} onClick={() => set({ kind: 'citizen' })}>
-          <SysIcon name="svorka" size={20} />{tx('pack.bazaar.kind.citizen', 'Citizens')}
-        </button>
-        <button type="button" role="tab" aria-selected={s.kind === 'branch'} className={s.kind === 'branch' ? 'on' : ''} onClick={() => set({ kind: 'branch' })}>
-          <SysIcon name="pin" size={20} />{tx('pack.bazaar.kind.branch', 'Branches')}
-        </button>
-      </div>
-
-      <label className="bz-search pf-field">
-        <SearchMark size={20} />
-        <input type="search" value={s.q} onChange={(e) => set({ q: e.target.value })} maxLength={80}
-          placeholder={tx('pack.bazaar.search', 'What are you looking for?')} aria-label={tx('pack.bazaar.search', 'What are you looking for?')} />
-      </label>
+      {/* Občania / Pobočky a vlastné pole „Čo zháňaš?“ zanikli 13. 12. 2026 (Matej: *„aktuálne sú tam 2 lupy“*). Hľadá lupa v hlavičke VON. */}
 
       <div className="bz-row" role="group" aria-label={tx('pack.bazaar.area', 'Area')}>
         {!pos && canAsk && <Chip onClick={ask}><SysIcon name="poloha" size={16} />{tx('pack.bazaar.useLocation', 'Use my location')}</Chip>}

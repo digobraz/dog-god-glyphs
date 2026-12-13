@@ -111,10 +111,11 @@ export function categoriesFor(categories: BazaarCategory[], typeId: string | nul
 
 // ── ZOZNAM + FILTRE (zdieľaný stav: rovina vo VON aj mapová vrstva čítajú tie isté výsledky) ─────────────────
 export interface BrowseState {
-  kind: SellerKind; q: string; scope: 'radius' | 'country'; km: number; country: string;
+  /** null = všetci (prepínač Občania/Pobočky zanikol 13. 12. 2026). */
+  kind: SellerKind | null; q: string; scope: 'radius' | 'country'; km: number; country: string;
   typeId: string | null; categoryId: string | null; sort: 'new' | 'near' | 'cheap';
 }
-const INIT: BrowseState = { kind: 'citizen', q: '', scope: 'radius', km: 20, country: 'SK', typeId: null, categoryId: null, sort: 'new' };
+const INIT: BrowseState = { kind: null, q: '', scope: 'radius', km: 20, country: 'SK', typeId: null, categoryId: null, sort: 'new' };
 let browse: BrowseState = INIT;
 let results: { items: Listing[]; loading: boolean; error: boolean } = { items: [], loading: false, error: false };
 const browseListeners = new Set<() => void>();
@@ -141,7 +142,7 @@ export function useBazaarBrowseLoader(active: boolean, pos: { lat: number; lon: 
     results = { ...results, loading: true, error: false }; emit();
     const h = window.setTimeout(() => {
       const f: ListFilters = {
-        sellerKind: s.kind, offerType: s.typeId ?? undefined, categoryId: s.categoryId ?? undefined, q: s.q.trim() || undefined, limit: 60,
+        sellerKind: s.kind ?? undefined, offerType: s.typeId ?? undefined, categoryId: s.categoryId ?? undefined, q: s.q.trim() || undefined, limit: 60,
         ...(s.scope === 'radius' && pos ? { near: { lat: pos.lat, lng: pos.lon, km: s.km } } : {}),
         ...(s.scope === 'country' ? { country: s.country } : {}),
       };

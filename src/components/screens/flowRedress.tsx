@@ -504,6 +504,22 @@ export function FlowRedress() {
  *    lišty (tá si vlastnú hornú rezervu už nesie vo `pt-[15px]`), takže druhá
  *    bezpečná zóna navyše by pruh len zbytočne odsunula nižšie.
  */
+/** Samotný pruh progresu (bez polohy). Krst, vstup aj Market ho berú odtiaľto — šat `fpBarCss` vo `flowP3dSkin.ts`. */
+export function FlowBar({ pct }: { pct: number }) {
+  return (
+    <div className="fp-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} style={{ height: 6, background: 'rgba(201,154,63,0.38)', ...(FLOW_FULL ? { borderRadius: 999, overflow: 'hidden' } : {}) }}>
+      <div
+        className="fp-fill"
+        style={{
+          height: '100%', width: `${pct}%`,
+          background: FLOW_FULL ? FLOW_PROGRESS_FILL : LAPIS.grad,
+          transition: 'width .28s ease',
+        }}
+      />
+    </div>
+  );
+}
+
 function FlowProgress({ pathname }: { pathname: string }) {
   const order = pathname.startsWith('/join') ? JOIN_ORDER : isKrst() ? KRST_ORDER : FLOW_ORDER;
   const idx = order.indexOf(pathname);
@@ -574,16 +590,7 @@ function FlowProgress({ pathname }: { pathname: string }) {
         ...(FLOW_FULL ? { left: 'max(16px, calc(50% - 320px))', right: 'max(16px, calc(50% - 320px))', paddingTop: 8 } : {}),
       }}
     >
-      <div className="fp-track" style={{ height: 6, background: 'rgba(201,154,63,0.38)', ...(FLOW_FULL ? { borderRadius: 999, overflow: 'hidden' } : {}) }}>
-        <div
-          className="fp-fill"
-          style={{
-            height: '100%', width: `${pct}%`,
-            background: FLOW_FULL ? FLOW_PROGRESS_FILL : LAPIS.grad,
-            transition: 'width .28s ease',
-          }}
-        />
-      </div>
+      <FlowBar pct={pct} />
     </div>
   );
 }

@@ -77,7 +77,8 @@ export function PlacePhotoSlots({ ph, addLabel, removeLabel }: { ph: ReturnType<
 export function PlaceCheck({ on, onChange, label, sub }: { on: boolean; onChange: (v: boolean) => void; label: string; sub?: string }) {
   return (
     <button type="button" className={`ppx-check${on ? ' on' : ''}`} role="checkbox" aria-checked={on} onClick={() => onChange(!on)}>
-      <i aria-hidden>{on && <SysIcon name="fajka" size={14} />}</i>
+      {/* Matej 13. 12. 2026: zaškrtnuté = okienko vyplnené LAPISOM s bledou fajkou (ikonka fajky sa pri 14 px strácala). */}
+      <i aria-hidden>{on && <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}</i>
       <span>{label}{sub && <small>{sub}</small>}</span>
     </button>
   );
@@ -103,6 +104,7 @@ html.papyrus3d .ppx-check{min-height:48px;border:2.5px solid var(--p3d-ink);bord
 html.papyrus3d .ppx-check small{color:color-mix(in srgb,var(--p3d-ink) 62%,var(--p3d-paper));}
 html.papyrus3d .ppx-check i{border:2.5px solid var(--p3d-ink);background:var(--p3d-paper);}
 html.papyrus3d .ppx-check.on{background:color-mix(in srgb,var(--p3d-gold) 34%,var(--p3d-paper));}
+.ppx-check.on i,html.papyrus3d .ppx-check.on i{background:${LAPIS.grad};border-color:${LAPIS.deep};color:${LAPIS.ink};}
 html.papyrus3d .ppx-slot{border:2.5px solid var(--p3d-ink);border-radius:${PACK_R.tile}px;}
 html.papyrus3d .ppx-slot--add{background:var(--p3d-paper-hi);}
 html.papyrus3d .ppx-note{color:color-mix(in srgb,var(--p3d-ink) 62%,var(--p3d-paper));}

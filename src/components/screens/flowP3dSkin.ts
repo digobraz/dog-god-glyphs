@@ -27,6 +27,12 @@ import { APP_NEW } from '@/lib/packFlags';
 /** Cesty, kde vrstva NEBEŽÍ (pokladňa a to, čo za ňou nasleduje — rieši ich iný agent). */
 const P3D_VYNIMKY = ['/checkout', '/payment', '/welcome', '/heroglyph/stay'];
 
+/** PROGRES krstu a vstupu (`FlowBar` vo `flowRedress.tsx`) — jeden zdroj šatu. Matej 13. 12. 2026: *„zosúladme prvky“* —
+ *  Market a ďalšie sprievodcovia volajú ten istý recept s vlastným rozsahom, nie vlastný pruh. */
+export const fpBarCss = (scope: string) => `
+${scope} .fp-track { height: 16px !important; box-sizing: border-box; border: 2.5px solid var(--p3d-ink); background: var(--p3d-paper-hi) !important; box-shadow: var(--p3d-inset), 0 3px 0 var(--p3d-gold-solid); }
+${scope} .fp-fill { background: linear-gradient(180deg, #FFE27A 0%, #F5C73D 50%, #E69E1A 100%) !important; border-right: 2.5px solid var(--p3d-ink); box-sizing: border-box; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55); }`;
+
 export const flowP3dOn = (pathname: string) => !P3D_VYNIMKY.some((p) => pathname.startsWith(p));
 
 const P = 'html[data-flow-p3d]';
@@ -300,8 +306,7 @@ ${P} .pk-b3 { text-transform: uppercase; letter-spacing: .04em; }
 ${WALL} .hf-speak .fq-mark { top: -12px; right: -26px; }
 
 /* ── PROGRES (FlowProgress v flowRedress.tsx): hrubá pilulka s obrysom, zlatá výplň ── */
-${P} .fp-track { height: 16px !important; box-sizing: border-box; border: 2.5px solid var(--p3d-ink); background: var(--p3d-paper-hi) !important; box-shadow: var(--p3d-inset), 0 3px 0 var(--p3d-gold-solid); }
-${P} .fp-fill { background: linear-gradient(180deg, #FFE27A 0%, #F5C73D 50%, #E69E1A 100%) !important; border-right: 2.5px solid var(--p3d-ink); box-sizing: border-box; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55); }
+${fpBarCss(P)}
 
 /* ── STARÉ KROKY (fotka, výrez, odkaz): šípka späť = kruhový .pk-b3--paper, CTA = lapis aj pri :disabled ── */
 ${WALL} :is(.btn-gold, button.bg-primary) {

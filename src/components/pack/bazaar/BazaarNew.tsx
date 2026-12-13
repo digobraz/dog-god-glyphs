@@ -1,6 +1,8 @@
-// BAZAAR — SPRIEVODCA „PRIDAŤ PONUKU" `/pack/bazaar/new` (+ `?edit=<id>`), KÔŠ 3 ROBÍM ÚLOHU (12. 12. 2026): bez lišty, hore AINUBIS +
-// šípka, vpravo nič (lock architektura-pack §3). Kroky: 1 typ → 2 kategória (filtrovaná typom) → 3 fotky + názov + popis →
-// 4 cena a režim (podľa typu: gift bez ceny, service „od“, wanted „max“) → 5 poloha → 6 „ukázať vo FEEDe“ + zverejniť.
+// MARKET — SPRIEVODCA „PRIDAŤ PONUKU" `/pack/bazaar/new` (+ `?edit=<id>`), KÔŠ 3 ROBÍM ÚLOHU (12. 12. 2026): bez lišty, hore AINUBIS +
+// šípka, vpravo nič (lock architektura-pack §3).
+// 13. 12. 2026 (Matej): TRI kroky — 1 typ (+ kto ponúka) → 2 kategória → 3 fotky, názov, popis, cena, stav a poloha NA JEDNEJ obrazovke
+// so scrollom a Zverejniť. Krok „ukázať vo FEEDe“ aj odkaz na web zanikli: ponuka ide do FEEDu automaticky.
+// Progres = `FlowBar` z krstu (*„zosúladme prvky a nemajme furt nové“*), nie vlastný pruh.
 // Bez 100 % DOG ID (`canPost()`) namiesto sprievodcu pozvánka dokončiť DOG ID (DB to vynúti aj tak — RLS `bazaar_can_post()`).
 // 🔴 Rozrobený text sa drží v IndexedDB (`bigStore`), nikdy v localStorage; fotky sa nahrávajú hneď a v koncepte je len ich adresa.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -9,13 +11,15 @@ import { PackTopRow } from '@/components/pack/PackTopRow';
 import { MessagingOverlayHost } from '@/components/pack/PackLayout';
 import { SosStyles } from '@/components/pack/sos/sosShared';
 import { SysIcon } from '@/components/pack/SysIcon';
-import { PlaceCheck, PLACE_FORM_CSS } from '@/components/pack/mapnotes/PlacePhotoSlots';
+import { PLACE_FORM_CSS } from '@/components/pack/mapnotes/PlacePhotoSlots';
 import { DEV_NOAUTH } from '@/components/pack/mapnotes/devMockNotes';
 import { uploadPlaceFile } from '@/components/geo/placePosts';
 import { useFeedPos } from '@/components/pack/feed/feedData';
 import { FONT_TITLE, FONT_UI, PACK_BOX, PACK_R, PACK_SPACE as S, PACK_TEXT, PACK_THEME as T, PF_FIELD_CSS, PROGRESS_CSS } from '@/components/pack/packTheme';
 import { LAPIS, PICK_INK } from '@/components/pack/navGoldSkin';
 import { B3_CSS } from '@/lib/papyrus3d';
+import { FlowBar } from '@/components/screens/flowRedress';
+import { fpBarCss } from '@/components/screens/flowP3dSkin';
 import { bigDel, bigGet, bigSet } from '@/lib/bigStore';
 import { getSessionUser } from '@/lib/sharedFetch';
 import { MAPY_API_KEY, MAPY_BASE } from '@/lib/env';
@@ -28,14 +32,8 @@ import { BAZAAR_CSS, Chip, useBazaarTx, useListingPrice } from './bazaarUi';
 import { shareOut } from '@/components/pack/feed/feedShare';
 import type { BazaarListing } from '@/lib/bazaar/bazaarData';
 
-/** Šírka výplne PROGRESU (recept `.pk-progress`) — rovnaký pomocník ako v `StatsDetail` a `PackDogs`. */
-const fillW = (pct: number) => {
-  const w = `${Math.min(100, Math.max(0, pct))}%`;
-  return { display: 'block', width: w };
-};
-
 const DRAFT_KEY = 'bazaar-draft-v1';
-const STEPS = ['type', 'category', 'content', 'price', 'place', 'publish'] as const;
+const STEPS = ['type', 'category', 'details'] as const;
 type Step = (typeof STEPS)[number];
 const CONDITIONS = ['like_new', 'good', 'worn'] as const;
 
@@ -78,6 +76,7 @@ const CSS = `
 html.papyrus3d .bzn-q{font-family:'LT Museum',serif;font-weight:400;font-size:${PACK_TEXT.h1}px;letter-spacing:0;color:var(--p3d-ink);} /* písmo: nadpis */
 html.papyrus3d .bzn-tile,html.papyrus3d .bzn-row{border:2.5px solid var(--p3d-ink);background:var(--p3d-paper-hi);}
 html.papyrus3d .bzn-tile.on,html.papyrus3d .bzn-row.on{background:color-mix(in srgb,var(--p3d-gold) 34%,var(--p3d-paper));color:var(--p3d-ink);}
+${fpBarCss('html.papyrus3d .bzn-col')}
 `;
 
 // ── FOTKY: nahrávajú sa hneď (ako pri zápise miesta), max 6 ─────────────────────────────────────────────────
@@ -184,7 +183,7 @@ export default function BazaarNew() {
         place: editing.lat != null && editing.lng != null ? { label: editing.place_label ?? '', lat: editing.lat, lng: editing.lng, country: editing.country, region: editing.region } : null,
         showInFeed: editing.show_in_feed, webUrl: editing.web_url ?? '', asBranch: editing.seller_kind === 'branch',
       });
-      setStep('content'); setHydrated(true);
+      setStep('details'); setHydrated(true);
       return;
     }
     if (hydratedFor.current) return;
@@ -213,7 +212,7 @@ export default function BazaarNew() {
   const cats = useMemo(() => { const all = categoriesFor(categories, d.typeId); return all.filter((c) => !all.some((k) => k.parent_id === c.id)); }, [categories, d.typeId]);
   const suggest = useSuggest(placeQ, lang, d.place?.label ?? '');
   const idx = STEPS.indexOf(step);
-  const first = editId ? 'content' : 'type';
+  const first = editId ? 'details' : 'type';
 
   const back = () => {
     if (step === first) { navigate(editId ? `/pack/bazaar/${editId}` : '/pack/map?rovina=bazaar', { replace: true }); return; }
@@ -221,22 +220,15 @@ export default function BazaarNew() {
   };
   const priceCents = d.priceText.trim() ? Math.round(Number(d.priceText.replace(',', '.')) * 100) : null;
   const priceBad = priceCents != null && (!Number.isFinite(priceCents) || priceCents < 0 || priceCents > 100_000_000);
-  const canNext: Record<Step, boolean> = {
-    type: !!d.typeId,
-    category: !!d.categoryId,
-    content: d.title.trim().length >= 3 && !photos.busy,
-    price: !priceBad && (!type?.has_price || d.priceMode === 'negotiable' || d.priceMode === 'free' || priceCents != null || d.typeId === 'wanted'),
-    place: !!d.place,
-    publish: true,
-  };
-  const next = () => { if (canNext[step] && idx < STEPS.length - 1) setStep(STEPS[idx + 1]); };
+  const priceOk = !priceBad && (!type?.has_price || d.priceMode === 'negotiable' || d.priceMode === 'free' || priceCents != null || d.typeId === 'wanted');
+  const detailsOk = d.title.trim().length >= 3 && !photos.busy && priceOk && !!d.place;
 
   const pickType = (id: string) => {
     const ty = types.find((x) => x.id === id);
     set({ typeId: id, categoryId: d.typeId === id ? d.categoryId : null, priceMode: defaultPriceMode(ty), priceText: ty?.has_price ? d.priceText : '' });
     setStep('category');
   };
-  const pickPlace = (p: Place) => { set({ place: p }); setPlaceQ(p.label); };
+  const pickPlace = (p: Place) => { set({ place: p }); setPlaceQ([p.label, p.country].filter(Boolean).join(', ')); };
   const useMyPos = async () => {
     if (!pos) { ask(); return; }
     const p = await reverse(pos.lat, pos.lon, lang);
@@ -253,7 +245,7 @@ export default function BazaarNew() {
       photos: photos.urls.slice(0, MAX_PHOTOS), price_cents: type?.has_price ? priceCents : null, currency: 'EUR',
       price_mode: type?.has_price ? (d.priceMode ?? 'fixed') : 'free', condition: d.typeId === 'used' ? d.condition : null,
       lat: d.place.lat, lng: d.place.lng, place_label: d.place.label, country: d.place.country, region: d.place.region,
-      web_url: d.webUrl.trim() || null, show_in_feed: d.showInFeed,
+      web_url: d.webUrl.trim() || null, show_in_feed: true,
     };
     try {
       const saved = editId ? await bazaarApi.update(editId, (({ seller_kind: _k, ...rest }) => rest)(body)) : await bazaarApi.create(body);
@@ -310,12 +302,19 @@ export default function BazaarNew() {
     );
   }
   const pct = Math.round(((idx + 1) / STEPS.length) * 100);
-  const lastStep = step === 'publish';
+  const lastStep = step === 'details';
   return shell(
     <>
-      <div className="pk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={tx('pack.bazaar.step', 'Step {n} of {m}', { n: idx + 1, m: STEPS.length })}><div className="pk-progress__fill" style={fillW(pct)} /></div>
+      <FlowBar pct={pct} />
 
       {step === 'type' && (<>
+        {myBranch && !editId && (<>
+          <span className="bz-lbl">{tx('pack.bazaar.new.who', 'Who is offering')}</span>
+          <div className="bz-wrap" role="group">
+            <Chip on={!d.asBranch} onClick={() => set({ asBranch: false })}>{tx('pack.bazaar.new.whoMe', 'Me')}</Chip>
+            <Chip on={d.asBranch} onClick={() => set({ asBranch: true })}>{myBranch.name}</Chip>
+          </div>
+        </>)}
         <h1 className="bzn-q">{tx('pack.bazaar.new.type', 'What are you offering?')}</h1>
         <div className="bzn-tiles">
           {types.map((ty) => (
@@ -330,14 +329,14 @@ export default function BazaarNew() {
         <h1 className="bzn-q">{tx('pack.bazaar.new.category', 'What kind of thing is it?')}</h1>
         <div className="bzn-list">
           {cats.map((c) => (
-            <button key={c.id} type="button" className={`bzn-row${d.categoryId === c.id ? ' on' : ''}`} onClick={() => { set({ categoryId: c.id }); setStep('content'); }}>
+            <button key={c.id} type="button" className={`bzn-row${d.categoryId === c.id ? ' on' : ''}`} onClick={() => { set({ categoryId: c.id }); setStep('details'); }}>
               <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
             </button>
           ))}
         </div>
       </>)}
 
-      {step === 'content' && (<>
+      {step === 'details' && (<>
         <h1 className="bzn-q">{tx('pack.bazaar.new.content', 'Show it and name it')}</h1>
         <div className="bzn-field">
           <span className="bz-lbl">{tx('pack.bazaar.new.photos', 'Photos')} · {photos.slots.length}/{MAX_PHOTOS}</span>
@@ -361,10 +360,7 @@ export default function BazaarNew() {
         <label className="bzn-field"><span className="bz-lbl">{tx('pack.bazaar.new.desc', 'Description')} · {tx('pack.bazaar.optional', 'optional')}</span>
           <textarea className="pf-field" value={d.description} maxLength={1000} onChange={(e) => set({ description: e.target.value })} />
         </label>
-      </>)}
-
-      {step === 'price' && (<>
-        <h1 className="bzn-q">{type?.has_price ? tx('pack.bazaar.new.price', 'What is the price?') : tx('pack.bazaar.new.free', 'It is a gift')}</h1>
+        <span className="bz-lbl">{type?.has_price ? tx('pack.bazaar.new.price', 'What is the price?') : tx('pack.bazaar.new.free', 'It is a gift')}</span>
         {!type?.has_price && <p className="bzn-sub">{tx('pack.bazaar.new.freeText', 'No price, no money. Someone from the pack gets it for free.')}</p>}
         {type?.has_price && (<>
           <div className="bz-wrap" role="group" aria-label={tx('pack.bazaar.new.mode', 'Price type')}>
@@ -384,10 +380,7 @@ export default function BazaarNew() {
             <div className="bz-wrap">{CONDITIONS.map((c) => <Chip key={c} on={d.condition === c} onClick={() => set({ condition: d.condition === c ? null : c })}>{tx(`pack.bazaar.cond.${c}`, ({ like_new: 'Like new', good: 'Good', worn: 'Worn' } as Record<string, string>)[c])}</Chip>)}</div>
           </div>
         )}
-      </>)}
-
-      {step === 'place' && (<>
-        <h1 className="bzn-q">{tx('pack.bazaar.new.place', 'Where is it?')}</h1>
+        <span className="bz-lbl">{tx('pack.bazaar.new.place', 'Where is it?')}</span>
         <p className="bzn-sub">{tx('pack.bazaar.new.placeText', 'Only the town or area is shown, never your street.')}</p>
         <div className="bz-wrap">
           {(pos || canAsk) && <Chip onClick={() => void useMyPos()}><SysIcon name="poloha" size={16} />{tx('pack.bazaar.useLocation', 'Use my location')}</Chip>}
@@ -400,29 +393,12 @@ export default function BazaarNew() {
             {suggest.map((s) => <button key={`${s.lat}${s.lng}${s.name}`} type="button" onClick={() => pickPlace({ label: s.name, lat: s.lat, lng: s.lng, country: s.country, region: s.region })}>{s.name}<small>{s.sub}</small></button>)}
           </div>
         )}
-        {d.place && <p className="bz-note"><SysIcon name="fajka-zelena" size={16} /> {d.place.label}{d.place.country ? ` · ${d.place.country}` : ''}</p>}
-      </>)}
-
-      {step === 'publish' && (<>
-        <h1 className="bzn-q">{tx('pack.bazaar.new.publish', 'Ready to show it to the pack?')}</h1>
-        <div className="bzn-box" style={{ ...PACK_BOX.subblock }}>
-          <b>{d.title}</b>
-          <span className="bz-note">{[type && nameOf(type.name, lang), categories.find((c) => c.id === d.categoryId) && nameOf(categories.find((c) => c.id === d.categoryId)!.name, lang), d.place?.label].filter(Boolean).join(' · ')}</span>
-        </div>
-        <PlaceCheck on={d.showInFeed} onChange={(v) => set({ showInFeed: v })} label={tx('pack.bazaar.new.feed', 'Show it in the FEED too')} sub={tx('pack.bazaar.new.feedSub', 'At most one in five FEED items is an offer.')} />
-        {myBranch && !editId && <PlaceCheck on={d.asBranch} onChange={(v) => set({ asBranch: v })} label={tx('pack.bazaar.new.asBranch', 'Offer as {name}', { name: myBranch.name })} />}
-        <label className="bzn-field"><span className="bz-lbl">{tx('pack.bazaar.new.web', 'Web or e-shop link')} · {tx('pack.bazaar.optional', 'optional')}</span>
-          <input className="pf-field" inputMode="url" value={d.webUrl} maxLength={200} onChange={(e) => set({ webUrl: e.target.value })} placeholder="https://" />
-        </label>
         {err && <p className="bz-note bz-note--bad" role="alert">{err}</p>}
       </>)}
 
       <div className="bzn-nav">
-        {(step === 'content' || step === 'price' || step === 'place') && (
-          <button type="button" className="pk-b3 pk-b3--lapis" disabled={!canNext[step]} onClick={next}>{tx('pack.bazaar.next', 'Next')}</button>
-        )}
         {lastStep && (
-          <button type="button" className="pk-b3 pk-b3--lapis" disabled={saving || photos.busy} onClick={() => void publish()}>
+          <button type="button" className="pk-b3 pk-b3--lapis" disabled={saving || !detailsOk} onClick={() => void publish()}>
             {editId ? tx('pack.bazaar.save', 'Save') : tx('pack.bazaar.publish', 'Publish')}
           </button>
         )}

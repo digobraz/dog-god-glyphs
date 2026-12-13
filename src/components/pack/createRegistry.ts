@@ -684,7 +684,12 @@ export const VON_PANEL: readonly CreateId[] = BAZAAR_ON ? ['trip', 'wish', 'note
 
 export function panelFor(place: CreatePlace): Array<{ group: CreatePlace | null; items: CreateObject[] }> {
   if (place === 'VON' && APP_NEW) {
-    const items = VON_PANEL
+    // Prvá položka podľa ROVINY (Matej 13. 12. 2026: *„ak som na markete, prvá položka v akčnom tlačidle by mala byť pridať ponuku“*).
+    // Rovinu nesie adresa `?rovina=` — PackMap ju tam zapisuje pri prepnutí.
+    const rovina = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('rovina') : null;
+    const lead: CreateId | null = rovina === 'bazaar' ? 'bazaar' : rovina === 'events' ? 'event' : null;
+    const order = lead && VON_PANEL.includes(lead) ? [lead, ...VON_PANEL.filter((x) => x !== lead)] : VON_PANEL;
+    const items = order
       .map((id) => CREATE_OBJECTS.find((o) => o.id === id))
       .filter((o): o is CreateObject => !!o && isReady(o));
     if (items.length >= 2) return [{ group: null, items }];
