@@ -6597,6 +6597,7 @@ export const ind: Partial<Dict> = {
   "onboard.code.sub": "हमने {mail} पर कोड भेजा है। इसी ई-मेल से आप कभी भी लौट सकते हैं, ऐप में भी।",
   "onboard.code.cta": "पुष्टि करें",
   "onboard.code.again": "कोड दोबारा भेजें",
+  "onboard.code.change": "ईमेल बदलें",
   "onboard.code.is": "{dog} का नंबर है",
   "onboard.code.welcome": "ब्रह्मांड में स्वागत है",
   "onboard.code.more": "और आपके झुंड के बाकी सदस्य: {list}",

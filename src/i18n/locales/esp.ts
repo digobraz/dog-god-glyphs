@@ -9303,6 +9303,7 @@ export const esp: Partial<Dict> = {
   "onboard.code.sub": "Hemos enviado un código a {mail}. Con este correo puedes volver cuando quieras, también en la app.",
   "onboard.code.cta": "Confirmar",
   "onboard.code.again": "Reenviar el código",
+  "onboard.code.change": "Cambiar e-mail",
   "onboard.code.is": "{dog} es",
   "onboard.code.welcome": "Te damos la bienvenida al universo",
   "onboard.code.more": "Y el resto de tu manada: {list}",

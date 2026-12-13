@@ -6592,6 +6592,7 @@ export const jpn: Partial<Dict> = {
   "onboard.code.sub": "{mail}にコードを送りました。このメールアドレスで、いつでも戻ってこられます。アプリにも。",
   "onboard.code.cta": "確認",
   "onboard.code.again": "コードを再送信",
+  "onboard.code.change": "メールアドレスを変更",
   "onboard.code.is": "{dog}は",
   "onboard.code.welcome": "宇宙へようこそ",
   "onboard.code.more": "群れのほかのメンバー：{list}",

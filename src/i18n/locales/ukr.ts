@@ -9302,6 +9302,7 @@ export const ukr: Partial<Dict> = {
   "onboard.code.sub": "Ми надіслали код на {mail}. З цим e-mail можна повернутися будь-коли, і до застосунку теж.",
   "onboard.code.cta": "Підтвердити",
   "onboard.code.again": "Надіслати код ще раз",
+  "onboard.code.change": "Змінити e-mail",
   "onboard.code.is": "{dog}:",
   "onboard.code.welcome": "Вітаємо у всесвіті",
   "onboard.code.more": "І решта твоєї зграї: {list}",

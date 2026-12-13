@@ -6595,6 +6595,7 @@ export const kor: Partial<Dict> = {
   "onboard.code.sub": "{mail} 주소로 코드를 보냈어요. 이 이메일로 언제든 다시 돌아올 수 있어요. 앱에서도요.",
   "onboard.code.cta": "확인",
   "onboard.code.again": "코드 다시 보내기",
+  "onboard.code.change": "이메일 변경",
   "onboard.code.is": "{dog}은(는)",
   "onboard.code.welcome": "우주에 온 걸 환영해요",
   "onboard.code.more": "그리고 나머지 무리: {list}",

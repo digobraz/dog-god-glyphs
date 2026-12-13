@@ -9284,6 +9284,7 @@ export const rus: Partial<Dict> = {
   "onboard.code.sub": "Мы отправили код на {mail}. С этим e-mail можно вернуться когда угодно, и в приложение тоже.",
   "onboard.code.cta": "Подтвердить",
   "onboard.code.again": "Отправить код ещё раз",
+  "onboard.code.change": "Изменить e-mail",
   "onboard.code.is": "{dog}:",
   "onboard.code.welcome": "Добро пожаловать во вселенную",
   "onboard.code.more": "И остальная твоя стая: {list}",

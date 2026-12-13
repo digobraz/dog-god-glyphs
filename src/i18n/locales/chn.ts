@@ -6592,6 +6592,7 @@ export const chn: Partial<Dict> = {
   "onboard.code.sub": "我们已把验证码发到 {mail}。用这个邮箱随时都能回来，App 里也一样。",
   "onboard.code.cta": "确认",
   "onboard.code.again": "重新发送验证码",
+  "onboard.code.change": "更改电子邮件",
   "onboard.code.is": "{dog} 是",
   "onboard.code.welcome": "欢迎来到这个宇宙",
   "onboard.code.more": "还有你犬群里的其他成员：{list}",

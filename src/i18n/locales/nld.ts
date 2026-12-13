@@ -9140,6 +9140,7 @@ export const nld: Partial<Dict> = {
   "onboard.code.sub": "We hebben een code naar {mail} gestuurd. Met dit e-mailadres kom je altijd terug, ook in de app.",
   "onboard.code.cta": "Bevestigen",
   "onboard.code.again": "Code opnieuw sturen",
+  "onboard.code.change": "E-mail wijzigen",
   "onboard.code.is": "{dog} is",
   "onboard.code.welcome": "Welkom in het universum",
   "onboard.code.more": "En de rest van je roedel: {list}",

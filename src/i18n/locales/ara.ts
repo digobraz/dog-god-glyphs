@@ -6592,6 +6592,7 @@ export const ara: Partial<Dict> = {
   "onboard.code.sub": "أرسلنا رمزاً إلى {mail}. بهذا البريد يمكنك العودة في أي وقت، إلى التطبيق أيضاً.",
   "onboard.code.cta": "تأكيد",
   "onboard.code.again": "أعد إرسال الرمز",
+  "onboard.code.change": "تغيير البريد الإلكتروني",
   "onboard.code.is": "{dog}:",
   "onboard.code.welcome": "أهلاً بك في العالم",
   "onboard.code.more": "وبقية قطيعك: {list}",

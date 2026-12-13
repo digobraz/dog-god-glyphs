@@ -6595,6 +6595,7 @@ export const tur: Partial<Dict> = {
   "onboard.code.sub": "{mail} adresine bir kod gönderdik. Bu e-postayla istediğin zaman geri dönebilirsin, uygulamaya da.",
   "onboard.code.cta": "Onayla",
   "onboard.code.again": "Kodu tekrar gönder",
+  "onboard.code.change": "E-postayı değiştir",
   "onboard.code.is": "{dog}:",
   "onboard.code.welcome": "Evrene hoş geldin",
   "onboard.code.more": "Sürünün geri kalanı: {list}",
