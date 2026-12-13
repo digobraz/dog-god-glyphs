@@ -227,6 +227,7 @@ const PackVizia = lazyPack(() => import("@/components/pack/vizia/PackVizia")); /
 const PackSosCard = lazyPack(() => import("@/components/pack/dogCard/PackSosCard")); // kôš 3
 const PackDogCard = lazyPack(() => import("@/components/pack/dogCard/PackDogCard")); // kôš 3
 const LostPublic = lazy(() => import("./pages/LostPublic.tsx")); // verejná, bez prihlásenia, noindex
+const MarketPublic = lazy(() => import("./pages/MarketPublic.tsx")); // MARKET — verejný inzerát bez prihlásenia, noindex (13. 12. 2026)
 const DangerPublic = lazy(() => import("./pages/DangerPublic.tsx")); // verejná, bez prihlásenia, noindex (DANGER_ON)
 const PackAinubis = lazyPack(() => import("./pages/PackAinubis.tsx")); // kostra AINUBISA — `/pack/ainubis` (rozhodnutia 4A+5A, 21. 9. 2026)
 const PackDogQuiz = lazyPack(() => import("./pages/PackDogQuiz.tsx")); // fullscreen kvíz (zadanie-mypack-petpas-2026-08-06 §6)
@@ -820,6 +821,8 @@ const App = () => (
               <Route path="/dog/:slug" element={<DogShare />} />
               {/* SOS — verejná stránka straty, bez prihlásenia (TEST_BUILD; na LIVE ju `LostPublic` sám vráti ako 404) */}
               <Route path="/lost/:slug" element={<LostPublic />} />
+              {/* MARKET — verejný odkaz na inzerát (13. 12. 2026); mimo `BAZAAR_ON` stránka sama vráti 404 */}
+              <Route path="/market/:id" element={<MarketPublic />} />
               {DANGER_ON && <Route path="/danger/:slug" element={<DangerPublic />} />}
 
               {/* /admin — read-only backoffice (admin-email gated) */}

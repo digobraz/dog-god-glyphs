@@ -4369,6 +4369,9 @@ export default function PackMap() {
   }, [walkedIds]);
 
   const [placeQuery, setPlaceQuery] = useState('');
+  // ZOZNAM VÝLETOV hľadá VÝLET, nie miesto (Matej 13. 12. 2026: *„ano“* k „pole v zozname Výletov hľadá miesto — prerobiť?“).
+  // Platí len pod Marketovou hlavičkou (`BAZAAR_ON`) v pohľade zoznam a rovine Výlety; mapa a ostatné roviny hľadajú miesto ďalej.
+  const [tripQuery, setTripQuery] = useState('');
   // Appka: pole hľadania sa otvára lupou vedľa fotky a na ten čas nahradí prepínač Výlety / Podujatia.
   const [mSearchOpen, setMSearchOpen] = useState(false);
   // HLAVIČKA A (Matej 13. 12. 2026: *„dajme A“*): rovina je pilulka ▾, výber 2×2 sa rozbalí ako závoj nad všetkým. Len DEV.
@@ -5768,7 +5771,7 @@ export default function PackMap() {
   const clearAllFilters = () => {
     applyCountry('');
     setHeroMacroRegion(''); setHeroAct(''); setHeroDiff(''); setHeroCrowd('');
-    setHeroTags(new Set()); setMobileSort('top');
+    setHeroTags(new Set()); setMobileSort('top'); setTripQuery('');
   };
   // carousel na veľkej foto-karte — cyklí photoIdx pre daný trip, dir = -1/+1
   const cyclePhoto = (tid: string, dir: -1 | 1, total: number) => setPhotoIdx((prev) => {
@@ -6850,6 +6853,11 @@ export default function PackMap() {
     </div>
   );
 
+  // Hľadanie výletu v zozname: bez diakritiky a veľkých písmen, v názve, pohorí a kraji. Na mape sa nepoužije.
+  const foldTxt = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const tripSearchOn = APP_NEW && BAZAAR_ON && mobileView === 'list' && activeCat === 'trips';
+  const tripQ = tripSearchOn ? foldTxt(tripQuery) : '';
+  const tripHay = (tr: (typeof allTrails)[number]) => foldTxt([tr.name, tr.region, REGION_OF[tr.region] ?? ''].join(' '));
   const visibleHeroTrails = allTrails
     .map((tr, i) => ({ tr, num: i + 1 }))
     .filter(({ tr }) => {
@@ -6882,7 +6890,8 @@ export default function PackMap() {
         // 🔴 VŠETKY kategórie výletu, nie len jeho identita (Matej 2026-08-27) — túra
         // s piknikom sa MUSÍ nájsť aj pod CHILL, inak by kategória ostala prázdna.
         (heroAct === '' || !tr.acts || tr.acts.length === 0 || isInCategory(tr.acts, heroAct)) &&
-        (heroTags.size === 0 || tripTagSet.size === 0 || Array.from(heroTags).some((tg) => tripTagSet.has(tg)))
+        (heroTags.size === 0 || tripTagSet.size === 0 || Array.from(heroTags).some((tg) => tripTagSet.has(tg))) &&
+        (!tripQ || tripHay(tr).includes(tripQ))
       );
     });
 
@@ -7016,7 +7025,7 @@ export default function PackMap() {
   // nikdy nevyprázdni. Ponúkať „zrušiť filtre" kvôli inému poradiu je falošná cesta von.
   // Nulovanie robí existujúca `clearAllFilters()` (jedno miesto, jeden zoznam filtrov).
   const emptyByFilters = heroDiff !== '' || heroCrowd !== '' || selectedCountry !== ''
-    || heroMacroRegion !== '' || heroAct !== '' || heroTags.size > 0;
+    || heroMacroRegion !== '' || heroAct !== '' || heroTags.size > 0 || tripQ !== '';
 
   // NÁHĽAD /magnet — počet zamknutých výletov a „Skús pridať výlet" (sprievodca bez uloženia).
   const mgLockedCount = allTrails.filter((tr) => !tr.id.startsWith('plan-') && !isFreeTrip(tr.id)).length;
@@ -7843,15 +7852,24 @@ export default function PackMap() {
                 v hlavicke stala prazdna pilulka s ikonkou zemegule a clovek nemal ako
                 vediet, ze sa v nej hlada miesto. CSS pre ::placeholder pritom existuje
                 na troch miestach - text jediny chybal. */}
-            <input
-              value={placeQuery}
-              onChange={(e) => setPlaceQuery(e.target.value)}
-              placeholder={t('pack.map.searchPlace')}
-              aria-label={t('pack.map.searchPlace')}
-              autoFocus={APP_NEW}
-            />
+            {tripSearchOn ? (
+              <input
+                value={tripQuery}
+                onChange={(e) => setTripQuery(e.target.value)}
+                placeholder={t('pack.map.searchTrip') === 'pack.map.searchTrip' ? 'Search trips' : t('pack.map.searchTrip')}
+                aria-label={t('pack.map.searchTrip') === 'pack.map.searchTrip' ? 'Search trips' : t('pack.map.searchTrip')}
+              />
+            ) : (
+              <input
+                value={placeQuery}
+                onChange={(e) => setPlaceQuery(e.target.value)}
+                placeholder={t('pack.map.searchPlace')}
+                aria-label={t('pack.map.searchPlace')}
+                autoFocus={APP_NEW}
+              />
+            )}
           </div>}
-          {!(APP_NEW && BAZAAR_ON && mobileView === 'map') && renderPlaceSug()}
+          {!(APP_NEW && BAZAAR_ON && mobileView === 'map') && !tripSearchOn && renderPlaceSug()}
           {/* Matej 2026-07-27: jedna „Filters · N" pilulka namiesto troch selectov — všetky
               filtre (včetane country/region/tagov, ktoré na mobile chýbali ÚPLNE) žijú v sheete. */}
           <div className="trp-mfilterwrap">

@@ -24,6 +24,7 @@ import {
   type BazaarBranch, type BazaarComment, type BazaarReview,
 } from '@/lib/bazaar/bazaarData';
 import { ReportButton } from './BazaarReport';
+import { marketUrl } from '@/lib/bazaar/marketUrl';
 import { BAZAAR_CSS, typeTag, useBazaarTx, useListingPrice } from './bazaarUi';
 
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
@@ -206,7 +207,7 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
         <button type="button" aria-pressed={marks.liked(l.id)} aria-label={tx('pack.feed.act.like', 'Like')} onClick={() => marks.toggle(l.id, 'like')}><LikeMark on={marks.liked(l.id)} /></button>
         <button type="button" aria-label={tx('pack.feed.act.comment', 'Comments')} onClick={() => cmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><CommentMark n={comments.length} />{comments.length > 0 && comments.length}</button>
         <button type="button" aria-pressed={marks.saved(l.id)} aria-label={tx('pack.bazaar.save', 'Save')} onClick={() => { marks.toggle(l.id, 'save'); }}><SaveMark on={marks.saved(l.id)} /></button>
-        <button type="button" aria-label={tx('pack.feed.act.share', 'Share')} onClick={() => void shareOut({ text: `${l.title} · ${price(l)}`, url: `${window.location.origin}/pack/bazaar/${l.id}`, photo: l.photos[0] }, tx)}><ShareMark /></button>
+        <button type="button" aria-label={tx('pack.feed.act.share', 'Share')} onClick={() => void shareOut({ text: `${l.title} · ${price(l)}`, url: marketUrl(l.id), photo: l.photos[0] }, tx)}><ShareMark /></button>
       </div>
 
       {/* PREDAJCA — meno + #číslo psa; pobočka vedie na svoj profil. */}
