@@ -45,7 +45,7 @@ const CSS = `
 .fnd-prog span.on{background:${LAPIS.edge};}
 .fnd-map{position:relative;width:100%;height:320px;border-radius:${PACK_R.tile}px;overflow:hidden;border:1px solid ${T.border};}
 .fnd-map .sosn-canvas{position:absolute;inset:0;cursor:crosshair;}
-.fnd-loc{position:absolute;left:${S.sm}px;top:${S.sm}px;z-index:800;width:auto;background:${T.card};}
+.fnd-map .fnd-loc{position:absolute;left:${S.sm}px;top:${S.sm}px;z-index:800;width:auto;background:${T.card};}
 .fnd-photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:${S.sm}px;min-height:220px;border-radius:${PACK_R.tile}px;border:2px dashed ${T.cardEdge};background:${T.tileBg};overflow:hidden;}
 .fnd-photo img{display:block;width:100%;max-height:320px;object-fit:cover;}
 .fnd-ol{display:flex;flex-direction:column;gap:${S.md}px;margin:0;padding:0;list-style:none;counter-reset:fnd;}
