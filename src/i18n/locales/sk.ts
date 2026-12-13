@@ -9615,6 +9615,7 @@ export const sk: Partial<Dict> = {
   'krst.reveal.a': "",
   'krst.reveal.w': "Krst",
   'krst.reveal.b': " je hotový.",
+  'krst.reveal.angelSub': "Aj za dúhovým mostom ostáva {dogName} navždy s nami. Napíš mu pár slov, budú pri ňom v Sieni psov.",
   'krst.gain.wallT': "{name} navždy v Sieni psov.",
   'krst.gain.wall': "Pribúdajú do nej psy z celého sveta a fotka aj odkaz tam ostanú, kým beží internet.",
   'krst.gain.uniT': "Vstup do psieho univerza.",

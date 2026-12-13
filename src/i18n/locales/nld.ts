@@ -9107,6 +9107,7 @@ export const nld: Partial<Dict> = {
   "krst.reveal.a": "De ",
   "krst.reveal.w": "doop",
   "krst.reveal.b": " is voltrokken.",
+  "krst.reveal.angelSub": "Ook voorbij de regenboogbrug blijft {dogName} voor altijd bij ons. Schrijf een paar woorden, ze blijven bij hem in de Hal der Honden.",
   "krst.gain.wallT": "{name} voor altijd in de Hal der Honden.",
   "krst.gain.wall": "Er komen steeds honden van over de hele wereld bij, en de foto en het bericht blijven er staan zolang het internet draait.",
   "krst.gain.uniT": "Toegang tot het honden-universum.",

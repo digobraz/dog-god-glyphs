@@ -6559,6 +6559,7 @@ export const ara: Partial<Dict> = {
   "krst.reveal.a": "تمّ ",
   "krst.reveal.w": "طقس الترحيب",
   "krst.reveal.b": ".",
+  "krst.reveal.angelSub": "حتى بعد جسر قوس قزح، يبقى {dogName} معنا إلى الأبد. اكتب له بضع كلمات، ستبقى بجانبه في قاعة الكلاب.",
   "krst.gain.wallT": "{name} في قاعة الكلاب إلى الأبد.",
   "krst.gain.wall": "تنضمّ إليها كلاب من كل أنحاء العالم، وتبقى الصورة والرسالة هناك ما دام الإنترنت يعمل.",
   "krst.gain.uniT": "دخول إلى عالم الكلاب.",

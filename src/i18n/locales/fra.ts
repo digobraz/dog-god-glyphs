@@ -9270,6 +9270,7 @@ export const fra: Partial<Dict> = {
   "krst.reveal.a": "Le ",
   "krst.reveal.w": "baptême",
   "krst.reveal.b": " est terminé.",
+  "krst.reveal.angelSub": "Même de l’autre côté du pont arc-en-ciel, {dogName} reste avec nous pour toujours. Écris-lui quelques mots, ils resteront près de lui dans la Galerie des chiens.",
   "krst.gain.wallT": "{name}, pour toujours dans la Galerie des chiens.",
   "krst.gain.wall": "Des chiens du monde entier la rejoignent sans cesse, et la photo et le message y restent tant qu’Internet tourne.",
   "krst.gain.uniT": "Entrée dans l’univers des chiens.",

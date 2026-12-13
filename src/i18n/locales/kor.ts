@@ -6562,6 +6562,7 @@ export const kor: Partial<Dict> = {
   "krst.reveal.a": "",
   "krst.reveal.w": "세례",
   "krst.reveal.b": "가 끝났어요.",
+  "krst.reveal.angelSub": "무지개다리 너머에서도 {dogName}는 영원히 우리와 함께해요. 몇 마디 남겨 주세요. 개들의 전당에서 곁에 남아요.",
   "krst.gain.wallT": "{name}, 영원히 개들의 전당에.",
   "krst.gain.wall": "전 세계의 개들이 계속 합류하고 있어요. 사진과 메시지는 인터넷이 돌아가는 한 그곳에 남아요.",
   "krst.gain.uniT": "강아지 우주로 들어가는 입구.",

@@ -9253,6 +9253,7 @@ export const pol: Partial<Dict> = {
   "krst.reveal.a": "",
   "krst.reveal.w": "Chrzest",
   "krst.reveal.b": " dokonany.",
+  "krst.reveal.angelSub": "Także za tęczowym mostem {dogName} zostaje z nami na zawsze. Napisz kilka słów, zostaną przy nim w Sali Psów.",
   "krst.gain.wallT": "{name} na zawsze w Sali Psów.",
   "krst.gain.wall": "Dołączają do niej psy z całego świata, a zdjęcie i wiadomość zostaną tam, dopóki działa internet.",
   "krst.gain.uniT": "Wstęp do psiego wszechświata.",

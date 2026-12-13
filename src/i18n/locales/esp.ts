@@ -9270,6 +9270,7 @@ export const esp: Partial<Dict> = {
   "krst.reveal.a": "El ",
   "krst.reveal.w": "bautizo",
   "krst.reveal.b": " está hecho.",
+  "krst.reveal.angelSub": "También al otro lado del puente del arcoíris, {dogName} sigue con nosotros para siempre. Escríbele unas palabras, se quedarán con él en el Salón de los Perros.",
   "krst.gain.wallT": "{name}, para siempre en el Salón de los Perros.",
   "krst.gain.wall": "No dejan de llegar perros de todo el mundo, y la foto y el mensaje se quedan ahí mientras exista internet.",
   "krst.gain.uniT": "Entrada al universo perruno.",

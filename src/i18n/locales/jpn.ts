@@ -6559,6 +6559,7 @@ export const jpn: Partial<Dict> = {
   "krst.reveal.a": "",
   "krst.reveal.w": "洗礼",
   "krst.reveal.b": "が完了しました。",
+  "krst.reveal.angelSub": "虹の橋の向こうでも、{dogName}はずっと私たちと一緒です。ひとこと書いてあげてください。犬の殿堂でそばに残ります。",
   "krst.gain.wallT": "{name}、永遠に犬の殿堂へ。",
   "krst.gain.wall": "世界中から犬たちが加わり続けています。写真とメッセージは、インターネットが動いている限りそこに残ります。",
   "krst.gain.uniT": "犬の宇宙への入口。",

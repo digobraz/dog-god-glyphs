@@ -6562,6 +6562,7 @@ export const tur: Partial<Dict> = {
   "krst.reveal.a": "",
   "krst.reveal.w": "Karşılama töreni",
   "krst.reveal.b": " tamamlandı.",
+  "krst.reveal.angelSub": "Gökkuşağı köprüsünün ötesinde de {dogName} sonsuza dek bizimle. Ona birkaç kelime yaz, Köpekler Salonu'nda onun yanında kalacak.",
   "krst.gain.wallT": "{name} sonsuza dek Köpekler Salonu'nda.",
   "krst.gain.wall": "Dünyanın her yerinden köpekler katılmaya devam ediyor, fotoğraf ve mesaj internet var oldukça orada kalacak.",
   "krst.gain.uniT": "Köpek evrenine giriş.",

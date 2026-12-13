@@ -83,6 +83,10 @@ export function FlowRevealScreen() {
   const dog = dogs[idx];
   const dogId = dog?.id ?? MAIN_DOG_ID;
   const isMain = dogId === MAIN_DOG_ID;
+  // ANJEL (Matej 13. 12. 2026: *„pre anjela iný“*): pes za dúhovým mostom dostane pri odkaze vlastnú vetu.
+  const mainLife = useDogyptStore((s) => s.lifeStatus);
+  const extraDogsAll = useDogyptStore((s) => s.extraDogs);
+  const isAngel = (isMain ? mainLife : extraDogsAll.find((d) => d.id === dogId)?.lifeStatus) === 'deceased';
 
   // ZVISLÝ sa otvára v POPUPE v plnej veľkosti (Matej 26. 9.: *„pri kliknutí na
   // zvislý otvor popup, nech je vidno normálne veľký, nie v tom istom bloku —
@@ -350,7 +354,7 @@ export function FlowRevealScreen() {
                       ? <>{t('krst.reveal.a')}<b>{t('krst.reveal.w')}</b>{t('krst.reveal.b')}</>
                       : <>{t('heroglyph.flow.revealNew.title2a')}<b>{t('heroglyph.flow.revealNew.title2w')}</b>{t('heroglyph.flow.revealNew.title2b')}</>}
                   </h1>
-                  <p className="rv-sub">{t('heroglyph.flow.revealNew.sub2')}</p>
+                  <p className="rv-sub">{isAngel ? t('krst.reveal.angelSub', { dogName }) : t('heroglyph.flow.revealNew.sub2')}</p>
                   <textarea
                     className={`rv-ta${missing && !storedMsg ? ' need' : ''}`}
                     rows={3}

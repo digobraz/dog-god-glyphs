@@ -6559,6 +6559,7 @@ export const chn: Partial<Dict> = {
   "krst.reveal.a": "",
   "krst.reveal.w": "洗礼",
   "krst.reveal.b": "已完成。",
+  "krst.reveal.angelSub": "即使在彩虹桥的另一边，{dogName}也永远和我们在一起。写几句话给它吧，它们会留在狗狗殿堂里陪着它。",
   "krst.gain.wallT": "{name} 永远留在狗狗殿堂。",
   "krst.gain.wall": "来自世界各地的狗狗不断加入，只要互联网还在运转，照片和留言就会一直留在那里。",
   "krst.gain.uniT": "进入狗狗宇宙。",

@@ -9270,6 +9270,7 @@ export const deu: Partial<Dict> = {
   "krst.reveal.a": "Die ",
   "krst.reveal.w": "Taufe",
   "krst.reveal.b": " ist vollbracht.",
+  "krst.reveal.angelSub": "Auch hinter der Regenbogenbrücke bleibt {dogName} für immer bei uns. Schreib ein paar Worte, sie bleiben in der Halle der Hunde bei ihm.",
   "krst.gain.wallT": "{name} für immer in der Halle der Hunde.",
   "krst.gain.wall": "Hunde aus aller Welt kommen ständig dazu, und Foto und Botschaft bleiben dort, solange das Internet läuft.",
   "krst.gain.uniT": "Eintritt ins Hunde-Universum.",

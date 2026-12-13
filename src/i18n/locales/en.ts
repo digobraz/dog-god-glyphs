@@ -9922,6 +9922,7 @@ export const en = {
   'krst.reveal.a': "The ",
   'krst.reveal.w': "christening",
   'krst.reveal.b': " is done.",
+  'krst.reveal.angelSub': "Across the rainbow bridge, {dogName} stays with us forever. Write a few words. They will stay by your dog in the Hall of Dogs.",
   'krst.gain.wallT': "{name} in the Hall of Dogs forever.",
   'krst.gain.wall': "Dogs from all over the world keep joining it, and the photo and message stay there for as long as the internet runs.",
   'krst.gain.uniT': "Entry to the dog universe.",
