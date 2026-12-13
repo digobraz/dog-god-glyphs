@@ -514,8 +514,10 @@ export function OnboardFlow() {
       const mine = extras.filter((d) => d.lifeStatus === life);
       const cap = Math.min(want[life], MAX_EXTRA);
       for (let i = mine.length; i < cap; i++) extras.push({ ...newExtraDog(), lifeStatus: life });
-      const empty = mine.filter((d) => !d.name && !d.photoUrl).reverse();
-      for (let i = 0; i < mine.length - cap && i < empty.length; i++) extras.splice(extras.indexOf(empty[i]), 1);
+      // Nadbytočné karty preč — najprv prázdne, potom vyplnené od konca. Počty z kroku 3 platia PRESNE
+      // (Matej 13. 12.: *„keď tam je 1 pes a dal som pokračovať, tak načítalo ich zasa 6"*).
+      const surplus = [...mine.filter((d) => !d.name && !d.photoUrl).reverse(), ...mine.filter((d) => d.name || d.photoUrl).reverse()];
+      for (let i = 0; i < mine.length - cap; i++) extras.splice(extras.indexOf(surplus[i]), 1);
     }
     st.setExtraDogs(extras);
     setActive(MAIN_DOG_ID);
