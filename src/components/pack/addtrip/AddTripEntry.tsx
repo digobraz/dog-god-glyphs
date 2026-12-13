@@ -151,7 +151,7 @@ const KINDS: KindDef[] = [
 //    `panel3`). Do 22. 9. z panela videla len tri dlaždice mapy, ostatných desať nie.
 // ⚠️ 🖼️ PRÍSPEVOK uvoľnilo 📝, ktoré kolidovalo s čipom „poznámka" v denníku.
 const EMOJI: Record<CreateId, string> = {
-  devotion: '🐾', trip: '🥾', wish: '🎯', sniffer: '👃', note: '💬', event: '📣', service: '🏥', article: '📕', bazaar: '🏷️',
+  devotion: '🐾', trip: '🥾', wish: '🎯', sniffer: '👃', note: '💬', event: '📣', service: '🏥', article: '📕', bazaar: '🏷️', bazaarWanted: '🔎',
   diary: '✍️', photo: '📷',
   post: '🖼️', story: '✨', album: '🗂️',
   chat: '🤖', podcast: '🎧', brain: '📥', board: '❓',
@@ -165,7 +165,7 @@ export const createEmoji = (id: CreateId): string => (APP_NEW && EMOJI_APP[id]) 
 // Appka (Matej 8. 11. 2026): systémové ikonky z továrne `plany/ikonky/`, skupina Panel +. Web ostáva na emoji.
 const SYS_ICON: Partial<Record<CreateId, string>> = {
   devotion: 'pridaj-den', post: 'pridaj-post', trip: 'pridaj-vylet', sniffer: 'pridaj-sniffer', wish: 'pridaj-tripwish',
-  note: 'pridaj-odkaz', event: 'pridaj-podujatie', chat: 'pridaj-chat', podcast: 'pridaj-podcast', photo: 'foto', bazaar: 'market',
+  note: 'pridaj-odkaz', event: 'pridaj-podujatie', chat: 'pridaj-chat', podcast: 'pridaj-podcast', photo: 'foto', bazaar: 'market', bazaarWanted: 'lupa',
 };
 const PanelIcon = ({ id }: { id: CreateId }) => {
   const sys = APP_NEW ? SYS_ICON[id] : undefined;

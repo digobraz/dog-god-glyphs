@@ -116,7 +116,7 @@ export type CreateIcon =
 
 // ── OBJEKT ──────────────────────────────────────────────────────────────────────────────────
 export type CreateId =
-  | 'trip' | 'wish' | 'sniffer' | 'note' | 'event' | 'service' | 'article' | 'bazaar'
+  | 'trip' | 'wish' | 'sniffer' | 'note' | 'event' | 'service' | 'article' | 'bazaar' | 'bazaarWanted'
   | 'diary' | 'photo'
   | 'post' | 'story' | 'album'
   | 'chat' | 'podcast' | 'brain' | 'board'
@@ -311,6 +311,20 @@ export const CREATE_OBJECTS: readonly CreateObject[] = [
     state: 'live',
     panel: BAZAAR_ON,
     note: 'Obchod je vrstva, nie tab (lock §2.1). Do VON panela len pod `BAZAAR_ON`.',
+  },
+  {
+    // MARKET · „Hľadám“ (13. 12. 2026): druhá položka panela v rovine Market — ten istý sprievodca s typom `wanted`.
+    id: 'bazaarWanted',
+    labelKey: 'pack.bazaar.addWanted',
+    labelFallback: 'I am looking for…',
+    icon: { kind: 'panel' },
+    place: 'VON',
+    needs: 'nic',
+    target: { kind: 'route', path: '/pack/bazaar/new?wanted=1' },
+    back: 'origin',
+    lands: 'bazaar_listings (offer_type wanted)',
+    state: 'live',
+    panel: BAZAAR_ON,
   },
   {
     id: 'article',
@@ -687,8 +701,12 @@ export function panelFor(place: CreatePlace): Array<{ group: CreatePlace | null;
     // Prvá položka podľa ROVINY (Matej 13. 12. 2026: *„ak som na markete, prvá položka v akčnom tlačidle by mala byť pridať ponuku“*).
     // Rovinu nesie adresa `?rovina=` — PackMap ju tam zapisuje pri prepnutí.
     const rovina = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('rovina') : null;
-    const lead: CreateId | null = rovina === 'bazaar' ? 'bazaar' : rovina === 'events' ? 'event' : null;
-    const order = lead && VON_PANEL.includes(lead) ? [lead, ...VON_PANEL.filter((x) => x !== lead)] : VON_PANEL;
+    // 13. 12. večer (Matej: *„ak je človek na markete, budú tam len možnosti týkajúce sa marketu… pridať výlet sa bude dať len na výlete… uprac to“*):
+    // každá rovina má VLASTNÝ panel, nie spoločný zoznam s inou prvou položkou.
+    const order: readonly CreateId[] = !BAZAAR_ON ? VON_PANEL
+      : rovina === 'bazaar' ? ['bazaar', 'bazaarWanted']
+      : rovina === 'events' ? ['event', 'note']
+      : ['trip', 'wish', 'note'];
     const items = order
       .map((id) => CREATE_OBJECTS.find((o) => o.id === id))
       .filter((o): o is CreateObject => !!o && isReady(o));

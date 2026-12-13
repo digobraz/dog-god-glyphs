@@ -30,7 +30,13 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
     <div className="bz" data-bazaar-browse>
       <style>{PF_FIELD_CSS}{BAZAAR_CSS}</style>
 
-      {/* Občania / Pobočky a vlastné pole „Čo zháňaš?“ zanikli 13. 12. 2026 (Matej: *„aktuálne sú tam 2 lupy“*). Hľadá lupa v hlavičke VON. */}
+      {/* Občania / Pobočky zanikli 13. 12. 2026. Hľadanie je PRVÉ pod hlavičkou a lupa v hlavičke pri Markete nie je
+          (Matej: *„lupu by som dal ako bola v textarei ako prvá pod headrom, ale zhora by som ju dal preč… len pri markete“*). */}
+      <label className="bz-search pf-field">
+        <SearchMark size={20} />
+        <input type="search" value={s.q} onChange={(e) => set({ q: e.target.value })} maxLength={80}
+          placeholder={tx('pack.bazaar.search', 'What are you looking for?')} aria-label={tx('pack.bazaar.search', 'What are you looking for?')} />
+      </label>
 
       <div className="bz-row" role="group" aria-label={tx('pack.bazaar.area', 'Area')}>
         {!pos && canAsk && <Chip onClick={ask}><SysIcon name="poloha" size={16} />{tx('pack.bazaar.useLocation', 'Use my location')}</Chip>}

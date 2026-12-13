@@ -58,7 +58,6 @@ import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { BazaarBrowse } from '@/components/pack/bazaar/BazaarBrowse';
 import { BazaarMarkers } from '@/components/pack/bazaar/BazaarMarkers';
-import { useBrowseState } from '@/lib/bazaar/bazaarData';
 import { TripCardSlot } from '@/components/pack/TripCardSlot';
 import { MapContainer, TileLayer, Polyline, Polygon, Circle, Marker, ScaleControl, useMap, useMapEvent } from 'react-leaflet';
 import L from 'leaflet';
@@ -5001,13 +5000,12 @@ export default function PackMap() {
   // pilulka, ktorou by sa človek prepol naspäť na výlety, tam totiž tiež nie je. Preto sa
   // počiatočná hodnota vyhodnocuje cez flag, nie napevno.
   // BAZAAR (12. 12. 2026, len DEV): tretia rovina vedľa VÝLETOV a PODUJATÍ; `?rovina=bazaar` otvorí rovno ju (návrat z detailu inzerátu).
-  // Lupa v hlavičke hľadá v rovine Market priamo v ponukách (jedna lupa, 13. 12. 2026).
-  const [bzBrowse, setBzBrowse] = useBrowseState();
   const [activeCat, setActiveCat] = useState<'trips' | 'events' | 'bazaar'>(() => (BAZAAR_ON && new URLSearchParams(window.location.search).get('rovina') === 'bazaar' ? 'bazaar' : 'trips'));
   // Rovina do adresy (`?rovina=`), aby panel `+` vedel, čo dať na prvé miesto (13. 12. 2026, len DEV pod BAZAAR_ON).
   useEffect(() => {
     if (!BAZAAR_ON) return;
     const u = new URL(window.location.href);
+    if (activeCat === 'bazaar') setMSearchOpen(false);
     if (activeCat === 'trips') u.searchParams.delete('rovina'); else u.searchParams.set('rovina', activeCat);
     if (u.href !== window.location.href) window.history.replaceState(window.history.state, '', u.href);
   }, [activeCat]);
@@ -7765,7 +7763,8 @@ export default function PackMap() {
               <img src={sysSrc('tripstats')} alt="" />
             </button>
           )}
-          {APP_NEW && (
+          {/* V Markete lupa v hlavičke NIE JE — hľadá pole „Čo zháňaš?“ hneď pod hlavičkou (Matej 13. 12. 2026 večer, len pri Markete). */}
+          {APP_NEW && !(BAZAAR_ON && activeCat === 'bazaar') && (
             <button type="button" className={`trp-mlupa${pcPanel ? ' pk-b3 pk-b3--gold' : ''}`} aria-label={t('pack.map.searchPlace')} aria-expanded={mSearchOpen}
               onClick={() => { if (mSearchOpen) setPlaceQuery(''); setMSearchOpen((v) => !v); }}>
               <SearchMark size={24} />
@@ -7792,14 +7791,14 @@ export default function PackMap() {
                 vediet, ze sa v nej hlada miesto. CSS pre ::placeholder pritom existuje
                 na troch miestach - text jediny chybal. */}
             <input
-              value={BAZAAR_ON && activeCat === 'bazaar' ? bzBrowse.q : placeQuery}
-              onChange={(e) => (BAZAAR_ON && activeCat === 'bazaar' ? setBzBrowse({ q: e.target.value }) : setPlaceQuery(e.target.value))}
-              placeholder={BAZAAR_ON && activeCat === 'bazaar' ? t('pack.bazaar.search') : t('pack.map.searchPlace')}
-              aria-label={BAZAAR_ON && activeCat === 'bazaar' ? t('pack.bazaar.search') : t('pack.map.searchPlace')}
+              value={placeQuery}
+              onChange={(e) => setPlaceQuery(e.target.value)}
+              placeholder={t('pack.map.searchPlace')}
+              aria-label={t('pack.map.searchPlace')}
               autoFocus={APP_NEW}
             />
           </div>}
-          {!(BAZAAR_ON && activeCat === 'bazaar') && renderPlaceSug()}
+          {renderPlaceSug()}
           {/* Matej 2026-07-27: jedna „Filters · N" pilulka namiesto troch selectov — všetky
               filtre (včetane country/region/tagov, ktoré na mobile chýbali ÚPLNE) žijú v sheete. */}
           <div className="trp-mfilterwrap">

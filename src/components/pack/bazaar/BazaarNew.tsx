@@ -161,6 +161,7 @@ export default function BazaarNew() {
   const [hydrated, setHydrated] = useState(false);
   const [myBranch, setMyBranch] = useState<BazaarBranch | null>(null);
   const [placeQ, setPlaceQ] = useState('');
+  const [pickOpen, setPickOpen] = useState<null | 'type' | 'category'>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<BazaarListing | null>(null);
   const price = useListingPrice();
@@ -221,7 +222,7 @@ export default function BazaarNew() {
   const priceCents = d.priceText.trim() ? Math.round(Number(d.priceText.replace(',', '.')) * 100) : null;
   const priceBad = priceCents != null && (!Number.isFinite(priceCents) || priceCents < 0 || priceCents > 100_000_000);
   const priceOk = !priceBad && (!type?.has_price || d.priceMode === 'negotiable' || d.priceMode === 'free' || priceCents != null || d.typeId === 'wanted');
-  const detailsOk = d.title.trim().length >= 3 && !photos.busy && priceOk && !!d.place;
+  const detailsOk = !!d.categoryId && d.title.trim().length >= 3 && !photos.busy && priceOk && !!d.place;
 
   const pickType = (id: string) => {
     const ty = types.find((x) => x.id === id);
@@ -338,6 +339,34 @@ export default function BazaarNew() {
 
       {step === 'details' && (<>
         <h1 className="bzn-q">{tx('pack.bazaar.new.content', 'Show it and name it')}</h1>
+        {/* Typ a kategória ostávajú na očiach a dajú sa zmeniť (Matej 13. 12. 2026: *„klik na pills a dropdown“*).
+            Rozbalí sa ten istý zoznam riadkov ako v kroku 1 a 2 — žiadny nový prvok. */}
+        <div className="bz-wrap" role="group">
+          {type && <Chip on={pickOpen === 'type'} onClick={() => setPickOpen(pickOpen === 'type' ? null : 'type')}><span className="bz-em" aria-hidden>{type.emoji}</span>{nameOf(type.name, lang)}</Chip>}
+          {(() => { const c = categories.find((x) => x.id === d.categoryId); return c ? <Chip on={pickOpen === 'category'} onClick={() => setPickOpen(pickOpen === 'category' ? null : 'category')}><span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}</Chip> : null; })()}
+        </div>
+        {pickOpen === 'type' && (
+          <div className="bzn-list">
+            {types.map((ty) => (
+              <button key={ty.id} type="button" className={`bzn-row${d.typeId === ty.id ? ' on' : ''}`} onClick={() => {
+                const keep = categoriesFor(categories, ty.id).some((c) => c.id === d.categoryId);
+                set({ typeId: ty.id, categoryId: keep ? d.categoryId : null, priceMode: defaultPriceMode(ty), priceText: ty.has_price ? d.priceText : '' });
+                setPickOpen(keep ? null : 'category');
+              }}>
+                <span className="bz-em" aria-hidden>{ty.emoji}</span>{nameOf(ty.name, lang)}
+              </button>
+            ))}
+          </div>
+        )}
+        {pickOpen === 'category' && (
+          <div className="bzn-list">
+            {cats.map((c) => (
+              <button key={c.id} type="button" className={`bzn-row${d.categoryId === c.id ? ' on' : ''}`} onClick={() => { set({ categoryId: c.id }); setPickOpen(null); }}>
+                <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="bzn-field">
           <span className="bz-lbl">{tx('pack.bazaar.new.photos', 'Photos')} · {photos.slots.length}/{MAX_PHOTOS}</span>
           <div className="bzn-slots">
