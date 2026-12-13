@@ -42,7 +42,7 @@ export default function BazaarBranchPage() {
   const { id } = useParams<{ id: string }>();
   const { tx, loc } = useBazaarTx();
   const navigate = useNavigate();
-  const onBack = useBack('/pack/map?rovina=bazaar');
+  const onBack = useBack('/pack/map?plane=market');
   const { session } = usePackIdentity();
   const uid = session?.user?.id ?? null;
   const { categories } = useBazaarCatalog();
@@ -88,7 +88,7 @@ export default function BazaarBranchPage() {
           {(web || (b.lat != null && b.lng != null)) && (
             <div className="bzd-cta" style={{ display: 'grid', gap: S.sm }}>
               {web && <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => window.open(web, '_blank', 'noopener,noreferrer')}>{tx('pack.bazaar.web', 'Seller web')}</button>}
-              {b.lat != null && b.lng != null && <button type="button" className="pk-b3 pk-b3--paper" onClick={() => navigate('/pack/map?rovina=bazaar')}>{tx('pack.bazaar.branch.map', 'Show on the map')}</button>}
+              {b.lat != null && b.lng != null && <button type="button" className="pk-b3 pk-b3--paper" onClick={() => navigate('/pack/map?plane=market')}>{tx('pack.bazaar.branch.map', 'Show on the map')}</button>}
             </div>
           )}
           <h2 className="bz-lbl">{tx('pack.bazaar.branch.offers', 'Offers')} · {items.length}</h2>

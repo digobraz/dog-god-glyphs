@@ -79,7 +79,7 @@ const safeUrl = (u: string | null | undefined): string | null => {
 
 export default function BazaarListingPage() {
   const { id } = useParams<{ id: string }>();
-  const onBack = useBack('/pack/map?rovina=bazaar');
+  const onBack = useBack('/pack/map?plane=market');
   const { tx } = useBazaarTx();
   const { l, loading, reload } = useListing(id);
   return (

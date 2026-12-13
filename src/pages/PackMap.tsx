@@ -5039,14 +5039,16 @@ export default function PackMap() {
   // pilulka, ktorou by sa človek prepol naspäť na výlety, tam totiž tiež nie je. Preto sa
   // počiatočná hodnota vyhodnocuje cez flag, nie napevno.
   // BAZAAR (12. 12. 2026, len DEV): tretia rovina vedľa VÝLETOV a PODUJATÍ; `?rovina=bazaar` otvorí rovno ju (návrat z detailu inzerátu).
-  const [activeCat, setActiveCat] = useState<'trips' | 'events' | 'bazaar'>(() => (BAZAAR_ON && new URLSearchParams(window.location.search).get('rovina') === 'bazaar' ? 'bazaar' : 'trips'));
+  // Adresa je EN (Matej 13. 12.: *„rovina ved to je slovenske… pišeme len po anglicky“*): `?plane=market|events`; staré `?rovina=bazaar` ešte prečíta.
+  const [activeCat, setActiveCat] = useState<'trips' | 'events' | 'bazaar'>(() => { const q = new URLSearchParams(window.location.search); return BAZAAR_ON && (q.get('plane') === 'market' || q.get('rovina') === 'bazaar') ? 'bazaar' : 'trips'; });
   // Rovina do adresy (`?rovina=`), aby panel `+` vedel, čo dať na prvé miesto (13. 12. 2026, len DEV pod BAZAAR_ON).
   useEffect(() => {
     if (!BAZAAR_ON) return;
     const u = new URL(window.location.href);
     setPlaneOpen(false);
     if (activeCat === 'bazaar') setMSearchOpen(false);
-    if (activeCat === 'trips') u.searchParams.delete('rovina'); else u.searchParams.set('rovina', activeCat);
+    u.searchParams.delete('rovina');
+    if (activeCat === 'trips') u.searchParams.delete('plane'); else u.searchParams.set('plane', activeCat === 'bazaar' ? 'market' : activeCat);
     if (u.href !== window.location.href) window.history.replaceState(window.history.state, '', u.href);
   }, [activeCat]);
   useEffect(() => { if (!EVENTS_LIVE && activeCat === 'events') setActiveCat('trips'); }, [activeCat]);
@@ -7643,6 +7645,8 @@ export default function PackMap() {
             <button type="button" className={`trp-catpill${activeCat === 'events' ? ' on' : ''}${EVENTS_LIVE ? '' : ' soon'}${APP_NEW && activeCat === 'events' ? ' pk-b3 pk-b3--lapis' : ''}`} aria-disabled={!EVENTS_LIVE} onClick={pickEvents}>{EVENTS_LIVE ? '' : '🔒 '}{t('pack.map.catEvents')}</button>
             {eventsHint && <AinubisBubble className="trp-eventshint" role="status">{t('pack.map.eventsSoon')}</AinubisBubble>}
             {BAZAAR_ON && <button type="button" className={`trp-catpill${activeCat === 'bazaar' ? ' on' : ''}${APP_NEW && activeCat === 'bazaar' ? ' pk-b3 pk-b3--lapis' : ''}`} onClick={() => setActiveCat('bazaar')}>{t('pack.bazaar.title') === 'pack.bazaar.title' ? 'Market' : t('pack.bazaar.title')}</button>}
+            {/* Sniffer = štvrtá rovina aj na PC, tá istá ako v hlavičke appky (Matej 13. 12.: *„kde je sniffer?“*). */}
+            {APP_NEW && BAZAAR_ON && <button type="button" className="trp-catpill" onClick={() => navigate('/pack/sniffer')}>{t('pack.feed.sniffer.topic')}</button>}
             {/* PARŤÁCI (BUDDY krok 3, 24. 9. 2026) — vstup do roviny `/pack/sniffer` (verejné meno SNIFFER od 24. 9. večer) (lock §8.1:
                 iný obsah sa prepína HORE). Dočasne v rade kategórií, kým VON nedostane horný
                 pás MAPA · PARŤÁCI — tvar toho pásu čaká na Mateja nad nákresom. */}

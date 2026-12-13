@@ -216,7 +216,7 @@ export default function BazaarNew() {
   const first = editId ? 'details' : 'type';
 
   const back = () => {
-    if (step === first) { navigate(editId ? `/pack/bazaar/${editId}` : '/pack/map?rovina=bazaar', { replace: true }); return; }
+    if (step === first) { navigate(editId ? `/pack/bazaar/${editId}` : '/pack/map?plane=market', { replace: true }); return; }
     setStep(STEPS[idx - 1]);
   };
   const priceCents = d.priceText.trim() ? Math.round(Number(d.priceText.replace(',', '.')) * 100) : null;
@@ -297,7 +297,7 @@ export default function BazaarNew() {
         <div className="bzn-nav" style={{ width: '100%', marginTop: 0 }}>
           <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => navigate(`/pack/bazaar/${done.id}`, { replace: true })}>{tx('pack.bazaar.done.open', 'Open the offer')}</button>
           <button type="button" className="pk-b3 pk-b3--paper" onClick={() => void shareOut({ text: `${done.title} · ${price(done)}`, url: `${window.location.origin}/pack/bazaar/${done.id}`, photo: done.photos[0] }, tx)}>{tx('pack.feed.act.share', 'Share')}</button>
-          <button type="button" className="bz-link" style={{ justifySelf: 'center' }} onClick={() => navigate('/pack/map?rovina=bazaar', { replace: true })}>{tx('pack.bazaar.done.list', 'Back to BAZAAR')}</button>
+          <button type="button" className="bz-link" style={{ justifySelf: 'center' }} onClick={() => navigate('/pack/map?plane=market', { replace: true })}>{tx('pack.bazaar.done.list', 'Back to BAZAAR')}</button>
         </div>
       </div>,
     );

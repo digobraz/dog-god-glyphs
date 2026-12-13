@@ -32,6 +32,8 @@ type ViperPoint = (typeof VIPER_POINTS)[number];
 
 /** Nad týmto priblížením vrstva mizne — krajová značka bez odstupu začína klamať. */
 export const VIPER_MAX_ZOOM = 11;
+/** Pod týmto priblížením vrstva mlčí (Matej 13. 12. 2026: *„treba ich zobrazovať viac z bližša lebo potom to posobi ako keby boli všade hadi... dominantou pri vyletoch maju byť vlajky výletov“*). */
+export const VIPER_MIN_ZOOM = 10;
 
 const HAZARD_RED = '#CE4B3C';
 
@@ -94,7 +96,7 @@ export function ViperAreasLayer({ lang }: { lang: string }) {
   // Zhlukuje sa LEN v rámci tejto vrstvy — cudzí dataset sa nesmie zliať
   // s upozorneniami svorky do jedného čísla (dôvod v `clusterPoints.ts`).
   const items = useMemo(() => {
-    if (zoom > VIPER_MAX_ZOOM) return [];
+    if (zoom > VIPER_MAX_ZOOM || zoom < VIPER_MIN_ZOOM) return [];
     const bounds = map.getBounds().pad(0.35);
     const vis = VIPER_POINTS.filter((p) => bounds.contains(p.at));
     const proj = vis.map((p) => {
@@ -136,7 +138,7 @@ export function ViperAreasLayer({ lang }: { lang: string }) {
   );
 
   // Šuplík žije v stave, nie v značke: pri priblížení vrstva zmizne, ale otvorený text ostáva.
-  if (zoom > VIPER_MAX_ZOOM) return sheet ? <><style>{VIPER_CSS}</style><PackPopup over label={t('pack.viper.title')} onClose={() => setSheet(null)}>{bubble(sheet)}</PackPopup></> : null;
+  if (zoom > VIPER_MAX_ZOOM || zoom < VIPER_MIN_ZOOM) return sheet ? <><style>{VIPER_CSS}</style><PackPopup over label={t('pack.viper.title')} onClose={() => setSheet(null)}>{bubble(sheet)}</PackPopup></> : null;
 
   return (
     <>

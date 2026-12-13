@@ -699,13 +699,14 @@ export const VON_PANEL: readonly CreateId[] = BAZAAR_ON ? ['trip', 'wish', 'note
 export function panelFor(place: CreatePlace): Array<{ group: CreatePlace | null; items: CreateObject[] }> {
   if (place === 'VON' && APP_NEW) {
     // Prvá položka podľa ROVINY (Matej 13. 12. 2026: *„ak som na markete, prvá položka v akčnom tlačidle by mala byť pridať ponuku“*).
-    // Rovinu nesie adresa `?rovina=` — PackMap ju tam zapisuje pri prepnutí.
-    const rovina = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('rovina') : null;
+    // Rovinu nesie adresa `?plane=` (do 13. 12. `?rovina=`) — PackMap ju tam zapisuje pri prepnutí.
+    const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const plane = q?.get('plane') ?? (q?.get('rovina') === 'bazaar' ? 'market' : q?.get('rovina') ?? null);
     // 13. 12. večer (Matej: *„ak je človek na markete, budú tam len možnosti týkajúce sa marketu… pridať výlet sa bude dať len na výlete… uprac to“*):
     // každá rovina má VLASTNÝ panel, nie spoločný zoznam s inou prvou položkou.
     const order: readonly CreateId[] = !BAZAAR_ON ? VON_PANEL
-      : rovina === 'bazaar' ? ['bazaar', 'bazaarWanted']
-      : rovina === 'events' ? ['event', 'note']
+      : plane === 'market' ? ['bazaar', 'bazaarWanted']
+      : plane === 'events' ? ['event', 'note']
       : ['trip', 'wish', 'note'];
     const items = order
       .map((id) => CREATE_OBJECTS.find((o) => o.id === id))
