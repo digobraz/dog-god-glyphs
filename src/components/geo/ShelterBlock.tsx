@@ -21,12 +21,13 @@ export interface Shelter {
   svps: string | null; ico: string | null; iban: string | null; iban_source: string | null;
   needs: { t: string; u?: boolean }[]; needs_at: string | null;
   volunteers: boolean; volunteer_hours: string | null; volunteer_note: string | null;
-  verified_at: string | null; email: string | null;
+  verified_at: string | null; email: string | null; claimed_at: string | null;
+  phone: string | null; web: string | null;
 }
 
 let all: Promise<Shelter[]> | null = null;
 export function loadShelters(): Promise<Shelter[]> {
-  all ||= sb.from('shelters').select('sid,name,kind,lat,lon,town,svps,ico,iban,iban_source,needs,needs_at,volunteers,volunteer_hours,volunteer_note,verified_at,email')
+  all ||= sb.from('shelters').select('sid,name,kind,lat,lon,town,svps,ico,iban,iban_source,needs,needs_at,volunteers,volunteer_hours,volunteer_note,verified_at,email,claimed_at,phone,web')
     .then(({ data, error }: { data: Shelter[] | null; error: unknown }) => {
       if (error) { all = null; return []; }
       return data ?? [];
@@ -49,10 +50,19 @@ export function useShelters(enabled = true): Shelter[] {
   return list;
 }
 
+/** Útulky, ktoré smiem spravovať (správca útulku alebo DOGYPT). Raz za život stránky. */
+let mine: Promise<Set<string>> | null = null;
+const loadMine = () => (mine ||= sb.rpc('my_shelters').then(({ data }: { data: string[] | null }) => new Set(data ?? [])));
+
 export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: number }; tx: Tx; lang: string }) {
   const list = useShelters();
   const { toast } = useToast();
-  const s = shelterAt(list, point);
+  const [canEdit, setCanEdit] = useState(false);
+  const [panel, setPanel] = useState<'' | 'edit' | 'claim'>('');
+  const s0 = shelterAt(list, point);
+  const [s, setS] = useState<Shelter | null>(null);
+  useEffect(() => { setS(s0); setPanel(''); }, [s0?.sid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s0) loadMine().then((m) => setCanEdit(m.has(s0.sid))).catch(() => {}); }, [s0?.sid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null;
   const copy = (v: string) => { void navigator.clipboard?.writeText(v); toast({ description: tx('pack.shelter.copied') }); };
   const date = (d: string) => new Date(d).toLocaleDateString(lang, { day: 'numeric', month: 'numeric', year: 'numeric' });
@@ -61,6 +71,7 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
     <>
       <div className="plc-chips">
         <span className="plc-chip">{tx(`pack.shelter.kind.${s.kind}`)}</span>
+        {s.claimed_at && <span className="plc-chip"><i>✅</i>{tx('pack.shelter.claimed')}</span>}
         {s.svps && <span className="plc-chip"><i>✔</i>{tx('pack.shelter.svps')} · {s.svps}</span>}
         {s.volunteers && <span className="plc-chip"><i>🙋</i>{tx('pack.shelter.wantsVolunteers')}</span>}
       </div>
@@ -109,6 +120,14 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
       )}
 
       {s.verified_at && <p className="plc-empty">{tx('pack.shelter.verified', { d: date(s.verified_at) })}</p>}
+
+      {panel === '' && (
+        <button type="button" className="plc-link" onClick={() => setPanel(canEdit ? 'edit' : 'claim')}>
+          {canEdit ? `✏️ ${tx('pack.shelter.edit')}` : `🏠 ${tx('pack.shelter.claim')}`}
+        </button>
+      )}
+      {panel === 'edit' && <ShelterEditor s={s} tx={tx} onDone={(n) => { if (n) { setS(n); all = null; } setPanel(''); }} />}
+      {panel === 'claim' && <ShelterClaim s={s} tx={tx} onDone={() => setPanel('')} />}
     </>
   );
 }
@@ -142,6 +161,106 @@ export function SuggestFix({ point, tx }: { point: { t: string; lat: number; lon
       <div className="plc-btns plc-btns--row">
         <button type="button" className="plc-link" onClick={() => setOpen(false)}>{tx('pack.suggest.cancel')}</button>
         <button type="button" className="plc-link" disabled={busy || (mode === 'fix' && !note.trim())} onClick={send}>{tx('pack.suggest.send')}</button>
+      </div>
+    </section>
+  );
+}
+
+/** „Som zástupca útulku" — žiadosť ide DOGYPTu, overíme e-mail na doméne útulku alebo telefonátom. */
+function ShelterClaim({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: () => void }) {
+  const [f, setF] = useState({ person: '', role: '', email: '', phone: '', note: '' });
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+  const ok = f.person.trim().length >= 2 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim());
+  const send = async () => {
+    setBusy(true);
+    const { error } = await sb.rpc('shelter_claim', { p_sid: s.sid, p_person: f.person, p_role: f.role, p_email: f.email, p_phone: f.phone, p_note: f.note });
+    setBusy(false);
+    const msg = !error ? 'pack.shelter.claimSent' : /already_pending/.test(error.message) ? 'pack.shelter.claimPending'
+      : /not_signed_in/.test(error.message) ? 'pack.shelter.claimLogin' : 'pack.suggest.fail';
+    toast({ description: tx(msg) });
+    if (!error) onDone();
+  };
+  const field = (k: keyof typeof f, ph: string, type = 'text') => (
+    <input className="pf-field" type={type} value={f[k]} placeholder={tx(ph)} maxLength={k === 'note' ? 600 : 120}
+      onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: '100%' }} />
+  );
+  return (
+    <section style={{ ...PACK_BOX.subblock }}>
+      <div className="plc-eb">{tx('pack.shelter.claim')}</div>
+      <p className="plc-about">{tx('pack.shelter.claimHow')}</p>
+      {field('person', 'pack.shelter.f.person')}
+      {field('role', 'pack.shelter.f.role')}
+      {field('email', 'pack.shelter.f.email', 'email')}
+      {field('phone', 'pack.shelter.f.phone', 'tel')}
+      {field('note', 'pack.shelter.f.note')}
+      <div className="plc-btns plc-btns--row">
+        <button type="button" className="plc-link" onClick={onDone}>{tx('pack.suggest.cancel')}</button>
+        <button type="button" className="plc-link" disabled={busy || !ok} onClick={send}>{tx('pack.suggest.send')}</button>
+      </div>
+    </section>
+  );
+}
+
+/** Panel správcu: potreby, dobrovoľníctvo, peniaze, kontakt. Ukladá `shelter_update` (len zmenené polia). */
+function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shelter | null) => void }) {
+  const [needs, setNeeds] = useState(s.needs);
+  const [nw, setNw] = useState('');
+  const [v, setV] = useState({
+    volunteers: s.volunteers, volunteer_hours: s.volunteer_hours ?? '', volunteer_note: s.volunteer_note ?? '',
+    iban: s.iban ?? '', iban_source: s.iban_source ?? '', ico: s.ico ?? '', phone: s.phone ?? '', web: s.web ?? '', email: s.email ?? '',
+  });
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+  const save = async () => {
+    setBusy(true);
+    const patch = { needs, ...v };
+    const { error } = await sb.rpc('shelter_update', { p_sid: s.sid, p_patch: patch });
+    setBusy(false);
+    if (error) { toast({ description: tx(/iban/i.test(error.message) ? 'pack.shelter.badIban' : 'pack.suggest.fail') }); return; }
+    toast({ description: tx('pack.shelter.saved') });
+    onDone({ ...s, ...v, needs, iban: v.iban.toUpperCase() || null, verified_at: new Date().toISOString() } as Shelter);
+  };
+  const inp = (k: keyof typeof v, ph: string, type = 'text') => (
+    <input className="pf-field" type={type} value={String(v[k])} placeholder={tx(ph)}
+      onChange={(e) => setV({ ...v, [k]: e.target.value })} style={{ width: '100%' }} />
+  );
+  return (
+    <section style={{ ...PACK_BOX.subblock }}>
+      <div className="plc-eb">{tx('pack.shelter.needsTitle')}</div>
+      <div className="plc-chips">
+        {needs.map((n, i) => (
+          <span key={i} className="plc-chip">
+            <button type="button" className="plc-link" title={tx('pack.shelter.urgent')}
+              onClick={() => setNeeds(needs.map((x, j) => (j === i ? { ...x, u: !x.u } : x)))}>{n.u ? '❗' : '·'}</button>
+            {n.t}
+            <button type="button" className="plc-link" aria-label="×" onClick={() => setNeeds(needs.filter((_, j) => j !== i))}>✕</button>
+          </span>
+        ))}
+      </div>
+      <div className="plc-btns plc-btns--row">
+        <input className="pf-field" value={nw} maxLength={80} placeholder={tx('pack.shelter.f.need')} onChange={(e) => setNw(e.target.value)} style={{ flex: 1 }} />
+        <button type="button" className="plc-link" disabled={!nw.trim()} onClick={() => { setNeeds([...needs, { t: nw.trim() }]); setNw(''); }}>{tx('pack.shelter.add')}</button>
+      </div>
+
+      <div className="plc-eb">{tx('pack.shelter.volunteerTitle')}</div>
+      <label className="plc-about"><input type="checkbox" checked={v.volunteers} onChange={(e) => setV({ ...v, volunteers: e.target.checked })} /> {tx('pack.shelter.wantsVolunteers')}</label>
+      {inp('volunteer_hours', 'pack.shelter.f.hours')}
+      {inp('volunteer_note', 'pack.shelter.f.vnote')}
+
+      <div className="plc-eb">{tx('pack.shelter.moneyTitle')}</div>
+      {inp('iban', 'pack.shelter.f.iban')}
+      {inp('iban_source', 'pack.shelter.f.ibanSource', 'url')}
+      {inp('ico', 'pack.shelter.f.ico')}
+
+      <div className="plc-eb">{tx('pack.shelter.contact')}</div>
+      {inp('phone', 'pack.shelter.f.phone', 'tel')}
+      {inp('email', 'pack.shelter.f.email', 'email')}
+      {inp('web', 'pack.shelter.f.web', 'url')}
+
+      <div className="plc-btns plc-btns--row">
+        <button type="button" className="plc-link" onClick={() => onDone(null)}>{tx('pack.suggest.cancel')}</button>
+        <button type="button" className="plc-link" disabled={busy} onClick={save}>{tx('pack.shelter.save')}</button>
       </div>
     </section>
   );
