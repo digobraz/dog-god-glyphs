@@ -13,6 +13,7 @@ import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import AinubisPanel from '@/components/admin/AinubisPanel';
 import MembersPanel from '@/components/admin/MembersPanel';
+import PlacesPanel from '@/components/admin/PlacesPanel';
 import iconDogLover from '@/assets/icons/council-doglover.svg';
 import iconDeveloper from '@/assets/icons/council-developer.svg';
 import iconDogPro from '@/assets/icons/council-dogpro.svg';
@@ -128,7 +129,7 @@ interface PackTripRow {
   } | null;
 }
 
-type Tab = 'orders' | 'dogs' | 'photos' | 'emails' | 'bugs' | 'vision' | 'reports' | 'trips' | 'ainubis' | 'members';
+type Tab = 'orders' | 'dogs' | 'photos' | 'emails' | 'bugs' | 'vision' | 'reports' | 'trips' | 'ainubis' | 'members' | 'places';
 
 // role id → council ikona (mapovanie podľa CouncilSection prihlášky)
 const ROLE_ICONS: Record<string, string> = {
@@ -176,7 +177,7 @@ export default function Admin() {
   // `/admin?tab=trips` — Telegram z `notify-trips` pri novom výlete (v1-moderacia).
   const tabDeepLink = searchParams.get('tab');
   useEffect(() => {
-    if (tabDeepLink === 'trips' || tabDeepLink === 'reports' || tabDeepLink === 'members') setTab(tabDeepLink);
+    if (tabDeepLink === 'trips' || tabDeepLink === 'reports' || tabDeepLink === 'members' || tabDeepLink === 'places') setTab(tabDeepLink);
   }, [tabDeepLink]);
   // `/admin?tab=members&u=<uid>` — rovno detail človeka.
   const membersDeepLinkUid = searchParams.get('u');
@@ -423,6 +424,7 @@ export default function Admin() {
     ['reports', openReports > 0 ? `Reports (${openReports})` : 'Reports'],
     ['trips', pendingTrips > 0 ? `Member trips (${pendingTrips})` : 'Member trips'], ['ainubis', 'Ainubis'],
     ['members', membersFlagged > 0 ? `Members (${membersFlagged})` : 'Members'],
+    ['places', 'Útulky & miesta'],
   ];
 
   // user_id → owner label (from dogs) for the vision-votes list.
@@ -681,6 +683,7 @@ export default function Admin() {
       {/* AINUBIS má vlastný live datasource (edge fn ainubis-ops) — nezávisí od
           loadingData (to je pre dogs/contacts/pack/vision). */}
       {tab === 'ainubis' && <AinubisPanel initialConversationId={ainubisDeepLinkId} />}
+      {tab === 'places' && <PlacesPanel />}
       {tab === 'members' && <MembersPanel initialUserId={membersDeepLinkUid} onFlagged={setMembersFlagged} />}
     </>
   );
