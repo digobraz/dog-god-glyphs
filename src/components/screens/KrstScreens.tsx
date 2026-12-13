@@ -163,7 +163,7 @@ function ListRow({ id, i, open, onToggle, done, icon, title, doneLabel, children
         <span className="kl-t">{title}</span>
         {/* Namiesto pilulky HOTOVO a šípky: deliaca čiara + fajka (Matej 13. 12., nákres). Fajka naskakuje postupne
             zhora; nedokončený krok má tú istú fajku vyblednutú (vzor P3D „nevyplnená téma“). */}
-        <span className="kl-done" role="img" aria-label={done ? doneLabel : undefined}>
+        <span className="kl-done" {...(done ? { role: 'img', 'aria-label': doneLabel } : { 'aria-hidden': true })}>
           <img className={done ? 'is-on' : 'is-off'} src="/icons/sys/fajka.webp" alt="" style={{ ['--i' as string]: i } as CSSProperties} />
         </span>
       </button>
@@ -201,6 +201,9 @@ const KL_CSS = `
 html .hf-pale .kl-row .kl-t, html[data-flow-p3d] .hf-pale .kl-row .kl-t { display: flex; align-items: center; gap: 8px; font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700; font-size: 22px; line-height: 1.1; color: #2B2013; }
 .kl-tag { flex: 0 1 auto; min-width: 0; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; border-radius: 999px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2B2013; background: #FFFDF7; border: 1.5px solid #B3822D; }
 .kl-tag { display: inline-flex; gap: 4px; }
+/* Úzky telefón (320–390 px, dlhšie EN/CS/DE): štítok sa nescvrkne na „LV“/„Z“ — ide celý na druhý riadok (test 13. 12. 2026). */
+html .hf-pale .kl-row .kl-t, html[data-flow-p3d] .hf-pale .kl-row .kl-t { flex-wrap: wrap; row-gap: 4px; }
+.kl-t .kl-tag { flex: none; max-width: 100%; }
 .kl-tag .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .kl-tag .more { flex: none; }
 /* Dlhé meno alebo „+N“: menšie písmo a užšie rozostupy, „+N“ sa nikdy neoreže (Matej 13. 12.). */

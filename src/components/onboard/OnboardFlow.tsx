@@ -393,7 +393,7 @@ html .hf-pale .ob-years select { height:46px !important; border:2.5px solid #2B2
 /* Témy (12. 12.): názov + podtitul. */
 .ob-need .tx { display:flex; flex-direction:column; gap:1px; align-items:flex-start; }
 html .hf-pale .ob-need .tx b { font-weight:800 !important; font-size:14px; line-height:1.15; white-space:nowrap; }
-.ob-need .tx small { font-weight:400; font-size:12px; line-height:1.2; color:rgba(43,32,19,.72); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.ob-need .tx small { font-weight:400; font-size:12px; line-height:1.2; color:rgba(43,32,19,.72); white-space:normal; overflow-wrap:anywhere; max-width:100%; } /* zalomí sa, nie ukrojí (320–360 px, test 13. 12. 2026) */
 .ob-need .tx { min-width:0; }
 .ob-need--input { cursor:default; }
 .ob-otherin { flex:1; min-width:0; width:100%; height:36px; border:2px solid rgba(43,33,22,.55); border-radius:8px; background:#FFFDF7; padding:0 8px; font-size:14px; color:#2B2013; }
