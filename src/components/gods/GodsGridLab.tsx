@@ -1226,7 +1226,9 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
       const el = document.createElement('div');
       el.className = 'center-hero';
       el.style.left = (W / 2) + 'px';
-      el.style.top  = (H / 2 + HERO_DROP) + 'px';
+      // Na webe (/hall, v2) nad stenou nie je nav s medailónom, kvôli ktorému HERO_DROP vznikol — hero (logo + nadpis)
+      // stojí presne v strede medzi Hekthorom a portálom (Matej 13. 12. 2026: *„ten obsah v strede centruj“*).
+      el.style.top  = (H / 2 + (v2Ref.current ? 0 : HERO_DROP)) + 'px';
       // LAB: hero sa zmenšuje V ROVNAKOM POMERE ako karty. Bunka pod ním sa
       // zmenšovaním steny uťahuje, ale logo + CTA + počítadlo si držali pôvodnú
       // veľkosť — pri druhom kole −15 % už logo miznulo za Hekthorom a pilulka
