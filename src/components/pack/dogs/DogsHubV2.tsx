@@ -40,6 +40,7 @@ import { KOMNATY_ON, EDGE_BASE } from '@/lib/env';
 import { supabase } from '@/integrations/supabase/client';
 import { compressFile } from '@/lib/photoIntake';
 import { forgetPackDogs } from '@/lib/packDogsList';
+import { DogCalendar } from '@/components/pack/dogs/DogCalendar';
 
 const T = PACK_THEME;
 type Tx = (key: string, fallback: string) => string;
@@ -261,9 +262,10 @@ html.papyrus3d .dv2 .c-ok,html.papyrus3d .dv2 .c-goal,html.papyrus3d .dv2 .c-br{
 `;
 
 /** Záložky — nová sekcia (KRMENIE, KALENDÁR…) = nový riadok tu. Ikonky z kitu Icons hand drawn. */
-const TABS: { key: 'id' | 'z' | 'k'; icon: string; sys?: string; i18n: string; labelEN: string }[] = [
+const TABS: { key: 'id' | 'z' | 'c' | 'k'; icon: string; sys?: string; i18n: string; labelEN: string }[] = [
   { key: 'id', icon: 'badge', sys: 'dog-id', i18n: 'pack.hub.profileTitle', labelEN: 'DOG ID' },
   { key: 'z', icon: 'sand-clock', sys: 'caka', i18n: 'pack.dogs2.life', labelEN: 'Life' },
+  { key: 'c', icon: 'calendar', sys: 'kalendar', i18n: 'pack.care.tab', labelEN: 'Calendar' },
   { key: 'k', icon: 'pencil', sys: 'den-kronika', i18n: 'pack.dogs2.diary', labelEN: 'Diary' },
 ];
 
@@ -323,7 +325,8 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
       }).catch(() => undefined);
     } catch { /* fotka ostáva stará */ }
   };
-  const [tab, setTab] = useState<'id' | 'z' | 'k'>('id');
+  // `?tab=kalendar` = vstup z DOMOVa (blok Kalendár svorky) a návrat zo zvitku Prevencie.
+  const [tab, setTab] = useState<'id' | 'z' | 'c' | 'k'>(() => (new URLSearchParams(window.location.search).get('tab') === 'kalendar' ? 'c' : 'id'));
   const [goals, setGoals] = useState<Record<string, number>>({});
   const total = PROGRESS_STEPS.length;
 
@@ -440,6 +443,7 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
         {tab === 'z' && v && (
           <OneLife v={v} tx={tx} latest={latest} onGoal={(g) => setGoals((p) => ({ ...p, [v.dog.id]: g }))} />
         )}
+        {tab === 'c' && <DogCalendar dogs={dogs} tx={tx} />}
         {tab === 'k' && chronicle}
       </div>
       {solo && v && !v.angel && v.pct >= 100 && <div className="dv2-endcard"><SoloInfo v={v} total={total} tx={tx} /></div>}

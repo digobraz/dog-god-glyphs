@@ -54,6 +54,7 @@ import { VaultWall, VAULT_WALL_CSS } from '@/components/pack/vault/VaultWall';
 import { VAULT_SOURCE_TOTALS } from '@/components/pack/vault/vaultSources';
 import { useLearner } from '@/components/pack/vault/useLearner';
 import { RANK_BADGE_ON, learnerRingVars } from '@/components/pack/profile/rankBadge';
+import { weekStreak } from '@/components/pack/vault/weekStreak';
 import { SCROLL_DEMO, useDemoScrolls, usePublicScrolls, useScrollState, useReadsReady, useReads, pickText, podLang, type DemoScroll } from '@/components/pack/vault/vaultScrolls';
 import { VaultKnowledge, KNOW_CSS } from '@/components/pack/vault/VaultKnowledge';
 import { firstNameFrom } from '@/lib/pilgrimName';
@@ -417,6 +418,27 @@ html.papyrus3d .akv-root .wp-go svg{color:${PAPER_BG}!important;}
 .wp-num b{font-weight:600;color:${AINUBIS.inkDim};font-variant-numeric:tabular-nums;}
 .wp-num i{font-style:normal;font-weight:500;font-size:${PACK_TEXT.micro}px;letter-spacing:${PACK_HEAD.section.letterSpacing};text-transform:uppercase;color:${AINUBIS.inkFaint};margin-left:${PACK_SPACE.xs}px;}
 .wp-row .akv-wsoon{margin-top:0;white-space:nowrap;}
+/* SÉRIA — TVOJ TÝŽDEŇ (13. 12. 2026, nákres plany/nakresy/seria-zdravie-2026-12-13, triedy nk-* 1:1). */
+.nk-se{display:flex;flex-direction:column;gap:${PACK_SPACE.md}px;margin:0 0 ${PACK_SPACE.xl}px;}
+.nk-se .wp-card{position:relative;}
+.nk-week{grid-column:1 / -1;display:grid;grid-template-columns:repeat(7,1fr);gap:${PACK_SPACE.xs}px;margin-top:${PACK_SPACE.xs}px;}
+.nk-day{display:flex;flex-direction:column;align-items:center;gap:${PACK_SPACE.xs}px;font-size:${PACK_TEXT.micro}px;font-weight:500;letter-spacing:${PACK_HEAD.section.letterSpacing};color:rgba(207,243,250,.55);}
+.nk-day i{width:36px;height:36px;border-radius:${PACK_R.pill}px;display:flex;align-items:center;justify-content:center;background:rgba(207,243,250,.06);border:2px solid;border-color:rgba(207,243,250,.18);box-sizing:border-box;}
+.nk-day i img{width:24px;height:24px;object-fit:contain;}
+.nk-day.ok i{background:rgba(201,154,63,.22);border-color:#C99A3F;}
+.nk-day.miss i{border-color:#B25640;background:rgba(178,86,64,.12);}
+.nk-day.miss i img{opacity:.35;}
+.nk-day.today{color:${AINUBIS.cyan};}
+.nk-day.today i{border-color:${AINUBIS.cyan};}
+.nk-day.today i img{opacity:.4;}
+.nk-day.fut i img{opacity:.15;}
+.nk-note{grid-column:1 / -1;font-size:${PACK_TEXT.label}px;font-weight:500;line-height:1.4;color:rgba(207,243,250,.7);}
+.nk-note b{color:${AINUBIS.cyan};}
+.nk-btns{grid-column:1 / -1;display:flex;gap:${PACK_SPACE.sm}px;margin-top:${PACK_SPACE.xs}px;}
+.nk-btns .pk-b3{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:${PACK_SPACE.sm}px;}
+.nk-seal{grid-column:1 / -1;display:flex;align-items:center;gap:${PACK_SPACE.md}px;padding:${PACK_SPACE.md}px;border-radius:${PACK_R.card}px;background:rgba(201,154,63,.14);border:2px solid;border-color:#C99A3F;color:#F5E4AE;font-size:${PACK_TEXT.body}px;font-weight:500;line-height:1.35;}
+.nk-seal img{width:48px;height:48px;object-fit:contain;flex:none;}
+.nk-seal b{display:block;font-family:${FONT_TITLE};font-weight:700;font-size:${PACK_TEXT.lead}px;color:#F5E4AE;}/* písmo: nadpis */
 .wp-back{flex:0 0 auto;}
 .wp-back .akv-pos-ic{background:currentColor;}
 
@@ -839,6 +861,9 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scrolls],
   );
+  /* SÉRIA (Matej 13. 12. 2026): týždeň Po–Ne s labkami + dnešný zvitok (v1 = prvý neprečítaný v otvorenom svete). */
+  const week = useMemo(() => weekStreak(Object.values(readRows)), [readRows]);
+  const todayScroll = useMemo(() => feed.find((z) => (zstate[z.id] || 0) !== 2) ?? null, [feed, zstate]);
   /* VÝBER SVETA (Matej 5. 11. 2026, nákres `plany/nakresy/vault-vyber-sveta-2026-11-05`). Jeden rad všetkých
      zvitkov členov nikdy nedoviedol za Cestu psa: 3 svety na LIVE, všetkých 124 udalostí z prvého. Člen si svet
      vyberie, zoznam ukáže len ten svet a pri ďalšom vstupe appka ide rovno doň (pamäť zariadenia). */
@@ -1447,6 +1472,58 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
             <ScrollCard key={z.id} eager={i === 0} z={z} lang={lang} worldName={names[wIdx(z.world)]} onOpen={openScroll} onShare={shareScroll}
               lock={pv ? () => lockAction() : undefined} locked={!!pv && !isFreeScrollCode(z.code)} />
           ))}
+          {/* SÉRIA — TVOJ TÝŽDEŇ + DNEŠNÝ ZVITOK (nákres `plany/nakresy/seria-zdravie-2026-12-13`, bloky seriaBlok / seriaPlny). */}
+          {!worldKey && !pv && readsReady && todayScroll && (() => {
+            const z = todayScroll;
+            const zt = pickText(z, lang);
+            const pl = podLang(z, lang);
+            const pod = pl ? z.pod[pl] : null;
+            const mins = pod ? Math.max(1, Math.round(pod.sec / 60)) : 0;
+            const left = 7 - week.paws;
+            const dn = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+            const dd = ['PO', 'UT', 'ST', 'ŠT', 'PI', 'SO', 'NE'];
+            const sealLv = Math.min(8, Math.max(1, week.fullWeeks - 1));
+            return (
+              <section className="nk-se" aria-label={tx('pack.ainubis.week.title', 'Your week')}>
+                <h2 className="wp-label">{tx('pack.ainubis.week.title', 'Your week')}</h2>
+                <div className="akv-world wp-card" style={{ '--ai-w': '201,154,63' } as React.CSSProperties}>
+                  <img className="wp-img" src={`/icons/pack/ainubis-odznaky/seria-${sealLv}.webp`} alt="" aria-hidden draggable={false} />
+                  <span className="wp-top"><span className="wp-name">{week.paws} / 7</span></span>
+                  <span className="wp-tease">{tx('pack.ainubis.week.streak', 'Full weeks in a row')}: <b style={{ color: '#F5E4AE' }}>{week.fullWeeks}</b></span>
+                  <span className="nk-week">
+                    {week.days.map((st, i) => (
+                      <span key={dn[i]} className={`nk-day ${st}`}>
+                        <i><img src="/icons/sys/hodnotenie-packa.webp" alt="" aria-hidden draggable={false} /></i>
+                        {tx(`pack.ainubis.week.d.${dn[i]}`, dd[i])}
+                      </span>
+                    ))}
+                  </span>
+                  {week.full ? (
+                    <span className="nk-seal">
+                      <img src={`/icons/pack/ainubis-odznaky/seria-${sealLv}.webp`} alt="" aria-hidden draggable={false} />
+                      <span><b>{tx('pack.ainubis.week.seal', 'Fire for education')}</b>
+                        {tx('pack.ainubis.week.sealP', 'Full week number {n} in a row. Further scrolls today count towards Hours, the streak is done for this week.').replace('{n}', String(week.fullWeeks))}</span>
+                    </span>
+                  ) : (
+                    <span className="nk-note">
+                      {week.todayIdx === 6
+                        ? <>{tx('pack.ainubis.week.noteSun', 'Today you catch up')} <b>{left}</b> {tx('pack.ainubis.week.noteSun2', 'to fill the week.')}</>
+                        : <>{tx('pack.ainubis.week.note', 'To a full week you need')} <b>{left}</b> {tx('pack.ainubis.week.note2', 'more. One scroll a day, catching up is allowed.')}</>}
+                    </span>
+                  )}
+                </div>
+                <div className="akv-world wp-card" style={{ '--ai-w': '91,224,240' } as React.CSSProperties}>
+                  <img className="wp-img" src="/icons/sys/pridaj-podcast.webp" alt="" aria-hidden draggable={false} />
+                  <span className="wp-top"><span className="wp-name">{week.full ? tx('pack.ainubis.week.more', 'One more?') : tx('pack.ainubis.week.today', 'Today\'s scroll')}</span></span>
+                  <span className="wp-tease">{zt.t}{mins > 0 && ` · ${tx('pack.ainubis.week.podcast', 'podcast')} ${mins} min`}</span>
+                  <span className="nk-btns">
+                    {pod && <button type="button" className="pk-b3 pk-b3--gold" onClick={() => openScroll(z.id, 'pod')}>{tx('pack.ainubis.week.listen', 'Listen')}</button>}
+                    <button type="button" className="pk-b3 pk-b3--paper" onClick={() => openScroll(z.id)}>{tx('pack.ainubis.week.read', 'Read')}</button>
+                  </span>
+                </div>
+              </section>
+            );
+          })()}
           {/* VÝBER SVETA: svet so zvitkami sa otvorí, ostatné vidno so zámkom. Kým sa zoznam načíta, karty sú neutrálne. */}
           {!worldKey && (
             <section className="wp-pick" aria-label={tx('pack.ainubis.pick.title', 'Choose a world')}>

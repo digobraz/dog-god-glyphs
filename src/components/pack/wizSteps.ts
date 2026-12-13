@@ -253,7 +253,7 @@ export const KOMNATY: Komnata[] = [
       { id: 'k1.fotka', anchor: '.dv2-ring', na: '/pack/dogs', text: tx('k1.fotka') },
       { id: 'k1.zivotTuk', anchor: '.dv2-tab:nth-child(2)', na: '/pack/dogs', tuk: true, text: tx('k1.zivotTuk') },
       { id: 'k1.zivot', anchor: '.dv2-sheet', na: '/pack/dogs', text: tx('k1.zivot') },
-      { id: 'k1.dennikTuk', anchor: '.dv2-tab:nth-child(3)', na: '/pack/dogs', tuk: true, text: tx('k1.dennikTuk') },
+      { id: 'k1.dennikTuk', anchor: '.dv2-tab:nth-child(4)', na: '/pack/dogs', tuk: true, text: tx('k1.dennikTuk') },
       { id: 'k1.dennik', anchor: '.dv2-sheet', na: '/pack/dogs', text: tx('k1.dennik') },
       { id: 'k1.dogTuk', anchor: '.dv2-tab:nth-child(1)', na: '/pack/dogs', tuk: true, text: tx('k1.dogTuk') },
       { id: 'k1.vyplnit', anchor: '.dv2-out', na: '/pack/dogs', tuk: true, text: tx('k1.vyplnit') },
