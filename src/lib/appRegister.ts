@@ -1,4 +1,5 @@
 import { EDGE_BASE, SUPABASE_ANON_KEY } from '@/lib/env';
+import { supabase } from '@/integrations/supabase/client';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { readSvorka, svorkaDogPayload, waitForStablePhotos } from '@/lib/flowSvorka';
 import { getStoredRef } from '@/lib/refCapture';
@@ -75,9 +76,12 @@ export async function registerFreeInApp(lang: string, opts: { onboard?: boolean;
     track('app_register_guest', { dogs: dogs.length });
     const stable = await waitForStablePhotos();
     if (stable.some((d) => d.photo?.startsWith('blob:'))) return { ok: false, error: 'photo' };
+    // 🔒 Prihlásený (krst v appke) posiela JWT — `create-checkout` zapečatí nezapečateného psa zo Vstupu len
+    //    s dôkazom vlastníctva (prihlásenie e-mailom zápisu alebo id riadku z tohto prehliadača). Test 13. 12. 2026.
+    const token = await supabase.auth.getSession().then((r) => r.data.session?.access_token ?? null, () => null);
     const res = await fetch(`${EDGE_BASE}/create-checkout`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         tier: 'guest',
         ...(opts.onboard ? { onboard: true } : {}),

@@ -597,11 +597,14 @@ export function OnboardFlow() {
   /** JEDNA HLAVIČKA pre každý krok (Matej 12. 12.: *„ikonky budú tých istých rozmerov a obsahy budú v tých istých
    *  výškach a pozíciách… aby človek mal pocit, že je to jeden koncept"*). AINUBIS má všade tú istú veľkosť,
    *  podnadpis drží miesto na dva riadky, obsah začína v tej istej výške (stage je zarovnaný hore, `.ob-top-stage`). */
+  const escVars = (v: Record<string, string>) => Object.fromEntries(Object.entries(v).map(([k, x]) =>
+    [k, String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')]));
   const head = (key: string, title: string, sub: string, vars: Record<string, string> = {}) => (
     <div className="ob-top">
       <FlowMedallion src={ainubisHead} size={MEDAL} className="hf-medal" />
       <h1 className="ob-h1">{tx(`${key}.title`, title, { dog: dogName, ...vars })}</h1>
-      <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(`${key}.sub`, sub, { dog: dogName, ...vars }) }} />
+      {/* 🔒 Premenné (meno psa, e-mail) idú do HTML ESCAPOVANÉ — meno `<img onerror>` by sa inak vykonalo (test 13. 12. 2026). */}
+      <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(`${key}.sub`, sub, escVars({ dog: dogName, ...vars })) }} />
       {/* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.) — prvok, lebo šat P3D nuluje okraje. */}
       <span className="ob-gap" aria-hidden />
     </div>
