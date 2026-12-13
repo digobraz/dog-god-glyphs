@@ -2,7 +2,9 @@
 // mriežka kariet, prázdny stav. Žije v paneli `PackMap` vedľa rovín VÝLETY a PODUJATIA (lock architektura-pack §2.1 + §8.1:
 // obchod = vrstva, nie tab; iný obsah sa prepína HORE). Filtre a výsledky sú v zdieľanom stave (`bazaarData`), takže mapová
 // vrstva (`BazaarMarkers`) kreslí presne tie isté inzeráty, ktoré vidno v zozname.
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import { SearchMark, SysIcon } from '@/components/pack/SysIcon';
 import { useFeedPos } from '@/components/pack/feed/feedData';
 import { PF_FIELD_CSS, PACK_THEME as T } from '@/components/pack/packTheme';
@@ -17,6 +19,10 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
   const { pos } = useFeedPos();
   const [s, set] = useBrowseState();
   const { categories } = useBazaarCatalog();
+  // Neprihlásený (DEV bez prihlásenia, verejná /map) Market nečíta — databáza ho nepustí. Namiesto „skús o chvíľu“, ktoré
+  // nikdy nepríde, dostane cestu dnu (Matej 13. 12. 2026: *„ano doplň“*). Texty sú tie isté ako na zamknutej mape.
+  const [guest, setGuest] = useState(false);
+  useEffect(() => { let on = true; void supabase.auth.getSession().then(({ data }) => { if (on) setGuest(!data.session); }); return () => { on = false; }; }, []);
   useBazaarBrowseLoader(active, pos);
   const res = useBrowseResults();
   const sellers = useSellers(res.items.map((l) => l.owner_id));
@@ -43,7 +49,15 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
           {[0, 1, 2, 3].map((i) => <div key={i} className="pk-skel bz-skel" />)}
         </div>
       )}
-      {res.error && <p className="bz-note bz-note--bad" role="alert">{tx('pack.bazaar.error', 'This did not load. Try again in a moment.')}</p>}
+      {res.error && guest && (
+        <div className="bz-empty">
+          <button type="button" className="pk-b3 pk-b3--lapis" style={{ height: 48, padding: '0 16px' }}
+            onClick={() => navigate(`/login?return=${encodeURIComponent(window.location.pathname + window.location.search)}`)}>
+            {tx('pack.mapLocked.alreadyMember', 'Already one of us? Sign in')}
+          </button>
+        </div>
+      )}
+      {res.error && !guest && <p className="bz-note bz-note--bad" role="alert">{tx('pack.bazaar.error', 'This did not load. Try again in a moment.')}</p>}
       {!res.loading && !res.error && res.items.length === 0 && (
         <div className="bz-empty">
           <b>{tx('pack.bazaar.empty.title', 'Nothing here yet')}</b>
