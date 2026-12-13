@@ -5,10 +5,9 @@ import { PageTopBar } from '@/components/PageTopBar';
 import { PaleSelect } from '@/components/DateDropdowns';
 import { PATRON_CSS } from '@/components/screens/PatronScreen';
 import { FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
-import ainubisHead from '@/assets/ainubis-head.webp';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
-import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
+import { FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
 import { callLogin, readPending, registerFreeInApp, savePending } from '@/lib/appRegister';
 import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
@@ -359,6 +358,7 @@ html .hf-pale .ob-line select { height:46px !important; border:2.5px solid #2B21
    štvrtina voľnej výšky nad 680 px, najviac 48 px. Najvyššia obrazovka (odznak) sa stále zmestí nad dok. */
 html body .hf-stage.ob-top-stage > * { margin-top:clamp(0px, (100dvh - 680px) * .25, 48px) !important; }
 .ob-top { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; text-align:center; flex:none; }
+.ob-ainubis { display:block; object-fit:contain; filter:drop-shadow(0 6px 10px rgba(42,22,8,.28)); }
 .ob-top .ob-sub { min-height:calc(2 * 1.45em); line-height:1.45; }
 /* Vzduch AINUBIS -> nadpis (Matej 12. 12.: medzi ainubisom a textom je velmi maly priestor). Padding, lebo sat P3D nuluje okraje. */
 .ob-top .ob-h1 { padding-top:10px; }
@@ -601,7 +601,8 @@ export function OnboardFlow() {
     [k, String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')]));
   const head = (key: string, title: string, sub: string, vars: Record<string, string> = {}) => (
     <div className="ob-top">
-      <FlowMedallion src={ainubisHead} size={MEDAL} className="hf-medal" />
+      {/* Holá ikonka AINUBISA bez krúžku, ako na bráne E (Matej 13. 12.: „zrušil krúžok nech je holá ikonka ako v prvom kroku“). */}
+      <img className="ob-ainubis" src="/icons/ainubis-pes.webp" alt="" draggable={false} style={{ width: MEDAL + 16, height: MEDAL + 16 }} />
       <h1 className="ob-h1">{tx(`${key}.title`, title, { dog: dogName, ...vars })}</h1>
       {/* 🔒 Premenné (meno psa, e-mail) idú do HTML ESCAPOVANÉ — meno `<img onerror>` by sa inak vykonalo (test 13. 12. 2026). */}
       <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(`${key}.sub`, sub, escVars({ dog: dogName, ...vars })) }} />
