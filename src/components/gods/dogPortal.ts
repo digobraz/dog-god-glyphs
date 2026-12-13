@@ -300,6 +300,15 @@ export function buildPortal(opts: PortalOptions = {}): PortalHandle {
       + '</span>'
     : '';
 
+  // CTA PORTÁLU = DVA RIADKY (Matej 13. 12. 2026: *„CTA vstup do dogyptu musí byť na 2 riadky“*). SK sa lámalo na
+  // VSTÚP / DO / DOGYPTU. Zlom ide PRED slovo s DOGYPT (Vstúp do | DOGYPTU · Tritt | DOGYPT bei · Enter | DOGYPT),
+  // každý riadok je blok s nowrap — tvrdý <br> by ďalšie zalomenie nezakázal (to isté zistenie ako hero-h1).
+  const twoLines = (txt: string) => {
+    if (/[<>]/.test(txt)) return txt;
+    const w = txt.trim().split(/\s+/);
+    const i = w.findIndex((x) => /dogypt/i.test(x));
+    return i > 0 ? `<span class="ph-lbl-l">${w.slice(0, i).join(' ')}</span><span class="ph-lbl-l">${w.slice(i).join(' ')}</span>` : txt;
+  };
   const paint = (photo: string | null) => {
     btn.classList.toggle('has-photo', !!photo);
     btn.innerHTML =
@@ -309,7 +318,7 @@ export function buildPortal(opts: PortalOptions = {}): PortalHandle {
       + (photo ? `<img class="ph-shot" src="${photo}" alt="">` : '')
       + '<span class="ph-mark">'
       +   (noPlus ? '' : `<span class="ph-ico" aria-hidden="true">${PLUS_SVG}</span>`)
-      +   `<span class="ph-lbl">${photo ? labelPicked : label}</span>`
+      +   `<span class="ph-lbl">${twoLines(photo ? labelPicked : label)}</span>`
       +   (note ? `<span class="ph-note">${note}</span>` : '')
       +   (subnote ? `<span class="ph-sub">${subnote}</span>` : '')
       + '</span>';
@@ -527,6 +536,7 @@ export const PORTAL_CSS = `
   white-space: nowrap;
   text-shadow: 0 0 8px rgba(0,0,0,0.35);
 }
+.ph-lbl .ph-lbl-l { display: block; white-space: nowrap; }
 
 /* Fotka vybraná → portál sa zavrie okolo nej a ZNAČKA CELÁ ZHASNE.
    Matej 28. 8. 2026: *„change photo preblikuje, je slabo vidno, väčšinu času

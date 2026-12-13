@@ -12,6 +12,7 @@
 // ⚠️ CSS triedy sú globálne a zhodné s originálom; naraz je namontovaná vždy len
 //    jedna z dvoch stien, takže kolízia nehrozí.
 // ════════════════════════════════════════════════════════════════════════════
+import dogyptHead2026 from '@/assets/dogypt-hlava-2026.webp';
 import { takeEarly, gridFetch } from '@/lib/earlyFetch';
 import { lqipDataUri } from '@/lib/lqip';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -1274,7 +1275,10 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
       // ⚠️ A práve preto je pilulka OUTLINE: plná farebná plocha je v tomto
       // jazyku vyhradená hlavnému CTA. Matejova voľba („osobne by som zvolil
       // outline") sedí s pravidlom, ktoré si sám zapísal 26. 8. pri /map.
+      // LOGO NAD NADPISOM SA VRACIA (Matej 13. 12. 2026: *„pridaj tam do stredu to logo“*) — logo 2026, tmavé na
+      // papyruse (brand §LOGO 2026), ten istý súbor ako PageTopBar; veľkosť je násobok --hero-fs, rastie s nadpisom.
       el.innerHTML = `
+        <img class="hero-logo26" src="${dogyptHead2026}" alt="DOGYPT" width="202" height="192" draggable="false">
         <h2 class="hero-h1">
           <span class="hero-hl">${goldHtml(tRef.current('wall.hero.l1'))}</span>
           <span class="hero-hl">${goldHtml(tRef.current('wall.hero.l2'))}</span>
@@ -2505,6 +2509,7 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
         }
         /* Riadok = blok s nowrap. Jediná poistka proti tretiemu riadku. */
         .hero-h1 .hero-hl { display: block; white-space: nowrap; }
+        .hero-logo26 { display: block; height: calc(var(--hero-fs, 40px) * 1.15); width: auto; margin: 0 auto calc(var(--hero-fs, 40px) * 0.2); object-fit: contain; }
         /* 🔶 ODCHÝLKA OD BRAND MANUÁLU, VEDOMÁ — tá istá ako na guli (Matej
            27. 8.: „v hero nadpise skúsme dať dog a god decoratívom a hrubším").
            Cinzel Decorative je inak vyhradený pre MENÁ PSOV na oficiálnych
