@@ -41,6 +41,7 @@ import { usePoiTiles, type PoiTilePoint } from './usePoiTiles';
 import { PlaceCard, PLACE_CARD_CSS } from './PlaceCard';
 import { PlaceSheet, PLACE_PIN_CSS, PLACE_DONE_CLASS, PLACE_PIN_NAME_W, placePinHtml, type PlacePoint } from './PlaceSheet';
 import { placeKindOf, postsAt, usePlacePosts } from './placePosts';
+import { shelterAt, useShelters } from './ShelterBlock';
 import { useT } from '@/i18n/LanguageContext';
 
 // Pod týmto priblížením je mapa príbeh o TRASÁCH — lavičky a pramene by z nej urobili šum.
@@ -128,13 +129,13 @@ const MARK_H = MAP_STICKERS_ON ? 32 : 26;
 //
 // ⚠️ Kruh sa NESTAVIA tu — `circleMarkHtml()` je jediný staviteľ pre všetky kruhové
 // značky mapy. Vlastný `<div>` s tými istými rozmermi by bol štvrtá kópia geometrie.
-const poiIcon = (t: string, zoom: number, done = false) => {
-  const src = stickerSrc(t);
+const poiIcon = (t: string, zoom: number, done = false, emoji?: string) => {
+  const src = emoji ? null : stickerSrc(t);
   return L.divIcon({
     className: 'mk-wrap',
     html: src
       ? stickerImg(src, done ? PLACE_DONE_CLASS : '', poiStickerPx(zoom))
-      : circleMarkHtml(markEmojiFor(t), t.startsWith('svc_') ? SVC_RIM : WORLD_RIM, ` mk-circle--world${done ? PLACE_DONE_CLASS : ''}`),
+      : circleMarkHtml(emoji ?? markEmojiFor(t), t.startsWith('svc_') ? SVC_RIM : WORLD_RIM, ` mk-circle--world${done ? PLACE_DONE_CLASS : ''}`),
   });
 };
 
@@ -178,6 +179,8 @@ export function PoiLayer({ minZoom = POI_MIN_ZOOM, tiles = false, drawing = fals
   // Postrehy členov — načítajú sa raz za život stránky, k bodu sa párujú vzdialenosťou.
   // Bez session (alebo bez platby) je zoznam prázdny a miesto ukáže „zatiaľ nikto nič".
   const posts = usePlacePosts();
+  // 🙋 útulok, ktorý hľadá dobrovoľníkov, nesie inú značku (13. 12. 2026, `shelters.volunteers`)
+  const shelters = useShelters(SLUZBY_ON && tiles);
   const [sel, setSel] = useState<PlacePoint | null>(null);
   const closeSel = useCallback(() => setSel(null), []);
   // DEV: rukoväť na mapu pre vizuálnu kontrolu z konzoly (`__MAP.setView([lat,lon], z)`).
@@ -279,7 +282,7 @@ export function PoiLayer({ minZoom = POI_MIN_ZOOM, tiles = false, drawing = fals
             <Marker
               key={`poi-${p.t}-${p.lat}-${p.lon}`}
               position={[p.lat, p.lon]}
-              icon={poiIcon(p.t, zoom, done)}
+              icon={poiIcon(p.t, zoom, done, p.t === 'svc_utulok' && shelterAt(shelters, p)?.volunteers ? '🙋' : undefined)}
               zIndexOffset={-600}   // POI nesmie prebiť trip pin ani vizuálne, ani klikom
               title={label}
               // ⚠️ Klik na značku do mapy NEPREPADNE (Leaflet `bubblingMouseEvents:false`
