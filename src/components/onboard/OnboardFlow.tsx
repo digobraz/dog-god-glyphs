@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useDogyptStore, newExtraDog, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { PageTopBar } from '@/components/PageTopBar';
@@ -484,6 +484,22 @@ export function OnboardFlow() {
   useEffect(() => { setErr(null); window.scrollTo(0, 0); }, [step]);
   // Odhalenie: jemný ťuk, keď odznak dosadne (nárast trvá ~1,1 s).
   useEffect(() => { if (step !== 'badge') return; const t = window.setTimeout(() => haptika('tuk'), 1150); return () => clearTimeout(t); }, [step]);
+  // KLÁVESNICA (Matej 13. 12. 2026: *„zrušiť ju viem len kliknutím vedľa“*). Lišta nad klávesnicou je v appke vypnutá
+  // (lib/appKeyboard.ts), preto kláves Return robí to, čo v natívnych appkách: „Ďalej“ skočí do ďalšieho poľa
+  // na obrazovke, na poslednom je „Hotovo“ a klávesnicu zavrie. Platí pre každé pole kroku, aj budúce.
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fields = [...(stageRef.current?.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden])') || [])];
+    fields.forEach((f, i) => f.setAttribute('enterkeyhint', i < fields.length - 1 ? 'next' : 'done'));
+  });
+  const onFieldKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const el = e.target as HTMLElement;
+    if (e.key !== 'Enter' || el.tagName !== 'INPUT' || (e.nativeEvent as KeyboardEvent).isComposing) return;
+    const fields = [...(stageRef.current?.querySelectorAll<HTMLInputElement>('input[enterkeyhint]') || [])];
+    const i = fields.indexOf(el as HTMLInputElement);
+    e.preventDefault();
+    if (i >= 0 && i < fields.length - 1) fields[i + 1].focus(); else el.blur();
+  };
   // Záchrana neznámeho e-mailu z appky (`/join/hello?email=…`): predvyplní krok „you“.
   useEffect(() => {
     const m = (new URLSearchParams(window.location.search).get('email') || '').trim();
@@ -855,7 +871,7 @@ export function OnboardFlow() {
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
       <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_SCROLL_CSS}{PATRON_CSS}{CSS}</style>
       <div className="hf-topbar flex-shrink-0"><PageTopBar brandBack onBack={back} /></div>
-      <div className="hf-stage ob-top-stage"><div className="w-full max-w-xl flex flex-col items-center" style={{ gap: 12 }}>{body}</div></div>
+      <div className="hf-stage ob-top-stage" ref={stageRef} onKeyDown={onFieldKey}><div className="w-full max-w-xl flex flex-col items-center" style={{ gap: 12 }}>{body}</div></div>
     </div>
   );
 }
