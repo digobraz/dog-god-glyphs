@@ -14,11 +14,11 @@ export type ListingStatus = 'active' | 'reserved' | 'done' | 'hidden';
 export type TrackKind = 'view' | 'web' | 'contact';
 
 export interface BazaarOfferType {
-  id: OfferTypeId; sort: number; emoji: string; name: LocalizedName;
+  id: OfferTypeId; sort: number; emoji: string; icon?: string | null; name: LocalizedName;
   has_price: boolean; price_modes: PriceMode[]; active: boolean;
 }
 export interface BazaarCategory {
-  id: string; parent_id: string | null; sort: number; emoji: string; name: LocalizedName;
+  id: string; parent_id: string | null; sort: number; emoji: string; icon?: string | null; name: LocalizedName;
   offer_types: OfferTypeId[]; active: boolean;
 }
 export interface BazaarBranch {

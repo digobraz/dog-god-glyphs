@@ -13,7 +13,7 @@ import { LAPIS } from '@/components/pack/navGoldSkin';
 import { B3_CSS } from '@/lib/papyrus3d';
 import { sizedUrl } from '@/services/cloudinaryService';
 import { nameOf } from '@/lib/bazaar/bazaarData';
-import { BAZAAR_CSS, typeTag, useBazaarTx, useListingPrice } from '@/components/pack/bazaar/bazaarUi';
+import { BAZAAR_CSS, MarketGlyph, typeTag, useBazaarTx, useListingPrice } from '@/components/pack/bazaar/bazaarUi';
 import type { PriceMode } from '@/lib/bazaar/api';
 
 /**
@@ -34,6 +34,7 @@ type Row = {
   price_mode: PriceMode | null; condition: string | null; place_label: string | null; status: string; created_at: string;
   offer_type: string; type_emoji: string | null; type_name: Record<string, string> | null;
   category_id: string; cat_emoji: string | null; cat_name: Record<string, string> | null;
+  type_icon?: string | null; cat_icon?: string | null;
   seller_name: string | null; seller_num: number | null; seller_kind: string; branch_name: string | null;
 };
 
@@ -104,11 +105,11 @@ function Inner({ id }: { id: string }) {
           {row && (
             <>
               <div className="mp-gal" aria-label={tx('pack.bazaar.photos', 'Photos')}>
-                {photos.length === 0 && <span aria-hidden>{row.cat_emoji ?? ''}</span>}
+                {photos.length === 0 && <span aria-hidden><MarketGlyph it={{ icon: row.cat_icon, emoji: row.cat_emoji }} size={88} /></span>}
                 {photos.map((p, i) => <span key={p} role="img" aria-label={`${row.title} ${i + 1}`} style={{ backgroundImage: `url(${sizedUrl(p, 900)})` }} />)}
               </div>
               <div className="mp-tags">
-                {row.type_name && <span className="bz-lbl">{row.type_emoji} {nameOf(row.type_name, lang)}</span>}
+                {row.type_name && <span className="bz-lbl"><MarketGlyph it={{ icon: row.type_icon, emoji: row.type_emoji }} size={16} /> {nameOf(row.type_name, lang)}</span>}
                 {row.cat_name && <span className="bz-lbl">· {nameOf(row.cat_name, lang)}</span>}
                 {tag && <span className="bz-lbl">· {tag.text}</span>}
                 {row.status === 'reserved' && <span className="bz-lbl">· {tx('pack.bazaar.status.reserved', 'Reserved')}</span>}

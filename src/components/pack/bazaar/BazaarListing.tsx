@@ -25,7 +25,7 @@ import {
 } from '@/lib/bazaar/bazaarData';
 import { ReportButton } from './BazaarReport';
 import { marketUrl } from '@/lib/bazaar/marketUrl';
-import { BAZAAR_CSS, typeTag, useBazaarTx, useListingPrice } from './bazaarUi';
+import { BAZAAR_CSS, MarketGlyph, typeTag, useBazaarTx, useListingPrice } from './bazaarUi';
 
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
 const CSS = `
@@ -178,14 +178,14 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
   return (
     <>
       <div ref={galRef} className="bzd-gal" onScroll={onGalScroll} aria-label={tx('pack.bazaar.photos', 'Photos')}>
-        {l.photos.length === 0 && <span><span className="bz-em" aria-hidden>{cat?.emoji ?? ''}</span></span>}
+        {l.photos.length === 0 && <span><MarketGlyph it={cat} size={88} /></span>}
         {l.photos.map((p, i) => <span key={p} role="img" aria-label={`${l.title} ${i + 1}`} style={{ backgroundImage: `url(${sizedUrl(p, 900)})` }} />)}
       </div>
       {l.photos.length > 1 && <div className="bzd-dots" aria-hidden>{l.photos.map((p, i) => <i key={p} className={i === photoI ? 'on' : ''} />)}</div>}
 
       <div className="bz" style={{ gap: S.sm }}>
         <div className="bzd-eb">
-          {type && <span className="bz-lbl">{type.emoji} {nameOf(type.name, lang)}</span>}
+          {type && <span className="bz-lbl"><MarketGlyph it={type} size={16} /> {nameOf(type.name, lang)}</span>}
           {cat && <span className="bz-lbl">· {nameOf(cat.name, lang)}</span>}
           {tag && <span className="bzd-st">{tag.text}</span>}
           {status && <span className="bzd-st">{status}</span>}

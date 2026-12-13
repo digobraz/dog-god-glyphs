@@ -11,7 +11,7 @@ import { PF_FIELD_CSS, PACK_THEME as T } from '@/components/pack/packTheme';
 import {
   RADII, categoriesFor, nameOf, widerScope, useBazaarBrowseLoader, useBazaarCatalog, useBrowseResults, useBrowseState, useSellers,
 } from '@/lib/bazaar/bazaarData';
-import { BAZAAR_CSS, Chip, ListingCard, useBazaarTx } from './bazaarUi';
+import { BAZAAR_CSS, Chip, ListingCard, MarketGlyph, useBazaarTx } from './bazaarUi';
 
 export function BazaarBrowse({ active = true, wide = false }: { active?: boolean; wide?: boolean }) {
   const { tx } = useBazaarTx();
@@ -109,7 +109,7 @@ export function BazaarFilterRows() {
         <Chip on={!s.typeId} onClick={() => set({ typeId: null, categoryId: null })}>{tx('pack.bazaar.all', 'All')}</Chip>
         {types.map((ty) => (
           <Chip key={ty.id} on={s.typeId === ty.id} onClick={() => set({ typeId: s.typeId === ty.id ? null : ty.id, categoryId: null })}>
-            <span className="bz-em" aria-hidden>{ty.emoji}</span>{nameOf(ty.name, lang)}
+            <MarketGlyph it={ty} size={22} />{nameOf(ty.name, lang)}
           </Chip>
         ))}
       </div>
@@ -117,7 +117,7 @@ export function BazaarFilterRows() {
         <div className="bz-row" role="group" aria-label={tx('pack.bazaar.categories', 'Category')}>
           {leaves.map((c) => (
             <Chip key={c.id} on={s.categoryId === c.id} onClick={() => set({ categoryId: s.categoryId === c.id ? null : c.id })}>
-              <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
+              <MarketGlyph it={c} size={22} />{nameOf(c.name, lang)}
             </Chip>
           ))}
         </div>

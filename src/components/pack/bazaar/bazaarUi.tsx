@@ -9,6 +9,7 @@ import { sizedUrl } from '@/services/cloudinaryService';
 import { FONT_TITLE, FONT_UI, PACK_R, PACK_SPACE as S, PACK_TEXT, PACK_THEME as T } from '@/components/pack/packTheme';
 import { LAPIS, PICK_INK, pickTintCSS } from '@/components/pack/navGoldSkin';
 import { FONT_EMOJI } from '@/components/pack/mapnotes/markEmoji';
+import { SysIcon } from '@/components/pack/SysIcon';
 import { money, nameOf, type BazaarCategory, type BazaarListingWithDistance as Listing, type BazaarOfferType, type Seller } from '@/lib/bazaar/bazaarData';
 
 /** `tx(kľúč, fallback, vars?)` — chýbajúci preklad nikdy nevyhodí holý kľúč (CLAUDE.md, názvoslovie). */
@@ -102,6 +103,13 @@ export function Chip({ on, onClick, children, disabled }: { on?: boolean; onClic
   return <button type="button" className={`bz-chip${on ? ' on' : ''}`} aria-pressed={!!on} disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
+/** Ikonka typu ponuky / kategórie (13. 12. 2026): brandová kresba z `public/icons/sys/` podľa stĺpca `icon`;
+ *  kým ju katalóg nemá, emoji ako záloha. Bez fotky nesie kartu, detail aj verejnú stránku (placeholder). */
+export function MarketGlyph({ it, size }: { it?: { icon?: string | null; emoji?: string | null } | null; size: number }) {
+  if (it?.icon) return <SysIcon name={it.icon} size={size} style={{ display: 'inline-block', verticalAlign: 'middle' }} />;
+  return <span className="bz-em" aria-hidden>{it?.emoji ?? ''}</span>;
+}
+
 /** Karta inzerátu — rovnaká v zozname, na polici JA aj v ponuke pobočky (lock §4.1: objekt má jednu kartu).
  *  „Hľadám“ bez fotky má vlastný vzhľad (veľké emoji kategórie + max. cena), aby bolo jasné, že ide o dopyt. */
 export function ListingCard({ l, seller, cat, onOpen }: { l: Listing; seller?: Seller | null; cat?: BazaarCategory; onOpen: () => void }) {
@@ -115,7 +123,7 @@ export function ListingCard({ l, seller, cat, onOpen }: { l: Listing; seller?: S
   return (
     <button type="button" className="bz-card" onClick={onOpen}>
       <span className={`bz-ph${want ? ' bz-ph--want' : ''}`} style={ph ? { backgroundImage: `url(${sizedUrl(ph, 480)})` } : undefined}>
-        {!ph && <span className="bz-em" aria-hidden>{cat?.emoji ?? ''}</span>}
+        {!ph && <MarketGlyph it={cat} size={56} />}
         {want && <span className="bz-wprice">{price(l)}</span>}
         {tag && <span className={`bz-tag${tag.green ? ' bz-tag--green' : ''}`}>{tag.text}</span>}
         {l.status === 'reserved' && <span className="bz-tag bz-tag--res">{tx('pack.bazaar.status.reserved', 'Reserved')}</span>}

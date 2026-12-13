@@ -29,7 +29,7 @@ import {
   MAX_PHOTOS, bazaarApi, categoriesFor, defaultPriceMode, nameOf, useBazaarCatalog, useCanPost, useListing,
   type BazaarBranch, type BazaarListingInput, type PriceMode,
 } from '@/lib/bazaar/bazaarData';
-import { BAZAAR_CSS, Chip, useBazaarTx, useListingPrice } from './bazaarUi';
+import { BAZAAR_CSS, Chip, MarketGlyph, useBazaarTx, useListingPrice } from './bazaarUi';
 import { shareOut } from '@/components/pack/feed/feedShare';
 import type { BazaarListing } from '@/lib/bazaar/bazaarData';
 
@@ -325,7 +325,7 @@ export default function BazaarNew() {
         <div className="bzn-tiles">
           {types.map((ty) => (
             <button key={ty.id} type="button" className={`bzn-tile${d.typeId === ty.id ? ' on' : ''}`} onClick={() => pickType(ty.id)}>
-              <span className="bz-em" aria-hidden>{ty.emoji}</span>{nameOf(ty.name, lang)}
+              <MarketGlyph it={ty} size={40} />{nameOf(ty.name, lang)}
             </button>
           ))}
         </div>
@@ -336,7 +336,7 @@ export default function BazaarNew() {
         <div className="bzn-list">
           {cats.map((c) => (
             <button key={c.id} type="button" className={`bzn-row${d.categoryId === c.id ? ' on' : ''}`} onClick={() => { set({ categoryId: c.id }); setStep('details'); }}>
-              <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
+              <MarketGlyph it={c} size={22} />{nameOf(c.name, lang)}
             </button>
           ))}
         </div>
@@ -347,8 +347,8 @@ export default function BazaarNew() {
         {/* Typ a kategória ostávajú na očiach a dajú sa zmeniť (Matej 13. 12. 2026: *„klik na pills a dropdown“*).
             Rozbalí sa ten istý zoznam riadkov ako v kroku 1 a 2 — žiadny nový prvok. */}
         <div className="bz-wrap" role="group">
-          {type && <Chip on={pickOpen === 'type'} onClick={() => setPickOpen(pickOpen === 'type' ? null : 'type')}><span className="bz-em" aria-hidden>{type.emoji}</span>{nameOf(type.name, lang)}</Chip>}
-          {(() => { const c = categories.find((x) => x.id === d.categoryId); return c ? <Chip on={pickOpen === 'category'} onClick={() => setPickOpen(pickOpen === 'category' ? null : 'category')}><span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}</Chip> : null; })()}
+          {type && <Chip on={pickOpen === 'type'} onClick={() => setPickOpen(pickOpen === 'type' ? null : 'type')}><MarketGlyph it={type} size={22} />{nameOf(type.name, lang)}</Chip>}
+          {(() => { const c = categories.find((x) => x.id === d.categoryId); return c ? <Chip on={pickOpen === 'category'} onClick={() => setPickOpen(pickOpen === 'category' ? null : 'category')}><MarketGlyph it={c} size={22} />{nameOf(c.name, lang)}</Chip> : null; })()}
         </div>
         {pickOpen === 'type' && (
           <div className="bzn-list">
@@ -358,7 +358,7 @@ export default function BazaarNew() {
                 set({ typeId: ty.id, categoryId: keep ? d.categoryId : null, priceMode: defaultPriceMode(ty), priceText: ty.has_price ? d.priceText : '' });
                 setPickOpen(keep ? null : 'category');
               }}>
-                <span className="bz-em" aria-hidden>{ty.emoji}</span>{nameOf(ty.name, lang)}
+                <MarketGlyph it={ty} size={22} />{nameOf(ty.name, lang)}
               </button>
             ))}
           </div>
@@ -367,7 +367,7 @@ export default function BazaarNew() {
           <div className="bzn-list">
             {cats.map((c) => (
               <button key={c.id} type="button" className={`bzn-row${d.categoryId === c.id ? ' on' : ''}`} onClick={() => { set({ categoryId: c.id }); setPickOpen(null); }}>
-                <span className="bz-em" aria-hidden>{c.emoji}</span>{nameOf(c.name, lang)}
+                <MarketGlyph it={c} size={22} />{nameOf(c.name, lang)}
               </button>
             ))}
           </div>
