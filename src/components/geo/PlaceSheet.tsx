@@ -45,6 +45,7 @@ import {
   addPlacePost, alreadyScoredHere, deletePlacePost, pawsAverage, uploadPlaceFile,
   type PlaceKind, type PlacePost,
 } from './placePosts';
+import { ShelterBlock, SuggestFix } from './ShelterBlock';
 import { getSessionUser } from '@/lib/sharedFetch';
 
 /** „Uložiť" → TRIPWISH (počúva `PackMap.tsx`). Udalosť, lebo miesto otvára vrstva vnútri mapy
@@ -432,6 +433,10 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
             </div>
           )}
         </div>
+
+        {/* 🐾 útulok: potreby, peniaze, dobrovoľníctvo (13. 12. 2026) · každá služba: návrh opravy */}
+        {point.t === 'svc_utulok' && <ShelterBlock point={point} tx={tx} lang={intlLocale(lang)} />}
+        {point.t.startsWith('svc_') && <SuggestFix point={point} tx={tx} />}
 
         {about && (
           <section>
