@@ -93,6 +93,28 @@ const DRAFT_TTL = 30 * 24 * 60 * 60 * 1000;
 const DRAFT_PATHS = KRST_ORDER.filter((p) => p !== '/heroglyph/reveal');
 let draftOn = false;
 
+// 🔒 CUDZÍ KONCEPT NA ZDIEĽANOM ZARIADENÍ (hlboký test 13. 12. 2026): A sa odhlásil, B sa prihlásil v tej istej karte ⇒
+// sessionStorage (`flowDraft.ts`) vrátil do storu psa A a autosave ho uložil do konceptu B. Krst preto pred štartom porovná
+// e-mail v store s prihláseným účtom; cudzí stav zahodí a autosave zapisuje len stav s e-mailom prihláseného.
+let ownerEmail: string | null = null;
+const FLOW_KEYS_LOCAL = ['dogypt_onboard_v1', 'dogypt_onboard_dogs_v1'];
+export async function ensureKrstOwner(): Promise<void> {
+  const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+  const me = data.session?.user?.email?.trim().toLowerCase() ?? null;
+  ownerEmail = me;
+  if (!me) return;
+  const st = useDogyptStore.getState();
+  const held = (st.email || st.guestEmail || '').trim().toLowerCase();
+  if (held && held !== me) {
+    st.reset();
+    try { sessionStorage.removeItem('dogypt-flow-draft'); for (const k of FLOW_KEYS_LOCAL) localStorage.removeItem(k); } catch { /* súkromný režim */ }
+  }
+}
+const draftIsMine = (st: { email: string; guestEmail?: string }) => {
+  const held = (st.email || st.guestEmail || '').trim().toLowerCase();
+  return !ownerEmail || !held || held === ownerEmail;
+};
+
 export function startKrstServerDraft(): void {
   if (draftOn || !ONBOARD_V2) return;
   draftOn = true;
@@ -103,7 +125,7 @@ export function startKrstServerDraft(): void {
       const path = window.location.pathname;
       if (!isKrst() || !DRAFT_PATHS.includes(path)) return;
       const st = useDogyptStore.getState();
-      if (!st.dogName) return;
+      if (!st.dogName || !draftIsMine(st)) return;
       const krstDraft: KrstDraft = { v: 1, ts: Date.now(), path, data: snapshot(st) };
       void patchHuman({ krstDraft }).catch(() => null); // bonus, nie nutnosť — krst ide ďalej aj bez neho
     }, 2000);

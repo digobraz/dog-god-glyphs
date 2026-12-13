@@ -14,7 +14,7 @@ import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { WhoIsHekthorModal } from './NameScreen';
 import { EgyptModal } from './OwnerScreen';
-import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, startKrstServerDraft, finishKrstState } from '@/lib/krst';
+import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, startKrstServerDraft, finishKrstState, ensureKrstOwner } from '@/lib/krst';
 import { IS_APP } from '@/lib/isApp';
 import { track } from '@/lib/analytics';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,7 +24,8 @@ import { PageTopBar } from '@/components/PageTopBar';
 import { FLOW_CARVE_CSS } from './flowPaleSkin';
 import { FLOW_PANEL_CSS } from './flowPanel';
 import { paidRank, type Rank } from '@/pages/appWeb/vstupne';
-import { QRCodeSVG } from 'qrcode.react';
+// QR len na PC s appkou v obchodoch ⇒ lazy, nech sa knižnica neťahá pri každom kroku krstu (test 13. 12. 2026).
+const QRCodeSVG = lazy(() => import('qrcode.react').then((m) => ({ default: m.QRCodeSVG })));
 
 /** Hodnosti nad sumárom (A, Matej 13. 12. 2026: *„chcem podporiť otvára bránu“* → bez pravidiel a povolení). Ten istý
  *  výber a tá istá platba ako Dobrovoľné vstupné (`FlowVstupneScreen` · edge `vstupne`); Stripe sa vráti na sumár. */
@@ -90,11 +91,15 @@ export function KrstIntroScreen() {
   const first = useDogyptStore((s) => s.ownerName.trim().split(/\s+/)[0] || '');
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof readKrstDraft>>>(null);
   useEffect(() => {
-    setKrst(true); track('krst_start'); startKrstServerDraft();
-    // Rozpísaný krst z iného okna/zariadenia (Matej 13. 12.) — CTA potom pokračuje, nezačína od svorky.
-    if (!useDogyptStore.getState().dogName) void readKrstDraft().then(setDraft);
-    // Meno pre pozdrav: zo Vstupu je v store; po zatvorení appky ho dotiahne načítanie psov.
-    if (!useDogyptStore.getState().ownerName) void loadKrstDogs().catch(() => false);
+    setKrst(true); track('krst_start');
+    void ensureKrstOwner().then(() => {   // 🔒 cudzí stav z tej istej karty (iný účet) sa zahodí PRED čímkoľvek ďalším
+      startKrstServerDraft();
+      // Rozpísaný krst z iného okna/zariadenia (Matej 13. 12.) — CTA potom pokračuje, nezačína od svorky.
+      // Číta sa VŽDY: po reloade má store meno psa zo sessionStorage a „Pokračovať“ inak zmizlo (test 13. 12.).
+      void readKrstDraft().then(setDraft);
+      // Meno pre pozdrav: zo Vstupu je v store; po zatvorení appky ho dotiahne načítanie psov.
+      if (!useDogyptStore.getState().ownerName) void loadKrstDogs().catch(() => false);
+    });
   }, []);
 
   const start = async () => {
@@ -332,7 +337,7 @@ export function KrstGainScreen() {
                 ? tx('list.app', 'You sign in with {email}, we send you a code.', { email })
                 : tx('list.appNo', 'You sign in with your e-mail, we send you a code.')}</p>}
               {/* PC (C, Matej 13. 12.): obchod by poslal PC na úvodnú stránku — QR kód na `/get` sa naskenuje telefónom. */}
-              {!IS_APP && store && !PHONE && <div className="kl-qr"><QRCodeSVG value="https://dogypt.com/get" size={128} bgColor="transparent" fgColor="#1E150B" level="M" /><p>{tx('list.qr', 'Scan it with your phone and get the app.')}</p></div>}
+              {!IS_APP && store && !PHONE && <div className="kl-qr"><Suspense fallback={<span style={{ display: 'block', width: 128, height: 128 }} />}><QRCodeSVG value="https://dogypt.com/get" size={128} bgColor="transparent" fgColor="#1E150B" level="M" /></Suspense><p>{tx('list.qr', 'Scan it with your phone and get the app.')}</p></div>}
             </ListRow>
           </div>
         </motion.div>
