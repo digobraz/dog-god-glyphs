@@ -38,7 +38,7 @@ const FIELDS = [
 
 const isBlob = (u: unknown) => typeof u === 'string' && u.startsWith('blob:');
 
-function snapshot(s: DogyptState): Record<string, unknown> {
+export function snapshot(s: DogyptState): Record<string, unknown> {
   const o: Record<string, unknown> = {};
   for (const k of FIELDS) o[k] = (s as any)[k];
   if (isBlob(o.dogPhotoUrl)) o.dogPhotoUrl = '';
@@ -90,4 +90,11 @@ export function startFlowDraft(store: StoreApi<DogyptState>): void {
       } catch { /* plné úložisko / súkromný režim — koncept je bonus, nie nutnosť */ }
     }, 150);
   });
+}
+
+/** Vloží uložený koncept do storu (krst: koncept zo servera, `lib/krst.ts`). Len polia zo zoznamu FIELDS. */
+export function applyDraft(store: StoreApi<DogyptState>, data: Record<string, unknown>): void {
+  const patch: Record<string, unknown> = {};
+  for (const k of FIELDS) if (k in data) patch[k] = data[k];
+  store.setState(patch as Partial<DogyptState>);
 }

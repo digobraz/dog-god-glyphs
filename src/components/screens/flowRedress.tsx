@@ -10,7 +10,7 @@ import { NEW_HEROFLOW } from '@/lib/flowMode';
 import { prefetchFlowStep } from '@/lib/flowPrefetch';
 import { FLOW_FULL, FLOW_FULL_CSS, FLOW_PROGRESS_FILL } from '@/components/screens/flowFullSkin';
 import { FLOW_P3D_CSS, flowP3dOn } from '@/components/screens/flowP3dSkin';
-import { isKrst, KRST_ORDER } from '@/lib/krst';
+import { isKrst, KRST_ORDER, startKrstServerDraft } from '@/lib/krst';
 
 // ════════════════════════════════════════════════════════════════════════════
 // PREZLEČENIE STARÝCH OBRAZOVIEK VSTUPU (31. 8. 2026)
@@ -444,6 +444,9 @@ export function FlowRedress() {
 
   // Krok N si na pozadí stiahne kód aj ksicht kroku N+1 (`lib/flowPrefetch.ts`).
   // Za odhalením nasleduje pokladňa, ktorá v poradí pruhu nie je.
+  // Rozpísaný krst sa priebežne ukladá k účtu (`lib/krst.ts`) — pokračuje sa ním v novom okne aj na inom zariadení.
+  useEffect(() => { if (onFlow && isKrst()) startKrstServerDraft(); }, [onFlow]);
+
   useEffect(() => {
     if (!NEW_HEROFLOW || !onFlow) return;
     const ord = isKrst() ? KRST_ORDER : FLOW_ORDER;

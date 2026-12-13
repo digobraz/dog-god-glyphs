@@ -8,6 +8,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { ONBOARD_V2 } from '@/lib/flowMode';
+import { snapshot, applyDraft } from '@/lib/flowDraft';
+import { readHuman, patchHuman } from '@/lib/humanPrefs';
 
 const KEY = 'dogypt-krst';
 
@@ -79,4 +81,50 @@ export async function loadKrstDogs(): Promise<boolean> {
   })));
   st.setGuest({ [MAIN_DOG_ID]: first.id }, w.email);
   return true;
+}
+
+// ═══ ROZPÍSANÝ KRST NA SERVERI (Matej 13. 12. 2026: *„malo by sa to uložiť pod jeho emailom, preto sme urobili to overenie“*) ═══
+// Krst beží už PRIHLÁSENÝ (Vstup končí kódom z e-mailu) ⇒ koncept patrí k účtu: `pack_profiles.human.krstDraft`.
+// Žiadne nové miesto na údaje (CLAUDE.md §Identita) — je to ten istý riadok, kam Vstup píše roky so psami.
+// sessionStorage (`flowDraft.ts`) ostáva pre obnovenie v tej istej karte; server pokrýva nové okno a iné zariadenie.
+// Zapisuje sa s odstupom 2 s po poslednej zmene, len na krokoch krstu pred odhalením; maže ho Dnešný sumár.
+type KrstDraft = { v: 1; ts: number; path: string; data: Record<string, unknown> };
+const DRAFT_TTL = 30 * 24 * 60 * 60 * 1000;
+const DRAFT_PATHS = KRST_ORDER.filter((p) => p !== '/heroglyph/reveal');
+let draftOn = false;
+
+export function startKrstServerDraft(): void {
+  if (draftOn || !ONBOARD_V2) return;
+  draftOn = true;
+  let timer: number | undefined;
+  useDogyptStore.subscribe(() => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      const path = window.location.pathname;
+      if (!isKrst() || !DRAFT_PATHS.includes(path)) return;
+      const st = useDogyptStore.getState();
+      if (!st.dogName) return;
+      const krstDraft: KrstDraft = { v: 1, ts: Date.now(), path, data: snapshot(st) };
+      void patchHuman({ krstDraft }).catch(() => null); // bonus, nie nutnosť — krst ide ďalej aj bez neho
+    }, 2000);
+  });
+}
+
+/** Koncept krstu zo servera (ak je čerstvý a v ňom pes). */
+export async function readKrstDraft(): Promise<KrstDraft | null> {
+  const { human } = await readHuman().catch(() => ({ human: {} as Record<string, unknown> }));
+  const d = human.krstDraft as KrstDraft | null | undefined;
+  if (!d || d.v !== 1 || Date.now() - d.ts > DRAFT_TTL || !d.data?.dogName || !DRAFT_PATHS.includes(d.path)) return null;
+  return d;
+}
+
+/** Vloží koncept do prázdneho storu a vráti krok, kde krst pokračuje. */
+export function resumeKrstDraft(d: KrstDraft): string | null {
+  if (useDogyptStore.getState().dogName) return null; // táto karta už koncept má (sessionStorage)
+  applyDraft(useDogyptStore, d.data);
+  return d.path;
+}
+
+export function clearKrstDraft(): void {
+  void readHuman().then(({ human }) => (human.krstDraft ? patchHuman({ krstDraft: null }) : null)).catch(() => null);
 }

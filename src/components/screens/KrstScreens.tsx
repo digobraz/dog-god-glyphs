@@ -14,7 +14,7 @@ import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { WhoIsHekthorModal } from './NameScreen';
 import { EgyptModal } from './OwnerScreen';
-import { loadKrstDogs, setKrst } from '@/lib/krst';
+import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, clearKrstDraft, startKrstServerDraft } from '@/lib/krst';
 import { IS_APP } from '@/lib/isApp';
 import { track } from '@/lib/analytics';
 import { supabase } from '@/integrations/supabase/client';
@@ -74,8 +74,11 @@ export function KrstIntroScreen() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const first = useDogyptStore((s) => s.ownerName.trim().split(/\s+/)[0] || '');
+  const [draft, setDraft] = useState<Awaited<ReturnType<typeof readKrstDraft>>>(null);
   useEffect(() => {
-    setKrst(true); track('krst_start');
+    setKrst(true); track('krst_start'); startKrstServerDraft();
+    // Rozpísaný krst z iného okna/zariadenia (Matej 13. 12.) — CTA potom pokračuje, nezačína od svorky.
+    if (!useDogyptStore.getState().dogName) void readKrstDraft().then(setDraft);
     // Meno pre pozdrav: zo Vstupu je v store; po zatvorení appky ho dotiahne načítanie psov.
     if (!useDogyptStore.getState().ownerName) void loadKrstDogs().catch(() => false);
   }, []);
@@ -83,6 +86,8 @@ export function KrstIntroScreen() {
   const start = async () => {
     if (busy) return;
     setBusy(true); setErr('');
+    const at = draft ? resumeKrstDraft(draft) : null;
+    if (at) { track('krst_resume', { path: at }); navigate(at); return; }
     const ok = await loadKrstDogs().catch(() => false);
     setBusy(false);
     // Bez psa zo Vstupu (DEV náhľad, iný účet) ostáva Tvoja svorka prázdna a pes sa pridá tam.
@@ -108,7 +113,7 @@ export function KrstIntroScreen() {
           {err && <p className="kr-err">{err}</p>}
         </motion.div>
       </div>
-      <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={start}>{tx('intro.cta', 'Start the christening')}</button>
+      <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={start}>{draft ? tx('intro.ctaResume', 'Continue the christening') : tx('intro.cta', 'Start the christening')}</button>
       <WhoIsHekthorModal open={who} onClose={() => setWho(false)} />
       <EgyptModal open={egypt} onClose={() => setEgypt(false)} />
     </div>
@@ -200,6 +205,7 @@ export function KrstGainScreen() {
       if (Array.isArray(rows) && rows.length) setDbDogs(rows as unknown as DbDog[]);
     })().catch(() => null);
     track('krst_list_view');
+    clearKrstDraft(); // krst je hotový — rozpísaný koncept na serveri už netreba
   }, []);
   const toggle = (id: string) => { setOpen((o) => (o === id ? '' : id)); track('krst_list_open', { id }); };
   const { store } = appTarget();

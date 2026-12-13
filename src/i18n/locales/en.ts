@@ -9776,6 +9776,7 @@ export const en = {
   'krst.intro.note': "Each sign describes a different trait of the dog’s personality.",
   'krst.dogs.sub': "Put your dogs in order, from the first one in your life to the latest, and add a photo, country and dates.",
   'krst.gain.title': "Today’s summary",
+  'krst.intro.ctaResume': "Continue the christening",
   'krst.list.servantH': "Servant",
   'krst.list.dogsH': "Heroglyph",
   'krst.list.hallH': "Hall of Dogs",

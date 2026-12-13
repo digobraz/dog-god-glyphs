@@ -9469,6 +9469,7 @@ export const sk: Partial<Dict> = {
   'krst.intro.note': "Každý znak opisuje inú črtu osobnosti psa.",
   'krst.dogs.sub': "Zoraď psov od prvého v živote po posledného a doplň fotku, štát a dátumy.",
   'krst.gain.title': "Dnešný sumár",
+  'krst.intro.ctaResume': "Pokračovať v krste",
   'krst.list.servantH': "Služobník",
   'krst.list.dogsH': "Heroglyf",
   'krst.list.hallH': "Sieň psov",
