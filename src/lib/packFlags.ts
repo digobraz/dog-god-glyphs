@@ -237,12 +237,12 @@ export const POD_PLAYER_ON: boolean = TEST_BUILD || IS_APP; // 24. 11. 2026: obc
 // inzerátu, sprievodca „Pridať ponuku", FEED karta, mapová vrstva a polica v JA. 🔴 LEN DEV: schéma beží výhradne na DEV
 // Supabase, na LIVE tabuľky `bazaar_*` neexistujú — `import.meta.env.DEV` je vo `vite build` false, takže sa celé vypne.
 // Zapnutie na LIVE = až po migrácii na LIVE a Matejovom „ok" (jeden riadok).
-export const BAZAAR_ON: boolean = import.meta.env.DEV;
+export const BAZAAR_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev'; // + DEV appka v telefóne (Matej 13. 12.: „prepni to nech to viem testovať“)
 
 /** 🐾 SLUŽBY NA MAPE (13. 12. 2026, Matej: „v tejto session budeme pridávať miesta na mapu“) — salóny,
  *  psie hotely, útulky, pet shopy, výcvik, kaviarne/reštaurácie/ubytovanie, kam smie pes. Body sú
  *  v dlaždiciach POI ako typ `svc_*` (zdroj `plany/sluzby-zber/na-mapu.mjs`). Len DEV, LIVE až na jeho „ok“. */
-export const SLUZBY_ON: boolean = import.meta.env.DEV;
+export const SLUZBY_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev'; // + DEV appka v telefóne (Matej 13. 12.: „prepni to nech to viem testovať“)
 
 /** 📅 KALENDÁR PSA + 🔥 SÉRIA TÝŽDŇA (13. 12. 2026, zadanie `plany/zadanie-seria-kalendar-2026-12-13.md`).
  *  Tabuľka `dog_care` je LEN na DEV → zapnuté lokálne (`vite`) a v DOGYPT DEV appke (`--mode appdev`), ostrý build bez nich.
