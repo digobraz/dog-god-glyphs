@@ -60,7 +60,7 @@ import { VaultKnowledge, KNOW_CSS } from '@/components/pack/vault/VaultKnowledge
 import { firstNameFrom } from '@/lib/pilgrimName';
 import { ScrollCard, ScrollView, SCROLL_CSS, SCROLL_CARD_CSS, scrollUI, circleName as scrollCircle } from '@/components/pack/vault/ScrollParts';
 import { openAinubis, setPodcastNext, setAinubisPlaneHost, onAinubisPlaneBack } from '@/lib/ainubisBus';
-import { APP_NEW, POD_PLAYER_ON } from '@/lib/packFlags';
+import { APP_NEW, POD_PLAYER_ON, WEEK_STREAK_ON } from '@/lib/packFlags';
 import { podOpen, podOpenLast } from '@/components/pack/vault/PodPlayer';
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { VAULT_WORLDS } from '@/components/pack/vault/worlds';
@@ -1473,7 +1473,7 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
               lock={pv ? () => lockAction() : undefined} locked={!!pv && !isFreeScrollCode(z.code)} />
           ))}
           {/* SÉRIA — TVOJ TÝŽDEŇ + DNEŠNÝ ZVITOK (nákres `plany/nakresy/seria-zdravie-2026-12-13`, bloky seriaBlok / seriaPlny). */}
-          {!worldKey && !pv && readsReady && todayScroll && (() => {
+          {WEEK_STREAK_ON && !worldKey && !pv && readsReady && todayScroll && (() => {
             const z = todayScroll;
             const zt = pickText(z, lang);
             const pl = podLang(z, lang);

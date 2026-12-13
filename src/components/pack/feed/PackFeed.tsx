@@ -64,7 +64,7 @@ import { postTopics, SNIFFER_TAG } from './postTags';
 import { SnifferShelf, SnifferBanner, SnifferEmpty, FEED_SNIFFER_CSS, type SnifferInfo } from './FeedSniffer';
 import { FeedTopics, FEED_TOPICS_CSS } from './FeedTopics';
 import { useBlockedOwners } from '@/components/pack/profile/moderation';
-import { APP_NEW, BAZAAR_ON, POD_PLAYER_ON } from '@/lib/packFlags';
+import { APP_NEW, BAZAAR_ON, CARE_ON, POD_PLAYER_ON } from '@/lib/packFlags';
 import { VIZIA_ON } from '@/lib/env';
 import { useViziaPlans, useViziaNews, markViziaSeen, viziaAsPost, VIZIA_PATH, type ViziaRow } from '@/components/pack/vizia/viziaData';
 import { FeedViziaCard, FeedViziaNew, VIZIA_CSS } from '@/components/pack/vizia/ViziaParts';
@@ -697,7 +697,7 @@ export function PackFeed() {
         </>) : (<>
           <div className="pkf-top">
             {/* KALENDÁR SVORKY (13. 12. 2026): nad výletmi, len keď je termín do 30 dní; ťuk = /pack/dogs záložka Kalendár. */}
-            {!dogsLoading && <CareHome dogs={dogs} tx={tx} />}
+            {CARE_ON && !dogsLoading && <CareHome dogs={dogs} tx={tx} />}
             {trips.length ? <TripStrip trips={trips.slice(0, 8)} /> : firstLoad && <SkelTrips />}
           </div>
           {/* TÉMY — tie isté štítky ako pri pridávaní príspevku (`postTags.ts`), kruhy s príbehovým prstencom (kolo 6). */}

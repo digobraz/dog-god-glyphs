@@ -22,7 +22,7 @@ import { PACK_THEME, PACK_HEAD, PACK_TEXT, PACK_R, PACK_SPACE } from '@/componen
 import { LAPIS } from '@/components/pack/navGoldSkin';
 import { BrandIcon } from '@/components/pack/BrandIcon';
 import { SysIcon } from '@/components/pack/SysIcon';
-import { APP_NEW } from '@/lib/packFlags';
+import { APP_NEW, CARE_ON } from '@/lib/packFlags';
 import { VerticalHeroglyphFrame } from '@/components/VerticalHeroglyphFrame';
 import { RoundQR } from '@/components/pack/dogs/RoundQR';
 import { PROGRESS_STEPS } from '@/components/pack/dogQuiz';
@@ -326,7 +326,7 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
     } catch { /* fotka ostáva stará */ }
   };
   // `?tab=kalendar` = vstup z DOMOVa (blok Kalendár svorky) a návrat zo zvitku Prevencie.
-  const [tab, setTab] = useState<'id' | 'z' | 'c' | 'k'>(() => (new URLSearchParams(window.location.search).get('tab') === 'kalendar' ? 'c' : 'id'));
+  const [tab, setTab] = useState<'id' | 'z' | 'c' | 'k'>(() => (new URLSearchParams(window.location.search).get('tab') === 'kalendar' && CARE_ON ? 'c' : 'id'));
   const [goals, setGoals] = useState<Record<string, number>>({});
   const total = PROGRESS_STEPS.length;
 
@@ -421,7 +421,7 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
       <div className="dv2-band">
       <div className="dv2-tabwrap">
       <div className="dv2-tabs" role="tablist">
-        {TABS.filter((t) => t.key !== 'k' || chronicle).map((t) => {
+        {TABS.filter((t) => (t.key !== 'k' || chronicle) && (t.key !== 'c' || CARE_ON)).map((t) => {
           const label = t.key === 'id' ? 'DOG ID' : tx(t.i18n, t.labelEN);
           return (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} aria-label={label}
@@ -443,7 +443,7 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
         {tab === 'z' && v && (
           <OneLife v={v} tx={tx} latest={latest} onGoal={(g) => setGoals((p) => ({ ...p, [v.dog.id]: g }))} />
         )}
-        {tab === 'c' && <DogCalendar dogs={dogs} tx={tx} />}
+        {CARE_ON && tab === 'c' && <DogCalendar dogs={dogs} tx={tx} />}
         {tab === 'k' && chronicle}
       </div>
       {solo && v && !v.angel && v.pct >= 100 && <div className="dv2-endcard"><SoloInfo v={v} total={total} tx={tx} /></div>}

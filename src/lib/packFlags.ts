@@ -243,3 +243,9 @@ export const BAZAAR_ON: boolean = import.meta.env.DEV;
  *  psie hotely, útulky, pet shopy, výcvik, kaviarne/reštaurácie/ubytovanie, kam smie pes. Body sú
  *  v dlaždiciach POI ako typ `svc_*` (zdroj `plany/sluzby-zber/na-mapu.mjs`). Len DEV, LIVE až na jeho „ok“. */
 export const SLUZBY_ON: boolean = import.meta.env.DEV;
+
+/** 📅 KALENDÁR PSA + 🔥 SÉRIA TÝŽDŇA (13. 12. 2026, zadanie `plany/zadanie-seria-kalendar-2026-12-13.md`).
+ *  Tabuľka `dog_care` je LEN na DEV → zapnuté lokálne (`vite`) a v DOGYPT DEV appke (`--mode appdev`), ostrý build bez nich.
+ *  Zapnutie na LIVE = migrácia na LIVE + Matejovo „ok“ (dva riadky). */
+export const CARE_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
+export const WEEK_STREAK_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
