@@ -3,7 +3,7 @@
 // Skladá sa z existujúcich prvkov (`sos-row`, `sos-cta`, ikonky z `SosButton`); žiadny nový vizuál.
 import { useNavigate } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
-import { AID_ON, SOS_ON, VET_ER_ON } from '@/lib/env';
+import { AID_ON, FOUND_ON, SOS_ON, VET_ER_ON } from '@/lib/env';
 import { APP_NEW } from '@/lib/packFlags';
 import { PACK_BOX } from '@/components/pack/packTheme';
 import { BrandIcon } from '@/components/pack/BrandIcon';
@@ -33,6 +33,7 @@ export default function PackSosHub() {
         {AID_ON && row('/pack/sos/prva-pomoc', 'sos-pomoc', 'bolt', tx('pack.sos.firstAid', 'First aid'))}
         {VET_ER_ON && row('/pack/sos/pohotovost', 'sos-vet', 'vet', s('pack.sos.er.btn'))}
         {auth === 'in' && SOS_ON && row('/pack/sos/new', 'sos-strateny', 'dogposter', tx('pack.sos.btn.lost', 'My dog is lost'))}
+        {FOUND_ON && row('/pack/sos/nasiel', 'sos-strateny', 'dogposter', tx('pack.sos.found.btn', 'I found a dog'))}
         {auth === 'in' && APP_NEW && row('/pack/sos/karticka', 'sos-karta', 'attention-head', s('pack.sos.card.title'))}
       </div>
       {auth === 'out' && (

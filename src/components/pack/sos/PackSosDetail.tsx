@@ -15,6 +15,8 @@ import { sizedUrl } from '@/services/cloudinaryService';
 import { lostUrl, sosClose, sosDiaryEvent, sosDiaryMark, sosResume, sosStillSearching, type LostOutcome, type LostPublic, type SosMine } from '@/lib/sos';
 import { PACK_BOX } from '@/components/pack/packTheme';
 import { APP_NEW } from '@/lib/packFlags';
+import { FOUND_ON } from '@/lib/env';
+import FoundNear from './found/FoundNear';
 import { shareLostDog, sosInvalidate } from '@/components/pack/sosKit';
 import { MemorialControl } from '@/components/pack/MemorialControl';
 import { DiaryEntry, type DiaryEditTarget } from '@/components/pack/diary/DiaryEntry';
@@ -200,6 +202,8 @@ export default function PackSosDetail() {
         {APP_NEW ? <><div className="sos-hero">{photoEl}{band}</div>{nameEl}</> : band}
 
         {status === 'active' && own && FoundCta}
+        {/* OPAČNÁ ZHODA (14. 12. 2026): nález psa v okolí (≤ 15 km, 14 dní) hneď po vyhlásení straty. Len majiteľ, len za FOUND_ON. */}
+        {FOUND_ON && status === 'active' && own && mine && <FoundNear lostId={mine.id} lat={mine.lat} lng={mine.lng} name={pub.dog_name} gender={pub.dog_gender} />}
         {!finished && !own && (APP_NEW ? (
           // Papyrus 3D (J4): ZAVOLAŤ červené (význam), VIDEL SOM HO lapis, vedľa seba
           <div className="sos-two">

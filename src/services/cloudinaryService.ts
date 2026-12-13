@@ -73,6 +73,9 @@ export const uploadMemberDogPhoto = (blob: Blob, dogId: string) =>
 // FOTKY NAHLÁSENIA NEBEZPEČENSTVA (20. 11. 2026) — priečinok `danger/`. 🔴 Fotky týrania (tváre, ŠPZ, adresa) sú na neuhádnuteľnej, ale verejnej URL; riziko zapísané, rozhodne Matej.
 export const uploadDangerPhoto = (blob: Blob, id: string) => uploadBlob(blob, 'danger', id);
 
+// FOTKA NÁLEZU PSA „Našiel som psa“ (14. 12. 2026) — priečinok `found/`. Nahráva ju aj anonym (verejná `/nasiel-som-psa`), preto unsigned preset.
+export const uploadFoundPhoto = (blob: Blob, id: string) => uploadBlob(blob, 'found', id);
+
 export const uploadBuddyPhoto =(blob: Blob, userId: string, stamp: number) =>
   uploadBlob(blob, `buddy/${userId}`, String(stamp));
 

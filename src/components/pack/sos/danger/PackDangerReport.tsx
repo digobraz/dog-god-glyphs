@@ -197,7 +197,7 @@ export function GeoStatus({ pt, geoState, tilesFail, municipality, onMunicipalit
 }
 
 // ── FOTKY: ≤5, zmenšené na webp a nahraté do `danger/` až pri odoslaní ──────────────────────────
-async function toWebp(file: File, maxSide = 1600): Promise<Blob> {
+export async function toWebp(file: File, maxSide = 1600): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('img')); i.src = url; });

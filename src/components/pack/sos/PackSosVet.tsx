@@ -14,7 +14,8 @@ import { useClinicStats } from '@/components/geo/clinicPosts';
 import { clinicPath } from '@/lib/clinics';
 import { useLang } from '@/i18n/LanguageContext';
 import { intlLocale } from '@/i18n/bcp47';
-import { kmText, useBack, useSosHome, useSosT, type SosT } from './sosShared';
+import { FOUND_ON } from '@/lib/env';
+import { SosCard, kmText, useBack, useSosHome, useSosT, type SosT } from './sosShared';
 import { CITIES, VET_EMERGENCY, closesAt, distanceKm, isOpenAt, opensAt, telAt, vetNavUrl, type NavApp, type VetPlace } from '@/lib/vetEmergency';
 
 // Klinika bez vlastnej fotky: zjavne vymyslená kresba (Matej 5. 11. 2026, nákres plany/nakresy/nakres-klinika-placeholder-2026-11-05).
@@ -164,6 +165,21 @@ export default function PackSosVet() {
     return () => window.clearInterval(tick);
   }, []);
 
+  // DOVOLAL SI SA? (14. 12. 2026, FOUND_ON, nákres obrazovka 11): po ťuku na ZAVOLAŤ sa pri návrate do appky spýtame; pri NIE ide ďalšia otvorená klinika.
+  // Návrat = stránka sa vrátila z pozadia (volanie otvorí telefón); na počítači, kde sa stránka neskryje, otázka príde po 4 s.
+  const [called, setCalled] = useState<string | null>(null);
+  const [callAsk, setCallAsk] = useState(false);
+  const [noAnswer, setNoAnswer] = useState(false);
+  useEffect(() => {
+    if (!FOUND_ON || !called) return;
+    let hid = document.visibilityState === 'hidden';
+    const onVis = () => { if (document.visibilityState === 'hidden') hid = true; else if (hid) setCallAsk(true); };
+    document.addEventListener('visibilitychange', onVis);
+    const tm = window.setTimeout(() => setCallAsk(true), 4000);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.clearTimeout(tm); };
+  }, [called]);
+  const startCall = (id: string) => { if (!FOUND_ON) return; setCalled(id); setCallAsk(false); setNoAnswer(false); };
+
   // Km a čas autom. `drive` sa dopĺňa, poradie určí len prvá dávka (`rank`), aby karty neskákali pri rolovaní.
   const [drive, setDrive] = useState<Record<string, DriveTime>>({});
   const [rank, setRank] = useState<Record<string, number>>({});
@@ -266,7 +282,7 @@ export default function PackSosVet() {
       </div>
       {/* Volanie = hlavná akcia, plný lapis na každej karte (Matej 5. 11. 2026), navigácia druhá (ghost). Bez použiteľnej polohy ani adresy (výjazdy) zostáva samo volanie. */}
       <div className={`vet-acts${canNav ? '' : ' one'}`}>
-        <a className="sos-cta sos-cta--sm" href={`tel:${telAt(p, now).replace(/\s/g, '')}`}>{s('pack.sos.er.callBtn')}</a>
+        <a className="sos-cta sos-cta--sm" href={`tel:${telAt(p, now).replace(/\s/g, '')}`} onClick={() => startCall(p.id)}>{s('pack.sos.er.callBtn')}</a>
         {canNav && (
           <button type="button" className="sos-cta sos-cta--sm sos-cta--ghost" aria-expanded={navOpen === p.id} onClick={() => setNavOpen(navOpen === p.id ? null : p.id)}>{s('pack.sos.er.navBtn')}</button>
         )}
@@ -289,6 +305,30 @@ export default function PackSosVet() {
       <style>{CSS}</style>
       <style>{CLINIC_PAWS_CSS}</style>
       <h1 className="sos-h2">{s('pack.sos.er.title')}</h1>
+      {FOUND_ON && called && callAsk && (
+        <SosCard>
+          <h2 className="sos-eyebrow">{s('pack.sos.found.vet.ask')}</h2>
+          {!noAnswer ? (
+            <div className="sos-two">
+              <button type="button" className="sos-cta sos-cta--green" onClick={() => { setCalled(null); setCallAsk(false); }}>{s('pack.sos.found.vet.yes')}</button>
+              <button type="button" className="sos-cta sos-cta--tint" onClick={() => setNoAnswer(true)}>{s('pack.sos.found.vet.no')}</button>
+            </div>
+          ) : (() => {
+            const next = on.find((r) => r.p.id !== called && !r.p.clientsOnly && !r.p.home);
+            return next ? (
+              <>
+                <p className="sos-p"><b>{s('pack.sos.found.vet.next', { name: next.p.name, km: next.km ?? '' })}</b></p>
+                <a className="sos-cta" href={`tel:${telAt(next.p, now).replace(/\s/g, '')}`} onClick={() => { setCalled(next.p.id); setCallAsk(false); setNoAnswer(false); }}>{s('pack.sos.er.callBtn')}</a>
+              </>
+            ) : (
+              <>
+                <p className="sos-p">{s('pack.sos.found.vet.none')}</p>
+                <a className="sos-cta sos-cta--red" href="tel:112">112</a>
+              </>
+            );
+          })()}
+        </SosCard>
+      )}
       <div className="vet-chips">
         {([['near', 'pack.sos.er.near'], ['nonstop', 'pack.sos.er.nonstopChip'], ['home', 'pack.sos.er.homeChip']] as const).map(([k, l]) => (
           <button key={k} type="button" className={`vet-chip${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>{s(l)}</button>

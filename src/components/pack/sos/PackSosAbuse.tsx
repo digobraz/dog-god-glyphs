@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PACK_THEME as T, PACK_SPACE as S, PACK_TEXT } from '@/components/pack/packTheme';
 import { useLang } from '@/i18n/LanguageContext';
-import { MAPY_API_KEY, MAPY_BASE } from '@/lib/env';
+import { FOUND_ON, MAPY_API_KEY, MAPY_BASE } from '@/lib/env';
 import { countryISO3 } from '@/lib/countryGeo';
 import { SysIcon } from '@/components/pack/SysIcon';
 import { SosCard, useBack, useSosT } from './sosShared';
@@ -75,6 +75,37 @@ export default function PackSosAbuse() {
   const navigate = useNavigate();
   const back = useBack('/pack/sos/nebezpecenstvo');
   const region = useRegion(lang);
+  // DEJE SA TO PRÁVE TERAZ? (14. 12. 2026, FOUND_ON, nákres obrazovka 12): akútny prípad ide rovno na políciu, podnet za človeka ostáva pôvodný tok.
+  const [phase, setPhase] = useState<'ask' | 'acute' | 'normal'>(FOUND_ON ? 'ask' : 'normal');
+  if (phase !== 'normal') {
+    return (
+      <SosTaskShell onBack={back} backLabel={s('pack.sos.back')}>
+        <style>{CSS}</style>
+        <div className="abu-head">
+          <SysIcon name="sos-tyranie" size={40} />
+          <h1 className="sos-h2">{s(phase === 'ask' ? 'pack.sos.found.abuse.title' : 'pack.sos.found.abuse.tell')}</h1>
+        </div>
+        {phase === 'ask' ? (
+          <>
+            <p className="abu-lead">{s('pack.sos.found.abuse.text')}</p>
+            <button type="button" className="sos-cta sos-cta--red" onClick={() => setPhase('acute')}>{s('pack.sos.found.abuse.yes')}</button>
+            <button type="button" className="sos-cta sos-cta--tint" onClick={() => setPhase('normal')}>{s('pack.sos.found.abuse.no')}</button>
+          </>
+        ) : (
+          <SosCard>
+            <a className="sos-cta sos-cta--red" href={`tel:${region === 'OTHER' ? '112' : '158'}`}><b style={{ fontSize: PACK_TEXT.h1 }}>{region === 'OTHER' ? '112' : '158'}</b></a>
+            <p className="sos-p">{s('pack.sos.found.abuse.say')}</p>
+            <p className="sos-small">{s('pack.sos.found.abuse.safe')}</p>
+            <h2 className="sos-eyebrow">{s('pack.sos.found.abuse.done')}</h2>
+            <div className="sos-two">
+              <button type="button" className="sos-cta sos-cta--green" onClick={() => navigate('/pack/sos/nebezpecenstvo/tyranie/miesto')}>{s('pack.sos.found.abuse.doneYes')}</button>
+              <a className="sos-cta sos-cta--tint" href="tel:112">{s('pack.sos.found.abuse.doneNo')}</a>
+            </div>
+          </SosCard>
+        )}
+      </SosTaskShell>
+    );
+  }
   return (
     <SosTaskShell onBack={back} backLabel={s('pack.sos.back')}>
       <style>{CSS}</style>

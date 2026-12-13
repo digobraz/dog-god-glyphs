@@ -13,7 +13,9 @@ import { useNavigate } from 'react-router-dom';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { sizedUrl } from '@/services/cloudinaryService';
 import type { SosActiveRow, SosFoundRow } from '@/lib/sos';
-import { sosAgo, shareLostDog, useSosFound } from '@/components/pack/sosKit';
+import { sosAgo, shareLostDog, useFoundFeed, useSosFound } from '@/components/pack/sosKit';
+import type { FoundFeedRow } from '@/lib/found';
+import { LAPIS } from '@/components/pack/navGoldSkin';
 import { useSosCount, useSosT } from '@/components/pack/sos/sosShared';
 import { PACK_THEME, PACK_R, PACK_SPACE, PACK_TEXT, PACK_HEAD, FONT_TITLE, FONT_UI } from '@/components/pack/packTheme';
 
@@ -46,10 +48,15 @@ export const FEED_SOS_CSS = `
 .fsos-card--ok .fsos-bar{background:${T.growGreen};}
 .fsos-card--ok .fsos-ph{border-color:${T.growGreen};}
 .fsos-card--ok .fsos-open{border-color:${T.growGreen};color:${T.growGreen};}
+.fsos-card--near{border-color:${LAPIS.edge};}
+.fsos-card--near .fsos-bar{background:${LAPIS.grad};color:${LAPIS.ink};}
+.fsos-card--near .fsos-ph{border-color:${LAPIS.edge};}
+.fsos-card--near .fsos-open{border-color:${LAPIS.edge};color:${LAPIS.edge};}
 .fsos-more{all:unset;cursor:pointer;align-self:center;font:600 ${PACK_TEXT.label}px/1 ${FONT_UI};letter-spacing:.14em;text-transform:uppercase;color:${T.sosRed};padding:${S.sm}px;}
 /* ŠAT PAPYRUS 3D (hárok H6): karta s tmavým lemom, červený pás, tlačidlá ako 3D (ZDIEĽAŤ zlaté, OTVORIŤ papierové). */
 html.papyrus3d .fsos-card{border:3px solid ${T.sosRed};background:var(--p3d-card);box-shadow:0 0 0 2px var(--p3d-ink),0 7px 0 2px var(--p3d-ink),0 13px 16px var(--p3d-sh);}
 html.papyrus3d .fsos-card--ok{border-color:${T.growGreen};}
+html.papyrus3d .fsos-card--near{border-color:${LAPIS.edge};}
 html.papyrus3d .fsos-tx b{font-family:'LT Museum',serif;font-weight:400;font-size:${PACK_TEXT.h2}px;letter-spacing:0;color:var(--p3d-ink);} /* písmo: meno */
 html.papyrus3d .fsos-act{gap:${S.md}px;padding-bottom:${S.lg}px;}
 html.papyrus3d .fsos-act button{min-height:56px;border:2.5px solid var(--p3d-ink);border-radius:${PACK_R.card}px;font-family:'LT Museum',serif;font-weight:400;font-size:${PACK_TEXT.h2}px;letter-spacing:0;text-transform:none;color:var(--p3d-ink);
@@ -129,6 +136,32 @@ function FoundCard({ r, onHide }: { r: SosFoundRow; onHide: () => void }) {
   );
 }
 
+/** „Nájdený pes v okolí“ (14. 12. 2026, FOUND_ON): niekto v okolí zverejnil nález. Bez kontaktu a bez mena; ťuk vedie k mojej strate alebo k vyhláseniu. */
+function FoundNearCard({ r, mineSlug }: { r: FoundFeedRow; mineSlug: string | null }) {
+  const nav = useNavigate();
+  const { lang } = useLang();
+  const s = useSosT();
+  const km = r.distance_km < 1 ? '< 1' : String(Math.round(r.distance_km));
+  return (
+    <div className="fsos-card fsos-card--near">
+      <div className="fsos-bar">{s('pack.sos.found.feed.bar')}</div>
+      <div className="fsos-body">
+        <span className="fsos-ph" style={r.photo_url ? { backgroundImage: `url(${sizedUrl(r.photo_url, 160)})` } : undefined} />
+        <span className="fsos-tx">
+          <b>{s('pack.sos.found.near.label')}</b>
+          <span>{[`${km} km`, sosAgo(r.created_at, lang), r.place_label].filter(Boolean).join(' · ')}</span>
+          <span>{s('pack.sos.found.feed.text')}</span>
+        </span>
+      </div>
+      <div className="fsos-act">
+        <button type="button" className="fsos-open" onClick={() => nav(mineSlug ? `/pack/sos/${mineSlug}` : '/pack/sos/new')}>
+          {s(mineSlug ? 'pack.sos.found.feed.mine' : 'pack.sos.found.feed.lost')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function SosRow({ r, onPick }: { r: SosActiveRow; onPick: () => void }) {
   const t = useT();
   const { lang } = useLang();
@@ -152,9 +185,12 @@ export function FeedSosBlock({ rows }: { rows: SosActiveRow[] }) {
   const [hidden, setHidden] = useState<string[]>(readHidden);
   const found = foundAll.filter((r) => !hidden.includes(r.id));
   const hide = (id: string) => setHidden((h) => { const n = [...h, id].slice(-50); try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(n)); } catch { /* bez úložiska ostane skryté do obnovy */ } return n; });
-  if (!rows.length && !found.length) return null;
+  const nearAll = useFoundFeed();
+  const mineSlug = rows.find((r) => r.is_mine)?.slug ?? null;
+  if (!rows.length && !found.length && !nearAll.length) return null;
   const greens = found.slice(0, MAX).map((r) => <FoundCard key={r.id} r={r} onHide={() => hide(r.id)} />);
-  if (!rows.length) return <div className="fsos"><style>{FEED_SOS_CSS}</style>{greens}</div>;
+  const blues = nearAll.slice(0, 2).map((r) => <FoundNearCard key={r.id} r={r} mineSlug={mineSlug} />);
+  if (!rows.length) return <div className="fsos"><style>{FEED_SOS_CSS}</style>{blues}{greens}</div>;
   const big = rows.find((r) => r.id === bigId) ?? rows[0];
   const others = rows.filter((r) => r.id !== big.id);
   const shown = all ? others : others.slice(0, MAX);
@@ -165,6 +201,7 @@ export function FeedSosBlock({ rows }: { rows: SosActiveRow[] }) {
       <style>{FEED_SOS_CSS}</style>
       <SosCard r={big} />
       {shown.map((r) => <SosRow key={r.id} r={r} onPick={() => setBigId(r.id)} />)}
+      {blues}
       {greens}
       {!all && rest > 0 && (
         <button type="button" className="fsos-more" onClick={() => setAll(true)}>

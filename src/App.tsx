@@ -4,7 +4,7 @@ import { PHOTO_INVITE_NEEDED } from "@/lib/photoInvite";
 import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { APP_NEW, DEV_FULL, BAZAAR_ON, BUDDY_LIVE, POD_PLAYER_ON, hasStoredSessionOrAuthReturn } from "@/lib/packFlags";
-import { AID_ON, DANGER_ON, SOS_ON, VET_ER_ON, VIZIA_ON } from "@/lib/env";
+import { AID_ON, DANGER_ON, FOUND_ON, SOS_ON, VET_ER_ON, VIZIA_ON } from "@/lib/env";
 // Papyrusový podklad + zoznam prezlečených ciest — jeden zdroj, viď RouteFallback nižšie.
 import { PAPER_BG, usePaperRoute } from "@/components/pack/packTheme";
 import { PackLoader } from "@/components/pack/PackLoader";
@@ -210,6 +210,7 @@ const PackSosVet = lazyPack(() => import("@/components/pack/sos/PackSosVet")); /
 const PackSosAid = lazyPack(() => import("@/components/pack/sos/PackSosAid")); // kôš 3 — prvá pomoc (17. 11. 2026)
 const PackSosAbuse = lazyPack(() => import("@/components/pack/sos/PackSosAbuse")); // kôš 3 — nahlásiť týranie (20. 11. 2026)
 const PackSosHub = lazyPack(() => import("@/components/pack/sos/PackSosHub")); // kôš 3 — SOS rozcestník pre odhláseného (21. 11. 2026)
+const PackSosFound = lazyPack(() => import("@/components/pack/sos/found/PackSosFound")); // kôš 3 — Našiel som psa (14. 12. 2026, FOUND_ON)
 // NAHLÁSIŤ NEBEZPEČENSTVO (20. 11. 2026, DANGER_ON = TEST_BUILD): rozcestie · nahlásenie · príroda · podnet · krajina · detail · plagát.
 const PackDangerHub = lazyPack(() => import("@/components/pack/sos/danger/PackDangerHub")); // kôš 3
 const PackDangerReport = lazyPack(() => import("@/components/pack/sos/danger/PackDangerReport")); // kôš 3
@@ -228,6 +229,7 @@ const PackSosCard = lazyPack(() => import("@/components/pack/dogCard/PackSosCard
 const PackDogCard = lazyPack(() => import("@/components/pack/dogCard/PackDogCard")); // kôš 3
 const LostPublic = lazy(() => import("./pages/LostPublic.tsx")); // verejná, bez prihlásenia, noindex
 const MarketPublic = lazy(() => import("./pages/MarketPublic.tsx")); // MARKET — verejný inzerát bez prihlásenia, noindex (13. 12. 2026)
+const FoundPublic = lazy(() => import("./pages/FoundPublic.tsx")); // verejná „Našiel som psa“ bez prihlásenia, noindex (FOUND_ON, 14. 12. 2026)
 const DangerPublic = lazy(() => import("./pages/DangerPublic.tsx")); // verejná, bez prihlásenia, noindex (DANGER_ON)
 const PackAinubis = lazyPack(() => import("./pages/PackAinubis.tsx")); // kostra AINUBISA — `/pack/ainubis` (rozhodnutia 4A+5A, 21. 9. 2026)
 const PackDogQuiz = lazyPack(() => import("./pages/PackDogQuiz.tsx")); // fullscreen kvíz (zadanie-mypack-petpas-2026-08-06 §6)
@@ -763,6 +765,8 @@ const App = () => (
               <Route path="/pack/sniffer" element={DEV_FULL && BUDDY_LIVE ? <PackBuddy /> : <Navigate to="/pack/map" replace />} />
               {/* SOS — stratený pes (TEST_BUILD). Statické `new` vyhráva nad `:slug`. */}
               {VET_ER_ON && <Route path="/pack/sos/pohotovost" element={<PackSosVet />} />}
+              {/* NAŠIEL SOM PSA (14. 12. 2026, FOUND_ON) — kôš 3, aj bez prihlásenia. Statický segment vyhráva nad `/pack/sos/:slug`. */}
+              {FOUND_ON && <Route path="/pack/sos/nasiel" element={<PackSosFound />} />}
               {/* SOS rozcestník: kam sa vráti ODHLÁSENÝ z prvej pomoci / pohotovosti (nie na prihlásenie). Bez `:slug`, preto nekoliduje. */}
               {(AID_ON || VET_ER_ON) && <Route path="/pack/sos" element={<PackSosHub />} />}
               {/* PRVÁ POMOC — rozcestník + karta, obsah v balíku (funguje bez signálu). */}
@@ -821,6 +825,8 @@ const App = () => (
               <Route path="/dog/:slug" element={<DogShare />} />
               {/* SOS — verejná stránka straty, bez prihlásenia (TEST_BUILD; na LIVE ju `LostPublic` sám vráti ako 404) */}
               <Route path="/lost/:slug" element={<LostPublic />} />
+              {/* NAŠIEL SOM PSA — verejný tok bez prihlásenia (14. 12. 2026); na ostrom webe route nie je */}
+              {FOUND_ON && <Route path="/nasiel-som-psa" element={<FoundPublic />} />}
               {/* MARKET — verejný odkaz na inzerát (13. 12. 2026); mimo `BAZAAR_ON` stránka sama vráti 404 */}
               <Route path="/market/:id" element={<MarketPublic />} />
               {DANGER_ON && <Route path="/danger/:slug" element={<DangerPublic />} />}

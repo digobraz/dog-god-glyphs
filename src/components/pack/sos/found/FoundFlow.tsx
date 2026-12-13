@@ -1,0 +1,544 @@
+// SOS → NAŠIEL SOM PSA — tok nálezcu (14. 12. 2026, nákres plany/nakresy/nasiel-som-psa-2026-12-13, obrazovky 1 až 10 + 13).
+// JEDEN tok pre dva povrchy: `/pack/sos/nasiel` (appka, kôš 3 · ROBÍM ÚLOHU, `SosTaskShell`) a verejná `/nasiel-som-psa` (web bez prihlásenia).
+// Poloha → fotka (červená lišta 112 hneď) → čo vidíš → toto nerob → [zranený: 112 + najbližšia pohotovosť] → zhoda s pátraniami do 15 km
+// (prázdna sa preskočí) → „To je on“ (číslo majiteľa cez `lostPhone`, videnie cez `lost-sighting`) alebo „Žiadny“ → ako ho dostať domov
+// (zverejnenie nálezu = `found-dog`, čip, obec + obecný rozhlas, útulok) → podarilo sa? → ďakujeme.
+// 🔴 Každý prvok má oporu v appke (Matej 13. 12.): `PickMap` z PackSosNew, `CallPopup` a `postSighting` zo sosActions, `sos-*` triedy zo sosShared,
+//    pohotovosti z `lib/vetEmergency`, kontakty z `sosContactsNear`. Žiadna nová ikonka ani nový tvar bloku.
+// Dlhé veci (kontakt nálezcu) sa neukladajú v prehliadači: kto obnoví stránku, začne odznova (nález je už na serveri, ak ho zverejnil).
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useLang } from '@/i18n/LanguageContext';
+import { intlLocale } from '@/i18n/bcp47';
+import { MAPY_API_KEY, MAPY_BASE } from '@/lib/env';
+import { countryCentroid, countryISO3 } from '@/lib/countryGeo';
+import { distanceKm, isOpenAt, telAt, vetNavUrl, VET_EMERGENCY, type VetPlace } from '@/lib/vetEmergency';
+import { foundClose, foundDeclare, foundEmail, foundErrorCode, foundMatchLost, type FoundDeclared, type FoundMatchRow, type FoundPuppy, type FoundSeen } from '@/lib/found';
+import { sosContactsNear, type SosContact } from '@/lib/sos';
+import { openAinubis } from '@/lib/ainubisBus';
+import { uploadFoundPhoto, sizedUrl } from '@/services/cloudinaryService';
+import { PickMap } from '../PackSosNew';
+import { toWebp } from '../danger/PackDangerReport';
+import { MapAttribution, MAP_ATTR_CSS } from '@/components/pack/mapAttribution';
+import { MyLocIcon } from '@/components/pack/MyLocIcon';
+import { PACK_THEME as T, PACK_BOX, PACK_R, PACK_SPACE as S, PACK_TEXT, FONT_UI } from '@/components/pack/packTheme';
+import { LAPIS } from '@/components/pack/navGoldSkin';
+import { SMALL_P3D_CSS, SP_PAPER, SmallTop } from '@/components/legal/smallPageKit';
+import { Seo } from '@/components/Seo';
+import { SosCard, SosStyles, kmText, useBreedLabel, useSosAuth, useSosT, type SosT } from '../sosShared';
+import { SosTaskShell } from '../SosTaskShell';
+import { CallPopup, postSighting } from '../sosActions';
+import { SosAvatarNone } from '../sosNoPhoto';
+import { SafeCard } from './FoundSafe';
+
+type Step = 'loc' | 'photo' | 'seen' | 'dont' | 'hurt' | 'match' | 'owner' | 'home' | 'ok' | 'thanks';
+const PROG: Partial<Record<Step, number>> = { loc: 1, photo: 2, seen: 3, match: 4 };
+const SK_CENTER: [number, number] = [48.7, 19.7];
+const EUROPE = { lat: [34, 72], lng: [-25, 45] } as const;
+const inEurope = (p: [number, number]) => p[0] >= EUROPE.lat[0] && p[0] <= EUROPE.lat[1] && p[1] >= EUROPE.lng[0] && p[1] <= EUROPE.lng[1];
+const SEEN: FoundSeen[] = ['hurt', 'road', 'tag', 'scared', 'ok'];
+const PUPPY: FoundPuppy[] = ['yes', 'no', 'unknown'];
+
+const CSS = `
+.fnd-prog{display:flex;gap:${S.xs}px;}
+.fnd-prog i{flex:1;height:${S.xs}px;border-radius:${PACK_R.pill}px;background:${T.hairline};}
+.fnd-prog i.on{background:${LAPIS.edge};}
+.fnd-map{position:relative;width:100%;height:320px;border-radius:${PACK_R.tile}px;overflow:hidden;border:1px solid ${T.border};}
+.fnd-map .sosn-canvas{position:absolute;inset:0;cursor:crosshair;}
+.fnd-loc{position:absolute;left:${S.sm}px;top:${S.sm}px;z-index:800;width:auto;background:${T.card};}
+.fnd-photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:${S.sm}px;min-height:220px;border-radius:${PACK_R.tile}px;border:2px dashed ${T.cardEdge};background:${T.tileBg};overflow:hidden;}
+.fnd-photo img{display:block;width:100%;max-height:320px;object-fit:cover;}
+.fnd-ol{display:flex;flex-direction:column;gap:${S.md}px;margin:0;padding:0;list-style:none;counter-reset:fnd;}
+.fnd-ol li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:${S.md}px;font-size:${PACK_TEXT.body}px;line-height:1.45;color:${T.inkStrong};counter-increment:fnd;overflow-wrap:anywhere;}
+.fnd-ol li::before{content:counter(fnd);width:28px;height:28px;border-radius:${PACK_R.pill}px;background:${T.sosRed};color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;}
+.fnd-ol.ok li::before{background:${LAPIS.edge};}
+.fnd-ol b{display:block;font-weight:600;}
+.fnd-ol small{display:block;margin-top:${S.xs}px;font-size:${PACK_TEXT.label}px;color:${T.inkWarm};}
+.fnd-dog{display:grid;grid-template-columns:72px minmax(0,1fr);gap:${S.md}px;align-items:center;text-align:left;width:100%;cursor:pointer;font-family:${FONT_UI};color:${T.inkStrong};}
+.fnd-dog .fnd-av{width:72px;height:72px;border-radius:${PACK_R.tile}px;background:${T.tileBg} center/cover no-repeat;border:1.5px solid ${T.cardEdge};overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.fnd-dog .fnd-av img{width:68%;height:68%;object-fit:contain;opacity:.85;}
+.fnd-dog b{display:block;font-weight:600;font-size:${PACK_TEXT.lead}px;}
+.fnd-dog small{display:block;font-size:${PACK_TEXT.label}px;line-height:1.4;color:${T.inkWarm};}
+.fnd-badge{display:inline-flex;align-items:center;margin-top:${S.xs}px;min-height:24px;padding:${S.xs}px ${S.sm}px;border-radius:${PACK_R.pill}px;font-size:${PACK_TEXT.micro}px;font-weight:600;letter-spacing:.02em;background:${T.sosRed};color:#fff;}
+.fnd-badge.ok{background:${T.growGreen};}
+.fnd-fields{display:grid;gap:${S.sm}px;}
+.fnd-vet{display:flex;flex-direction:column;gap:${S.xs}px;}
+${MAP_ATTR_CSS}
+`;
+
+/** Najbližšia klinika zo zoznamu pohotovostí (bez výjazdov na dom); `open` = len práve otvorené. */
+function nearestVet(pt: [number, number] | null, open: boolean, now: Date): { p: VetPlace; km: number } | null {
+  if (!pt) return null;
+  let best: { p: VetPlace; km: number } | null = null;
+  for (const p of VET_EMERGENCY) {
+    if (p.home || vetNavUrl('google', p) === null) continue;
+    if (open && !isOpenAt(p, now)) continue;
+    const km = distanceKm(pt, p.at);
+    if (km <= 150 && (!best || km < best.km)) best = { p, km };
+  }
+  return best;
+}
+
+type Shell = 'app' | 'web';
+
+export default function FoundFlow({ shell }: { shell: Shell }) {
+  const s = useSosT();
+  const { lang } = useLang();
+  const navigate = useNavigate();
+  const auth = useSosAuth();
+  const breedLabel = useBreedLabel();
+  const web = shell === 'web';
+  const km = (x: number) => (x < 1 ? kmText(x, intlLocale(lang)) : String(Math.round(x)));
+  const exit = useCallback(() => navigate(web ? '/' : '/pack', { replace: true }), [navigate, web]);
+
+  const [step, setStep] = useState<Step>('loc');
+  const hist = useRef<Step[]>([]);
+  const go = (n: Step, replace = false) => { if (!replace) hist.current.push(step); setStep(n); try { window.scrollTo({ top: 0 }); } catch { /* bez okna */ } };
+  const back = () => { const p = hist.current.pop(); if (p) setStep(p); else exit(); };
+
+  // ── 1 · poloha ───────────────────────────────────────────────────────────
+  const [pt, setPt] = useState<[number, number] | null>(null);
+  const [gps, setGps] = useState<[number, number] | null>(null);
+  const [locateTick, setLocateTick] = useState(0);
+  const [place, setPlace] = useState('');
+  const placeTouched = useRef(false);
+  const [country, setCountry] = useState<string | null>(null);
+  const [locErr, setLocErr] = useState('');
+  const [mapFail, setMapFail] = useState(false);
+  const pickSeq = useRef(0);
+  const center = useMemo<[number, number]>(() => gps ?? (lang === 'cs' ? countryCentroid('CZE') : countryCentroid('SVK')) ?? SK_CENTER, [gps, lang]);
+  const pick = useCallback((p: [number, number]) => {
+    setPt(p); setLocErr('');
+    const seq = ++pickSeq.current;
+    fetch(`${MAPY_BASE}/v1/rgeocode?lat=${p[0]}&lon=${p[1]}&lang=${lang}&apikey=${MAPY_API_KEY}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (seq !== pickSeq.current) return;
+        const it = d?.items?.[0];
+        if (it && !placeTouched.current) setPlace(String(it.name || it.location || ''));
+        const iso = (it?.regionalStructure as Array<{ type?: string; isoCode?: string }> | undefined)?.find((x) => x.type === 'regional.country')?.isoCode;
+        setCountry(iso ? countryISO3(iso) : null);
+      }).catch(() => {});
+  }, [lang]);
+  // GPS len ak je povolenie už udelené; povolenie sa tu nevypytuje samo (robí to tlačidlo MOJA POLOHA).
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const st = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
+        if (st?.state === 'granted') navigator.geolocation.getCurrentPosition((p) => { if (alive) { const q: [number, number] = [p.coords.latitude, p.coords.longitude]; setGps(q); setLocateTick((n) => n + 1); pick(q); } }, () => {}, { timeout: 8000 });
+      } catch { /* bez Permissions API ostane stred krajiny */ }
+    })();
+    return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const locate = () => {
+    setLocErr('');
+    if (!navigator.geolocation) { setLocErr(s('pack.sos.new.locFail')); return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => { const q: [number, number] = [p.coords.latitude, p.coords.longitude]; setGps(q); setLocateTick((n) => n + 1); pick(q); },
+      (e) => setLocErr(e.code === 1 ? s('pack.sos.new.locDenied') : s('pack.sos.new.locFail')),
+      { timeout: 10000, enableHighAccuracy: true });
+  };
+  const confirmPlace = () => {
+    if (!pt) { setLocErr(s('pack.sos.found.loc.need')); return; }
+    if (!inEurope(pt)) { setLocErr(s('pack.sos.err.bad_region')); return; }
+    if (!place.trim()) { setLocErr(s('pack.sos.found.loc.needPlace')); return; }
+    setLocErr(''); go('photo');
+  };
+
+  // ── 2 · fotka ────────────────────────────────────────────────────────────
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoErr, setPhotoErr] = useState('');
+  const camRef = useRef<HTMLInputElement>(null);
+  const galRef = useRef<HTMLInputElement>(null);
+  const onPhoto = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const f = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!f || photoBusy) return;
+    setPhotoBusy(true); setPhotoErr('');
+    try {
+      const blob = await toWebp(f);
+      const r = await uploadFoundPhoto(blob, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+      setPhotoUrl(r.secureUrl);
+    } catch { setPhotoErr(s('pack.sos.found.photo.fail')); }
+    finally { setPhotoBusy(false); }
+  };
+
+  // ── 3 · čo vidíš ─────────────────────────────────────────────────────────
+  const [seen, setSeen] = useState<FoundSeen[]>([]);
+  const [puppy, setPuppy] = useState<FoundPuppy | null>(null);
+  const [tagPhone, setTagPhone] = useState('');
+  const toggleSeen = (k: FoundSeen) => setSeen((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]));
+  const hurt = seen.includes('hurt');
+
+  // ── 5 · zranený: najbližšia otvorená pohotovosť ───────────────────────────
+  const [now] = useState(() => new Date());
+  const openVet = useMemo(() => nearestVet(pt, true, now), [pt, now]);
+  const anyVet = useMemo(() => nearestVet(pt, false, now), [pt, now]);
+
+  // ── 6 · zhoda s pátraniami ───────────────────────────────────────────────
+  const [matches, setMatches] = useState<FoundMatchRow[] | null>(null);
+  const [chosen, setChosen] = useState<FoundMatchRow | null>(null);
+  const [sent, setSent] = useState(false);
+  const [sendErr, setSendErr] = useState('');
+  const [pop, setPop] = useState(false);
+  useEffect(() => {
+    if (step !== 'match' || !pt) return;
+    let alive = true;
+    setMatches(null);
+    foundMatchLost(pt[0], pt[1]).then((r) => {
+      if (!alive) return;
+      setMatches(r);
+      if (!r.length) go('home', true);   // prázdna zhoda sa preskočí (nákres 6); v histórii ostáva krok pred ňou
+    }).catch(() => { if (alive) { setMatches([]); go('home', true); } });
+    return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, pt]);
+  const sendWhere = async () => {
+    if (!chosen || !pt) return;
+    setSendErr('');
+    try {
+      const note = [s('pack.sos.found.owner.note'), place.trim(), photoUrl].filter(Boolean).join(' ').slice(0, 500);
+      await postSighting(chosen.slug, { lat: pt[0], lng: pt[1], note });
+      setSent(true);
+    } catch (e) { setSendErr((e as Error)?.message === 'sighting_429' ? s('pack.sos.err.rate_limited') : s('pack.sos.error')); }
+  };
+
+  // ── 8 · ako ho dostať domov: kontakty a zverejnenie ──────────────────────
+  const [contacts, setContacts] = useState<SosContact[]>([]);
+  useEffect(() => {
+    if (step !== 'home' || !pt || auth !== 'in') return;
+    let alive = true;
+    sosContactsNear(pt[0], pt[1], country ?? (lang === 'cs' ? 'CZE' : 'SVK'), 2)
+      .then((r) => { if (alive) setContacts(r.filter((c) => c.typ === 'oz' || c.typ === 'shelter')); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [step, pt, auth, country, lang]);
+  const [cPhone, setCPhone] = useState('');
+  const [cEmail, setCEmail] = useState('');
+  const [declared, setDeclared] = useState<FoundDeclared | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const publish = async () => {
+    if (!pt || busy) return;
+    if (declared) { go('ok'); return; }
+    setBusy(true); setErr('');
+    try {
+      const d = await foundDeclare({ lat: pt[0], lng: pt[1], place: place.trim(), country, photo: photoUrl, seen, puppy, phone: cPhone.trim(), email: cEmail.trim() });
+      setDeclared(d); go('ok');
+    } catch (e) {
+      const c = foundErrorCode(e);
+      setErr(['bad_phone', 'bad_region', 'rate_limited', 'bad_coords'].includes(c) ? s(`pack.sos.err.${c}` as 'pack.sos.err.bad_phone') : c === 'bad_email' ? s('pack.sos.found.error') : s('pack.sos.found.error'));
+    } finally { setBusy(false); }
+  };
+
+  // ── 9 · podarilo sa? ─────────────────────────────────────────────────────
+  const [more, setMore] = useState(false);
+  const done = () => { if (declared) void foundClose(declared).catch(() => {}); go('thanks'); };
+
+  // ── 10 · ďakujeme (web: e-mail) ──────────────────────────────────────────
+  const [mail, setMail] = useState('');
+  const [mailOk, setMailOk] = useState(false);
+  const [mailErr, setMailErr] = useState('');
+  const sendMail = async () => {
+    if (!declared) return;
+    setMailErr('');
+    try { await foundEmail(declared, mail.trim()); setMailOk(true); } catch { setMailErr(s('pack.sos.found.error')); }
+  };
+
+  const phoneOf = (x: string) => x.replace(/[^\d+]/g, '');
+  const callRegion = country === 'CZE' || (!country && lang === 'cs') ? 'cz' : country === 'SVK' || (!country && lang === 'sk') ? 'sk' : 'en';
+  const shelter = contacts[0] ?? null;
+  const shelter2 = contacts[1] ?? contacts[0] ?? null;
+
+  const prog = PROG[step];
+  const red112 = (step === 'photo' || step === 'seen') && (
+    <a className="sos-cta sos-cta--red sos-cta--sm" href="tel:112">{s('pack.sos.found.call112')}</a>
+  );
+  const head = (
+    <>
+      {prog && (
+        <>
+          <div className="fnd-prog" aria-hidden>{[1, 2, 3, 4].map((i) => <i key={i} className={i <= prog ? 'on' : ''} />)}</div>
+          <p className="sos-eyebrow">{s('pack.sos.found.step', { n: prog, t: 4 })}</p>
+        </>
+      )}
+    </>
+  );
+
+  const body: ReactNode = (() => {
+    switch (step) {
+      case 'loc': return (
+        <>
+          {head}
+          <h1 className="sos-h2">{s('pack.sos.found.loc.title')}</h1>
+          <p className="sos-p">{s('pack.sos.found.loc.hint')}</p>
+          <div className="fnd-map">
+            <PickMap center={center} zoom={gps ? 14 : 7} pt={pt} onPick={pick} locateTick={locateTick} onTiles={(ok) => setMapFail(!ok)} />
+            <button type="button" className="sos-cta sos-cta--ghost sos-cta--sm fnd-loc" onClick={locate}><MyLocIcon size={24} />{s('pack.sos.new.myLocation')}</button>
+            <MapAttribution />
+          </div>
+          {mapFail && <p className="sos-err">{s('pack.sos.new.mapFail')}</p>}
+          <label className="sos-field"><span>{s('pack.sos.found.loc.place')}</span>
+            <input className="pf-field" value={place} maxLength={200} placeholder={s('pack.sos.found.loc.placeHint')} onChange={(e) => { placeTouched.current = true; setPlace(e.target.value); }} />
+          </label>
+          {locErr && <p className="sos-err">{locErr}</p>}
+          <button type="button" className="sos-cta" onClick={confirmPlace}>{s('pack.sos.found.loc.confirm')}</button>
+        </>
+      );
+      case 'photo': return (
+        <>
+          {head}
+          {red112}
+          <h1 className="sos-h2">{s('pack.sos.found.photo.title')}</h1>
+          <p className="sos-p">{s('pack.sos.found.photo.hint')}</p>
+          <div className="fnd-photo">
+            {photoUrl ? <img src={sizedUrl(photoUrl, 800)} alt="" /> : <p className="sos-p">{photoBusy ? s('pack.sos.found.photo.busy') : ''}</p>}
+          </div>
+          {photoErr && <p className="sos-err">{photoErr}</p>}
+          <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} data-testid="found-cam" />
+          <input ref={galRef} type="file" accept="image/*" hidden onChange={onPhoto} data-testid="found-gal" />
+          {photoUrl ? (
+            <>
+              <button type="button" className="sos-cta" onClick={() => go('seen')}>{s('pack.sos.found.continue')}</button>
+              <button type="button" className="sos-cta sos-cta--ghost" disabled={photoBusy} onClick={() => camRef.current?.click()}>{s('pack.sos.found.photo.change')}</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="sos-cta" disabled={photoBusy} onClick={() => camRef.current?.click()}>{s('pack.sos.found.photo.take')}</button>
+              <div className="sos-two">
+                <button type="button" className="sos-cta sos-cta--tint" disabled={photoBusy} onClick={() => galRef.current?.click()}>{s('pack.sos.found.photo.gallery')}</button>
+                <button type="button" className="sos-cta sos-cta--ghost" disabled={photoBusy} onClick={() => go('seen')}>{s('pack.sos.found.photo.none')}</button>
+              </div>
+            </>
+          )}
+        </>
+      );
+      case 'seen': return (
+        <>
+          {head}
+          {red112}
+          <h1 className="sos-h2">{s('pack.sos.found.seen.title')}</h1>
+          <div className="sos-chips">
+            {SEEN.map((k) => (
+              <button key={k} type="button" className={`sos-pill sos-pick${seen.includes(k) ? ' is-on' : ''}`} aria-pressed={seen.includes(k)} style={{ minHeight: 44, cursor: 'pointer' }} onClick={() => toggleSeen(k)}>
+                {s(`pack.sos.found.seen.${k}` as 'pack.sos.found.seen.hurt')}
+              </button>
+            ))}
+          </div>
+          {seen.includes('tag') && (
+            <SosCard>
+              <h2 className="sos-eyebrow">{s('pack.sos.found.tag.title')}</h2>
+              <p className="sos-p">{s('pack.sos.found.tag.text')}</p>
+              <label className="sos-field"><span>{s('pack.sos.found.tag.field')}</span>
+                <input className="pf-field" type="tel" inputMode="tel" value={tagPhone} maxLength={30} placeholder="+421 900 000 000" onChange={(e) => setTagPhone(e.target.value)} />
+              </label>
+              <a className={`sos-cta${phoneOf(tagPhone).length < 6 ? ' sos-cta--ghost' : ''}`} aria-disabled={phoneOf(tagPhone).length < 6} href={phoneOf(tagPhone).length < 6 ? undefined : `tel:${phoneOf(tagPhone)}`}>{s('pack.sos.found.callBtn')}</a>
+            </SosCard>
+          )}
+          <h2 className="sos-eyebrow">{s('pack.sos.found.puppy.title')}</h2>
+          <div className="sos-chips">
+            {PUPPY.map((k) => (
+              <button key={k} type="button" className={`sos-pill sos-pick${puppy === k ? ' is-on' : ''}`} aria-pressed={puppy === k} style={{ minHeight: 44, cursor: 'pointer' }} onClick={() => setPuppy(puppy === k ? null : k)}>
+                {s(`pack.sos.found.puppy.${k}` as 'pack.sos.found.puppy.yes')}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="sos-cta" onClick={() => go('dont')}>{s('pack.sos.found.continue')}</button>
+        </>
+      );
+      case 'dont': return (
+        <>
+          <h1 className="sos-h2">{s('pack.sos.found.dont.title')}</h1>
+          <SosCard>
+            <h2 className="sos-eyebrow">{s('pack.sos.found.dont.h')}</h2>
+            <ul className="fnd-ol">
+              {[1, 2, 3].map((n) => <li key={n}><span><b>{s(`pack.sos.found.dont.${n}` as 'pack.sos.found.dont.1')}</b>{s(`pack.sos.found.dont.${n}t` as 'pack.sos.found.dont.1t')}</span></li>)}
+            </ul>
+          </SosCard>
+          <SosCard>
+            <h2 className="sos-eyebrow">{s('pack.sos.found.do.h')}</h2>
+            <ul className="fnd-ol ok">
+              {[1, 2].map((n) => <li key={n}><span><b>{s(`pack.sos.found.do.${n}` as 'pack.sos.found.do.1')}</b>{s(`pack.sos.found.do.${n}t` as 'pack.sos.found.do.1t')}</span></li>)}
+            </ul>
+          </SosCard>
+          <button type="button" className="sos-cta" onClick={() => go(hurt ? 'hurt' : 'match')}>{s('pack.sos.found.dont.ok')}</button>
+        </>
+      );
+      case 'hurt': return (
+        <>
+          <h1 className="sos-h2">{s('pack.sos.found.hurt.title')}</h1>
+          <SosCard>
+            <h2 className="sos-eyebrow">{s('pack.sos.found.hurt.car')}</h2>
+            <p className="sos-p">{s('pack.sos.found.hurt.carText')}</p>
+            <p className="sos-small">{s('pack.sos.found.hurt.say')}</p>
+            <a className="sos-cta sos-cta--red" href="tel:112">112</a>
+          </SosCard>
+          <SosCard>
+            <h2 className="sos-eyebrow">{s('pack.sos.found.hurt.vet')}</h2>
+            {openVet ? (
+              <>
+                <p className="sos-p fnd-vet"><b>{openVet.p.name}</b><span className="sos-small">{km(openVet.km)} km · {s('pack.sos.found.hurt.open')}</span></p>
+                <div className="sos-two">
+                  <a className="sos-cta" href={`tel:${telAt(openVet.p, now).replace(/\s/g, '')}`}>{s('pack.sos.found.callBtn')}</a>
+                  <a className="sos-cta sos-cta--tint" href={vetNavUrl('google', openVet.p) ?? undefined} target="_blank" rel="noopener noreferrer">{s('pack.sos.found.hurt.nav')}</a>
+                </div>
+              </>
+            ) : <p className="sos-p">{s('pack.sos.found.hurt.noVet')}</p>}
+          </SosCard>
+          <h2 className="sos-eyebrow">{s('pack.sos.found.hurt.helped')}</h2>
+          <div className="sos-two">
+            <button type="button" className="sos-cta sos-cta--green" onClick={() => go('match')}>{s('pack.sos.found.hurt.yes')}</button>
+            <button type="button" className="sos-cta sos-cta--tint" onClick={() => go('match')}>{s('pack.sos.found.hurt.still')}</button>
+          </div>
+          <p className="sos-small">{s('pack.sos.found.hurt.both')}</p>
+        </>
+      );
+      case 'match': return (
+        <>
+          {head}
+          <h1 className="sos-h2">{s('pack.sos.found.match.title')}</h1>
+          {matches === null ? <p className="sos-p">{s('pack.sos.found.match.loading')}</p> : (
+            <>
+              <p className="sos-p">{s('pack.sos.found.match.sub')}</p>
+              {matches.map((m) => (
+                <button key={m.slug} type="button" className="sos-card fnd-dog" style={{ ...PACK_BOX.card, padding: S.lg }} onClick={() => { setChosen(m); setSent(false); setSendErr(''); go('owner'); }}>
+                  <span className="fnd-av" style={m.photo ? { backgroundImage: `url(${sizedUrl(m.photo, 160)})` } : undefined}>{!m.photo && <SosAvatarNone breed={m.breed} cls="sosn-av" />}</span>
+                  <span>
+                    <b>{m.dog_name}</b>
+                    <small>{[m.breed ? breedLabel(m.breed) : null, m.color, s('pack.sos.found.match.km', { km: km(m.distance_km) })].filter(Boolean).join(' · ')}</small>
+                    <span className="fnd-badge">{s('pack.sos.found.match.badge')}</span>
+                  </span>
+                </button>
+              ))}
+              <button type="button" className="sos-cta sos-cta--ghost" onClick={() => go('home')}>{s('pack.sos.found.match.none')}</button>
+            </>
+          )}
+        </>
+      );
+      case 'owner': return chosen && (
+        <>
+          <div className="sos-card fnd-dog" style={{ ...PACK_BOX.card, padding: S.lg, cursor: 'default' }}>
+            <span className="fnd-av" style={chosen.photo ? { backgroundImage: `url(${sizedUrl(chosen.photo, 160)})` } : undefined}>{!chosen.photo && <SosAvatarNone breed={chosen.breed} cls="sosn-av" />}</span>
+            <span><b>{chosen.dog_name}</b><small>{chosen.place_label}</small></span>
+          </div>
+          <h1 className="sos-h2">{s('pack.sos.found.owner.title')}</h1>
+          <button type="button" className="sos-cta sos-cta--red" onClick={() => setPop(true)}>{s('pack.sos.found.owner.call')}</button>
+          <button type="button" className="sos-cta sos-cta--tint" disabled={sent} onClick={sendWhere}>{s('pack.sos.found.owner.send')}</button>
+          {sent && <p className="sos-p" role="status">{s('pack.sos.found.owner.sent')}</p>}
+          {sendErr && <p className="sos-err">{sendErr}</p>}
+          <p className="sos-p">{s('pack.sos.found.owner.stay')}</p>
+          <SafeCard who="finder" />
+          <h2 className="sos-eyebrow">{s('pack.sos.found.owner.worked')}</h2>
+          <div className="sos-two">
+            <button type="button" className="sos-cta sos-cta--green" onClick={done}>{s('pack.sos.found.owner.yes')}</button>
+            <button type="button" className="sos-cta sos-cta--tint" onClick={() => go('home')}>{s('pack.sos.found.owner.no')}</button>
+          </div>
+        </>
+      );
+      case 'home': return (
+        <>
+          <h1 className="sos-h2">{s('pack.sos.found.home.title')}</h1>
+          <ol className="fnd-ol ok">
+            <li><span><b>{s('pack.sos.found.home.1')}</b>{s('pack.sos.found.home.1t')}</span></li>
+            <li><span><b>{s('pack.sos.found.home.2')}</b>{s('pack.sos.found.home.2t')}
+              {anyVet && <small>{anyVet.p.name} · {km(anyVet.km)} km</small>}</span></li>
+            <li><span><b>{s('pack.sos.found.home.3')}</b>{s('pack.sos.found.home.3t')}
+              <small>{s(`pack.sos.found.home.3${callRegion}` as 'pack.sos.found.home.3sk')}</small></span></li>
+            <li><span><b>{s('pack.sos.found.home.4')}</b>{s('pack.sos.found.home.4t')}
+              {shelter && <small>{shelter.name}{shelter.distance_km != null ? ` · ${km(shelter.distance_km)} km` : ''}</small>}</span></li>
+          </ol>
+          <SosCard>
+            <h2 className="sos-eyebrow">{s('pack.sos.found.home.contact')}</h2>
+            <p className="sos-small">{s('pack.sos.found.home.contactHint')}</p>
+            <div className="fnd-fields">
+              <label className="sos-field"><span>{s('pack.sos.found.home.phone')}</span>
+                <input className="pf-field" type="tel" inputMode="tel" autoComplete="tel" value={cPhone} maxLength={20} placeholder="+421 900 000 000" onChange={(e) => setCPhone(e.target.value)} />
+              </label>
+              <label className="sos-field"><span>{s('pack.sos.found.home.email')}</span>
+                <input className="pf-field" type="email" inputMode="email" autoComplete="email" value={cEmail} maxLength={200} onChange={(e) => setCEmail(e.target.value)} />
+              </label>
+            </div>
+          </SosCard>
+          {err && <p className="sos-err">{err}</p>}
+          <button type="button" className="sos-cta" disabled={busy} onClick={publish}>{busy ? s('pack.sos.found.home.publishing') : s('pack.sos.found.home.publish')}</button>
+          <button type="button" className="sos-cta sos-cta--ghost" onClick={() => go('ok')}>{s('pack.sos.found.home.skip')}</button>
+        </>
+      );
+      case 'ok': return (
+        <>
+          {declared && <p className="sos-p" role="status">{s('pack.sos.found.home.sent')}</p>}
+          <h1 className="sos-h2">{s('pack.sos.found.ok.title')}</h1>
+          <button type="button" className="sos-cta sos-cta--green" onClick={done}>{s('pack.sos.found.ok.yes')}</button>
+          <button type="button" className="sos-cta sos-cta--tint" onClick={() => setMore(true)}>{s('pack.sos.found.ok.no')}</button>
+          {more && (
+            <SosCard>
+              <h2 className="sos-eyebrow">{s('pack.sos.found.ok.next')}</h2>
+              <p className="sos-p"><b>{shelter2?.name ?? s('pack.sos.found.ok.generic')}</b>{shelter2?.distance_km != null && <><br /><span className="sos-small">{km(shelter2.distance_km)} km</span></>}</p>
+              {shelter2?.phone && <a className="sos-cta" href={`tel:${phoneOf(shelter2.phone)}`}>{s('pack.sos.found.callBtn')}</a>}
+              {!web && (
+                <>
+                  <p className="sos-p">{s('pack.sos.found.ok.ainubis')}</p>
+                  <button type="button" className="sos-cta sos-cta--tint" onClick={() => openAinubis()}>{s('pack.sos.found.ok.ainubisBtn')}</button>
+                </>
+              )}
+            </SosCard>
+          )}
+        </>
+      );
+      case 'thanks': return (
+        <>
+          <h1 className="sos-h2" style={{ textAlign: 'center' }}>{s('pack.sos.found.thanks.title')}</h1>
+          <p className="sos-p" style={{ textAlign: 'center' }}>{sent ? s('pack.sos.found.thanks.sent') : s('pack.sos.found.thanks.text')}</p>
+          {web && declared && (
+            <SosCard>
+              <h2 className="sos-eyebrow">{s('pack.sos.found.thanks.emailTitle')}</h2>
+              {mailOk ? <p className="sos-p" role="status">{s('pack.sos.found.thanks.emailOk')}</p> : (
+                <>
+                  <p className="sos-small">{s('pack.sos.found.thanks.emailText')}</p>
+                  <label className="sos-field"><span>{s('pack.sos.found.home.email')}</span>
+                    <input className="pf-field" type="email" inputMode="email" autoComplete="email" value={mail} maxLength={200} onChange={(e) => setMail(e.target.value)} />
+                  </label>
+                  {mailErr && <p className="sos-err">{mailErr}</p>}
+                  <button type="button" className="sos-cta sos-cta--tint" disabled={!mail.includes('@')} onClick={sendMail}>{s('pack.sos.found.thanks.emailBtn')}</button>
+                </>
+              )}
+            </SosCard>
+          )}
+          {web && (
+            <SosCard>
+              <h2 className="sos-eyebrow">{s('pack.sos.found.thanks.inviteTitle')}</h2>
+              <p className="sos-p">{s('pack.sos.found.thanks.inviteText')}</p>
+              <button type="button" className="sos-cta" onClick={() => navigate('/join')}>{s('pack.sos.found.thanks.inviteBtn')}</button>
+            </SosCard>
+          )}
+          <button type="button" className="sos-cta sos-cta--ghost" onClick={exit}>{s('pack.sos.found.thanks.done')}</button>
+        </>
+      );
+    }
+  })();
+
+  const popup = pop && chosen ? <CallPopup slug={chosen.slug} name={chosen.dog_name} s={s as SosT} onClose={() => setPop(false)} /> : null;
+
+  if (!web) {
+    return (
+      <SosTaskShell onBack={back} backLabel={s('pack.sos.back')}>
+        <style>{CSS}</style>
+        {body}
+        {popup}
+      </SosTaskShell>
+    );
+  }
+  return (
+    <div className={`${SP_PAPER} min-h-screen flex flex-col`}>
+      <Seo title={s('pack.sos.found.title')} description="" path="/nasiel-som-psa" noindex />
+      <style>{SMALL_P3D_CSS + CSS + '.fnd-web{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;padding:16px 16px 48px;}.fnd-web>div{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px;}'}</style>
+      <SosStyles />
+      <SmallTop onBack={back} backLabel={s('pack.sos.back')} />
+      <main className="fnd-web"><div>{body}</div></main>
+      {popup}
+    </div>
+  );
+}

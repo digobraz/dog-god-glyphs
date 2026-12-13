@@ -11,11 +11,14 @@ const T = (en: string, sk: string, cs: string): SosText => ({ en, sk, cs });
 import { DANGER_REPORT_TEXTS } from './danger/txt/reportTexts';
 import { DANGER_COMPLAINT_TEXTS } from './danger/txt/complaintTexts';
 import { DANGER_CASE_TEXTS } from './danger/txt/caseTexts';
+// NÁLEZ PSA „Našiel som psa“ (14. 12. 2026): tok nálezcu, opačná zhoda, doplnky Pohotovosti a Týrania.
+import { FOUND_TEXTS } from './found/foundTexts';
 
 export const SOS_TEXTS = {
   ...DANGER_REPORT_TEXTS,
   ...DANGER_COMPLAINT_TEXTS,
   ...DANGER_CASE_TEXTS,
+  ...FOUND_TEXTS,
   // ── spoločné ─────────────────────────────────────────────────────────────
   'pack.sos.back': T('Back', 'Späť', 'Zpět'),
   'pack.sos.close': T('Close', 'Zavrieť', 'Zavřít'),

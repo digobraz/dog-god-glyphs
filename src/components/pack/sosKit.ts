@@ -5,7 +5,8 @@
 // 🔴 Všetko je za `SOS_ON` — v ostrom builde `useSosActive` nevolá NIČ (žiadne `sos_*` v sieti).
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { SOS_ON } from '@/lib/env';
+import { FOUND_ON, SOS_ON } from '@/lib/env';
+import { foundFeed, type FoundFeedRow } from '@/lib/found';
 import { sosActive, sosRecentFound, lostShare, lostUrl, type SosActiveRow, type SosFoundRow } from '@/lib/sos';
 import { intlLocale } from '@/i18n/bcp47';
 import { toast } from '@/hooks/use-toast';
@@ -47,10 +48,26 @@ export function loadSosFound(): Promise<SosFoundRow[]> {
   return p;
 }
 
+let foundNearCache: { at: number; p: Promise<FoundFeedRow[]> } | null = null;
+
+/** Nálezy psov v okolí člena (karta „Nájdený pes v okolí“ vo FEEDe, 14. 12. 2026). Bez relácie / ostrý build / bez polohy ⇒ prázdno. */
+export function loadFoundFeed(): Promise<FoundFeedRow[]> {
+  if (!FOUND_ON) return Promise.resolve([]);
+  if (foundNearCache && Date.now() - foundNearCache.at < TTL) return foundNearCache.p;
+  const p = (async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) { foundNearCache = null; return [] as FoundFeedRow[]; }
+    return foundFeed();
+  })().catch(() => { foundNearCache = null; return [] as FoundFeedRow[]; });
+  foundNearCache = { at: Date.now(), p };
+  return p;
+}
+
 /** Zahodí odpoveď a vyzve všetky povrchy, aby sa načítali znova (po NAŠIEL SA, po vyhlásení). */
 export function sosInvalidate(): void {
   cache = null;
   foundCache = null;
+  foundNearCache = null;
   try { window.dispatchEvent(new Event(EVT)); } catch { /* SSR */ }
 }
 
@@ -79,6 +96,23 @@ export function useSosFound(): SosFoundRow[] {
     if (!SOS_ON) return;
     let alive = true;
     const load = () => { void loadSosFound().then((r) => { if (alive) setRows(r); }); };
+    load();
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener(EVT, load);
+    const { data: sub } = supabase.auth.onAuthStateChange((ev) => { if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN') load(); });
+    return () => { alive = false; sub.subscription.unsubscribe(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener(EVT, load); };
+  }, []);
+  return rows;
+}
+
+/** Nálezy v okolí (FEED); obnovujú sa tými istými udalosťami ako červené karty. */
+export function useFoundFeed(): FoundFeedRow[] {
+  const [rows, setRows] = useState<FoundFeedRow[]>([]);
+  useEffect(() => {
+    if (!FOUND_ON) return;
+    let alive = true;
+    const load = () => { void loadFoundFeed().then((r) => { if (alive) setRows(r); }); };
     load();
     const onVis = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onVis);
