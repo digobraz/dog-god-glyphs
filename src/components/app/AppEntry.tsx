@@ -214,13 +214,23 @@ function NumberStep({ onSent, onBack }: { onSent: (s: Sent) => void; onBack: () 
   // napísať mail“*). Šuplík v iPhone hneď zavrel ten istý ťuk (prešiel na závoj pod ním). Žiadny popup: nadpis, veta
   // a pole sa vymenia na mieste, Späť vráti číslo.
   const isMail = sheet;
+  // „MÁM ÚČET“ V ŠATE BRÁNY (Matej 14. 12. 2026: *„tú obrazovku treba dať do brandu“*) — tie isté prvky ako Stoj!:
+  // AINUBIS s menovkou, otázka v bubline, pole pod ňou, 3D lapisové CTA dole. Nový tvar nevzniká.
   return (
-    <div className="ae-screen">
+    <div className="ae-screen ae-g2">
       <div className="ae-flag"><LanguagePicker variant="flow" /></div>
-      <form className="ae-body" onSubmit={isMail ? sendMail : sendNumber}>
-        <p className="ae-eyebrow">{t('appEntry.eyebrow')}</p>
-        <h1 className="ae-title">{t(isMail ? 'appEntry.mail.title' : 'appEntry.number.title')}</h1>
-        <p className="ae-sub">{t(isMail ? 'appEntry.mail.sub' : 'appEntry.number.sub')}</p>
+      <form id="ae-acc" className="ae-g2-top" onSubmit={isMail ? sendMail : sendNumber}>
+        <div className="ae-g2-idt">
+          <img className="ae-g2-img ae-g2-img--sm" src="/icons/ainubis-pes.webp" alt="" draggable={false} />
+          <div className="ae-g2-who">
+            <span className="ae-g2-nm"><span>AI</span>NUBIS</span><i aria-hidden="true" />
+            <span className="ae-g2-rl">{t('appEntry.gate2.guard')}</span>
+          </div>
+        </div>
+        <div className="ae-g2-bub">
+          <h1 className="ae-g2-h"><b>{t(isMail ? 'appEntry.mail.title' : 'appEntry.number.title')}</b></h1>
+          <p className="ae-g2-sub">{t(isMail ? 'appEntry.mail.sub' : 'appEntry.number.sub')}</p>
+        </div>
         {isMail ? (
           <input
             key="mail" className="ae-mail pf-field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off"
@@ -236,11 +246,17 @@ function NumberStep({ onSent, onBack }: { onSent: (s: Sent) => void; onBack: () 
           </label>
         )}
         {err && <p className="ae-err" role="alert">{err}</p>}
-        <button type="submit" className="ae-cta" disabled={isMail ? busy || !mail.trim() : !num || busy}>{t(isMail ? 'appEntry.mail.send' : 'appEntry.continue')}</button>
-        {!isMail && <button type="button" className="ae-link" onClick={() => { setErr(''); setSheet(true); }}>{t('appEntry.noNumber')}</button>}
-        <button type="button" className="ae-link ae-link--quiet" onClick={() => { if (isMail) { setErr(''); setSheet(false); } else onBack(); }}>{t('appEntry.number.back')}</button>
-        {/* Súhlas s podmienkami = výslovné SÚHLASÍM po kóde (`TermsGate.tsx`, 31. 10.), nie pasívny riadok tu. */}
       </form>
+      <div className="ae-g2-btns">
+        <button type="submit" form="ae-acc" className="pk-b3 pk-b3--lapis ae-g2-cta" disabled={isMail ? busy || !mail.trim() : !num || busy}>
+          {t(isMail ? 'appEntry.mail.send' : 'appEntry.continue')}
+        </button>
+        <div className="ae-g2-links">
+          {!isMail && <button type="button" className="ae-link" onClick={() => { setErr(''); setSheet(true); }}>{t('appEntry.noNumber')}</button>}
+          <button type="button" className="ae-link ae-link--quiet" onClick={() => { if (isMail) { setErr(''); setSheet(false); } else onBack(); }}>{t('appEntry.number.back')}</button>
+        </div>
+        {/* Súhlas s podmienkami = výslovné SÚHLASÍM po kóde (`TermsGate.tsx`, 31. 10.), nie pasívny riadok tu. */}
+      </div>
     </div>
   );
 }
@@ -672,6 +688,10 @@ const APP_ENTRY_CSS = `
 .ae-g2-sub { margin: 0; font-size: ${PACK_TEXT.body}px; font-weight: 500; line-height: 1.45; color: #5C3F1A; }
 .ae-g2-btns { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: ${PACK_SPACE.lg}px; }
 .ae-g2-cta { width: 100%; height: 56px; }
+.ae-g2-img--sm { width: 132px; height: 132px; }
+.ae-g2-top .ae-num, .ae-g2-top .ae-mail { max-width: 320px; margin-bottom: 0; }
+.ae-g2-links { display: flex; flex-direction: column; align-items: center; }
+.ae-g2-links .ae-link { margin-top: 0; }
 .ae-cta--ghost { margin-top: ${PACK_SPACE.sm}px; background: transparent; box-shadow: none; color: ${LAPIS.deep}; border: 1.5px solid ${LAPIS.edge}; }
 .ae-cta--ghost:hover:not(:disabled) { background: ${LAPIS.halo}; }
 /* ULOŽ HEROGLYF: hlava AINUBISa ako strážca brány, bez karty */
