@@ -136,7 +136,7 @@ export function KrstIntroScreen() {
           <FlowMedallion src={hekthorFace('name')} size={MEDAL} className="hf-medal"
             ask={{ id: 'krst-who', label: tx('whoAria', 'Who is Hekthor?'), onClick: () => setWho(true), expanded: who }} />
           <h1 className="kr-h1">{first ? tx('intro.hi', 'Welcome, {name}!', { name: first }) : tx('intro.hiNoName', 'Welcome!')}</h1>
-          <p className="kr-sub" dangerouslySetInnerHTML={{ __html: tx('intro.sub', 'I am Hekthor and I will christen your dogs. In DOGYPT the dog is god, and every dog is one of a kind, so it gets its own symbol: the <b>HEROGLYPH</b>.') }} />
+          <p className="kr-sub" dangerouslySetInnerHTML={{ __html: tx('intro.sub', 'I am Hekthor and I will baptize your dogs. In DOGYPT the dog is god, and every dog is one of a kind, so it gets its own symbol: the <b>HEROGLYPH</b>.') }} />
           <div className="kr-glyph">
             <img className="kr-g" src="/images/hekthor-heroglyph.webp" alt={tx('glyphAlt', 'Hekthor’s heroglyph')} />
             <button type="button" className="fq-mark" aria-label={tx('egyptAria', 'Inspired by ancient Egypt')} aria-expanded={egypt} onClick={() => setEgypt(true)}><img src="/icons/sys/otaznik.webp" alt="" draggable={false} /></button>
@@ -145,7 +145,7 @@ export function KrstIntroScreen() {
           {err && <p className="kr-err">{err}</p>}
         </motion.div>
       </div>
-      <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={start}>{draft ? tx('intro.ctaResume', 'Continue the christening') : tx('intro.cta', 'Start the christening')}</button>
+      <button type="button" className="hf-cta hf-dock" disabled={busy} onClick={start}>{draft ? tx('intro.ctaResume', 'Continue the baptism') : tx('intro.cta', 'Start the baptism')}</button>
       <WhoIsHekthorModal open={who} onClose={() => setWho(false)} />
       <EgyptModal open={egypt} onClose={() => setEgypt(false)} />
     </div>

@@ -918,9 +918,9 @@ export function OnboardFlow() {
           {/* Matej 12. 12.: *„rozsegmentujme ten text a personalizujme — GRATULUJEME meno… teraz nasleduje… predtým prázdny riadok"*. */}
           <p className="ob-rev-hi">{(s.ownerName.trim().split(/\s+/)[0] || '') ? tx('badge.hi', 'Congratulations, {name}!', { name: s.ownerName.trim().split(/\s+/)[0] }) : tx('badge.hiNoName', 'Congratulations!')}</p>
           <p className="ob-rev-txt">{tx('badge.rev1', 'This badge cannot be bought, you have to earn it. In DOGYPT we count every year of service and every little pile picked up after our partners.')}</p>
-          <p className="ob-rev-txt ob-rev-next">{tx('badge.rev2', 'Next comes the welcome ritual: the christening of your dogs!')}</p>
+          <p className="ob-rev-txt ob-rev-next">{tx('badge.rev2', 'Next comes the welcome ritual: the baptism of your dogs!')}</p>
           <div className="pkm-acts">
-            <button type="button" className="pk-b3 pk-b3--gold" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('badge.cta2', 'To the christening')}</button>
+            <button type="button" className="pk-b3 pk-b3--gold" onClick={leave}>{tgt.store ? tx('code.download', 'Download the app') : tx('badge.cta2', 'To the baptism')}</button>
           </div>
         </div>
       </div>
