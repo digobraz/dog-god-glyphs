@@ -9014,6 +9014,7 @@ export const en = {
   "pack.sos.danger.case.member": "Member",
   "pack.sos.danger.case.byAuthor": "Author: {name}",
   "pack.sos.found.btn": "I found a dog",
+  "pack.sos.lostFound.btn": "Lost or found dog",
   "pack.sos.found.title": "Found dog",
   "pack.sos.found.seo": "Found a dog? Tell us where, take a photo and we will help you find the owner.",
   "pack.sos.found.step": "Step {n} of {t}",

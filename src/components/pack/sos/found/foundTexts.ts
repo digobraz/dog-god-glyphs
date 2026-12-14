@@ -9,6 +9,8 @@ const T = (en: string, sk: string, cs: string): Tx => ({ en, sk, cs });
 export const FOUND_TEXTS = {
   // ── riadok v SOS popupe ──────────────────────────────────────────────────
   'pack.sos.found.btn': T('I found a dog', 'Našiel som psa', 'Našel jsem psa'),
+  // Jedno políčko pre stratu aj nález (Matej 14. 12. 2026: *„urobili len jedno políčko: Strata/nález psa“*), ťuk rozbalí dve voľby.
+  'pack.sos.lostFound.btn': T('Lost or found dog', 'Stratený / nájdený pes', 'Ztracený / nalezený pes'),
 
   // ── spoločné ─────────────────────────────────────────────────────────────
   'pack.sos.found.title': T('Found dog', 'Nájdený pes', 'Nalezený pes'),

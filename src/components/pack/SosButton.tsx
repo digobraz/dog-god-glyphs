@@ -43,6 +43,7 @@ const CSS = `
 .sos-row.red b{color:#FFFFFF;}
 .sos-row.red:active{filter:brightness(.9);}
 .sos-row.red small.sos-offl{border:1px solid currentColor;border-radius:${PACK_R.pill}px;padding:${S.xs}px ${S.sm}px;color:#FFFFFF;letter-spacing:.02em;}
+.sos-lf{display:flex;flex-direction:column;gap:${S.sm}px;padding-left:${S.xl}px;}
 .sos-soon-p{margin:-${S.xs}px 0 ${S.xs}px;padding:0 ${S.md}px;font:400 ${PACK_TEXT.body}px/1.45 ${FONT_UI};color:${T.inkStrong};}
 .sos-sec{margin:${S.lg}px 0 ${S.sm}px;font:${PACK_HEAD.section.fontWeight} ${PACK_HEAD.section.fontSize}px/1.2 ${FONT_UI};letter-spacing:${PACK_HEAD.section.letterSpacing};text-transform:uppercase;color:${T.sosRed};}
 .sos-ph{flex:none;width:44px;height:44px;border-radius:${PACK_R.pill}px;border:2px solid ${T.sosRed};background:${T.tileBg} center/cover no-repeat;}
@@ -87,6 +88,7 @@ export function SosButton() {
   const tri = (x: Tri) => x[lang === 'sk' || lang === 'cs' ? lang : 'en'];
   const [open, setOpen] = useState(false);
   const [soonOpen, setSoonOpen] = useState<string | null>(null);
+  const [lfOpen, setLfOpen] = useState(false);
   const active = useSosActive();
   const mineRunning = active.some((r) => r.is_mine);
   const go = (to: string) => { setOpen(false); nav(to); };
@@ -115,17 +117,35 @@ export function SosButton() {
               {APP_NEW ? <SysIcon name="sos-vet" size={32} /> : <BrandIcon name="vet" size={24} tint="gold" />}
               <b>{tx('pack.sos.er.btn', 'Emergency vet')}</b>
             </button>
-            {/* Tretie (Matej 20. 11.: prvá pomoc, pohotovosť, stratil sa mi pes, kartička, týranie). Nikdy nezmizne — riadky pátraní ho nesmú nahradiť. */}
-            {SOS_ON && (
+            {/* STRATENÝ / NÁJDENÝ PES — JEDNO políčko (Matej 14. 12. 2026: *„keby sme urobili len jedno políčko: Strata/nález psa a schovali to tam“*).
+                Ťuk rozbalí dve voľby priamo v ponuke (žiadna nová obrazovka); vlajka `pin` pri náleze zanikla. Bez FOUND_ON ostáva starý riadok straty. */}
+            {SOS_ON && FOUND_ON && (
+              <>
+                <button type="button" className="sos-row lost" style={{ ...PACK_BOX.row }} aria-expanded={lfOpen} onClick={() => setLfOpen((o) => !o)}>
+                  {APP_NEW ? <SysIcon name="sos-strateny" size={32} /> : <BrandIcon name="dogposter" size={24} tint="gold" />}
+                  <b>{tx('pack.sos.lostFound.btn', 'Lost or found dog')}</b>
+                </button>
+                {lfOpen && (
+                  <div className="sos-lf">
+                    <button type="button" className="sos-row" style={{ ...PACK_BOX.row }} onClick={() => go('/pack/sos/new')}>
+                      <b>{tx('pack.sos.btn.lost', 'My dog is lost')}</b>
+                    </button>
+                    <button type="button" className="sos-row" style={{ ...PACK_BOX.row }} onClick={() => go('/pack/sos/nasiel')}>
+                      <b>{tx('pack.sos.found.btn', 'I found a dog')}</b>
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {SOS_ON && !FOUND_ON && (
               <button type="button" className="sos-row lost" style={{ ...PACK_BOX.row }} onClick={() => go('/pack/sos/new')}>
                 {APP_NEW ? <SysIcon name="sos-strateny" size={32} /> : <BrandIcon name="dogposter" size={24} tint="gold" />}
                 <b>{tx('pack.sos.btn.lost', 'My dog is lost')}</b>
               </button>
             )}
-            {/* Našiel som psa (14. 12. 2026): druhá strana „Stratil sa mi pes“, hneď pod ním. Len za FOUND_ON; funguje aj bez prihlásenia. */}
-            {FOUND_ON && (
+            {!SOS_ON && FOUND_ON && (
               <button type="button" className="sos-row found" style={{ ...PACK_BOX.row }} onClick={() => go('/pack/sos/nasiel')}>
-                <SysIcon name="pin" size={32} />
+                {APP_NEW ? <SysIcon name="sos-strateny" size={32} /> : <BrandIcon name="dogposter" size={24} tint="gold" />}
                 <b>{tx('pack.sos.found.btn', 'I found a dog')}</b>
               </button>
             )}

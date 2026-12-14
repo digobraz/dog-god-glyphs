@@ -8707,6 +8707,7 @@ export const sk: Partial<Dict> = {
   "pack.sos.danger.case.member": "Člen",
   "pack.sos.danger.case.byAuthor": "Autor: {name}",
   "pack.sos.found.btn": "Našiel som psa",
+  "pack.sos.lostFound.btn": "Stratený / nájdený pes",
   "pack.sos.found.title": "Nájdený pes",
   "pack.sos.found.seo": "Našiel si psa? Napíš, kde je, odfoť ho a pomôžeme ti nájsť majiteľa.",
   "pack.sos.found.step": "Krok {n} zo {t}",
