@@ -9364,8 +9364,8 @@ export const esp: Partial<Dict> = {
   "onboard.hello.back": "Espera, sí tengo perro",
   "onboard.hello.wall": "Ver el Salón de los Perros",
   "onboard.hello.noDog": "Las normas son las normas. El día que un perro llegue a tu vida, la puerta se abrirá. Mientras tanto, echa un vistazo al Salón de los Perros.",
-  "onboard.hello.noDogTitle": "Las normas son las normas.",
-  "onboard.hello.noDogSub": "El día que un perro llegue a tu vida, la puerta se abrirá. Mientras tanto, echa un vistazo al Salón de los Perros.",
+  "onboard.hello.noDogTitle": "Lo siento.",
+  "onboard.hello.noDogSub": "Sin perro no puedes entrar. El día que un perro llegue a tu vida, ¡te abriré la puerta! Echa un vistazo a todos los perros que ya están con nosotros.",
   "onboard.hello.nope": "No tengo perro",
   "onboard.hello.yes": "Tengo perro",
   // ⟦/doplnok-2026-12-13⟧

@@ -9363,8 +9363,8 @@ export const ita: Partial<Dict> = {
   "onboard.hello.back": "Aspetta, il cane ce l'ho",
   "onboard.hello.wall": "Vedi la Galleria dei cani",
   "onboard.hello.noDog": "Le regole sono regole. Il giorno in cui un cane entrerà nella tua vita, il cancello si aprirà. Fino ad allora, dai un'occhiata alla Galleria dei cani.",
-  "onboard.hello.noDogTitle": "Le regole sono regole.",
-  "onboard.hello.noDogSub": "Il giorno in cui un cane entrerà nella tua vita, il cancello si aprirà. Fino ad allora, dai un'occhiata alla Galleria dei cani.",
+  "onboard.hello.noDogTitle": "Mi dispiace.",
+  "onboard.hello.noDogSub": "Senza cane non puoi entrare. Il giorno in cui un cane entrerà nella tua vita, ti aprirò il cancello! Dai un'occhiata a tutti i cani che sono già con noi.",
   "onboard.hello.nope": "Non ho un cane",
   "onboard.hello.yes": "Ho un cane",
   // ⟦/doplnok-2026-12-13⟧

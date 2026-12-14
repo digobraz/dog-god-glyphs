@@ -52,13 +52,34 @@ import { snapshot, applyDraft } from '@/lib/flowDraft';
 // Matej 13. 12. 2026: *„uvítanie ainubis a potom hneď ja psíčkar… do 3 dali pod email tie dva bloky psy dnes a predtým?
 // a do 4 roky v službe a rozpísaná svorka"* → pack = človek + počty, count = mená psov + roky. Konto (a kód) vzniká na konci
 // kroku 4 — zápis potrebuje meno aspoň prvého psa; kód príde, kým človek odpovedá na vzťah a záujmy, overí sa v `code`.
+// DOPLNENIE E-MAILU po „@“ (Matej 14. 12. 2026: *„po @ by malo pridať doplnenie koncoviek… tých najčastejších“*).
+// Najprv svetové, potom podľa jazyka; ukáže sa max. 3 (jeden riadok), čo sedia s tým, čo už človek napísal za zavináčom.
+const MAIL_COMMON = ['gmail.com', 'icloud.com', 'outlook.com', 'hotmail.com', 'yahoo.com'];
+const MAIL_LOCAL: Record<string, string[]> = {
+  sk: ['azet.sk', 'centrum.sk', 'zoznam.sk', 'post.sk', 'atlas.sk'],
+  cs: ['seznam.cz', 'email.cz', 'centrum.cz', 'post.cz'],
+  de: ['gmx.de', 'web.de', 'gmx.at', 't-online.de'], deu: ['gmx.de', 'web.de', 'gmx.at', 't-online.de'],
+  pl: ['wp.pl', 'onet.pl', 'o2.pl', 'interia.pl'], pol: ['wp.pl', 'onet.pl', 'o2.pl', 'interia.pl'],
+  fr: ['orange.fr', 'free.fr', 'laposte.net'], fra: ['orange.fr', 'free.fr', 'laposte.net'],
+  it: ['libero.it', 'virgilio.it'], ita: ['libero.it', 'virgilio.it'],
+  ru: ['mail.ru', 'yandex.ru'], rus: ['mail.ru', 'yandex.ru'], uk: ['ukr.net'], ukr: ['ukr.net'],
+};
+function mailSuggest(value: string, lang: string): string[] {
+  const at = value.indexOf('@');
+  if (at < 1) return [];
+  const local = value.slice(0, at), dom = value.slice(at + 1).toLowerCase();
+  const all = [...new Set([...(lang === 'sk' || lang === 'cs' ? (MAIL_LOCAL[lang] || []).slice(0, 2) : []), ...MAIL_COMMON, ...(MAIL_LOCAL[lang] || [])])];
+  const hit = all.filter((d) => d.startsWith(dom) && d !== dom);
+  return all.includes(dom) ? [] : hit.slice(0, 3).map((d) => `${local}@${d}`);
+}
+
 const STEPS = ['hello', 'pack', 'count', 'bond', 'needs', 'code', 'badge'] as const;
 /** Staré adresy krokov (záložky, rozpísaný zápis) → nová obrazovka. */
 const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
 type Step = typeof STEPS[number];
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
-type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number }; regSig?: string; leadEmail?: string; leadId?: string };
+type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number }; regSig?: string; leadEmail?: string; leadId?: string; mailFix?: boolean };
 const ONB_KEY = 'dogypt_onboard_v1';
 const readOnb = (): Onb => {
   try { return { now: 1, passed: 0, years: 3, bond: '', needs: [], types: [], ...JSON.parse(localStorage.getItem(ONB_KEY) || '{}') }; }
@@ -306,6 +327,13 @@ html .hf-pale .ob-door .tx b { font-family:'LT Museum','Cinzel',serif !important
 .ob-door .tx small { font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600; white-space:nowrap; }
 .ob-door.ok .tx small { color:#2E7D3F; }
 .ob-door.no .tx small { color:#B23A2E; }
+/* PRAVIDLO VSTUPU v uvítaní = samostatný riadok, kapitálky, tučné, červené, s medzerou nad (Matej 14. 12. 2026:
+   *„veta vstup bez psa je zakázaný daj kapitálkami bold červenými a v samostatnom riadku a medzerou nad… nie ako riadok v texte“*).
+   Vo všetkých 18 jazykoch je pravidlo POSLEDNÉ <b> v onboard.hello.sub. Farba = červená „Vstup zakázaný“ na dlaždici. */
+html .ob-hello.is-rule .ob-sub b:last-child { display:block !important; margin-top:12px !important; color:#B23A2E !important; font-weight:700 !important; text-transform:uppercase !important; letter-spacing:.04em !important; }
+/* Návrhy koncovky e-mailu = pilulka z heroflowu (.hf-dpill) v lapisovom tinte výberu, väčšia na prst. */
+.ob-mailsug { display:flex; flex-wrap:wrap; gap:8px; }
+.ob-mailsug .hf-dpill { height:32px; padding:0 12px; font-size:14px; border-color:#26619C; background:rgba(38,97,156,.10); color:#1E4E7E; cursor:pointer; }
 /* Medzera medzi textom AINUBISA a klikacím obsahom (Matej 11. 12.). */
 .ob-gap { display:block; flex:none; height:20px; }
 .ob-line { flex-wrap:nowrap; }
@@ -484,7 +512,10 @@ export function OnboardFlow() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState('');
-  const [noDog, setNoDog] = useState(false);
+  // `?nahlad=nodog` (len DEV) = rámik 3B v storyboarde onboardingu (Matej 14. 12.: *„tú obrazovku nevidím v onboardingu“*).
+  // Zápis psov bežiaci na pozadí (`register`) — hook MUSÍ byť hore, nad podmienenými návratmi.
+  const regRef = useRef<Promise<boolean> | null>(null);
+  const [noDog, setNoDog] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('nahlad') === 'nodog');
   const tx = (k: string, f: string, v?: Record<string, string>) => {
     const out = t(`onboard.${k}`, v);
     return out === `onboard.${k}` ? f.replace(/\{(\w+)\}/g, (_, n) => v?.[n] ?? '') : out;
@@ -563,15 +594,21 @@ export function OnboardFlow() {
   const toCount = async () => {
     const st = useDogyptStore.getState();
     const em = st.email.trim().toLowerCase();
+    // PLYNULO (Matej 14. 12. 2026: *„po kliknutí pokračovať na ja psíčkar trvá dlho… na každej obrazovke flow musí byť
+    // plynulý“*): lead sa ukladá NA POZADÍ, obrazovka sa prepne hneď. Predtým sa čakalo na server až 6 s.
     if (em !== onb.leadEmail) {
-      setBusy(true);
-      const id = await Promise.race([
-        saveLead(lang, { email: em, name: st.ownerName.trim(), now: onb.now, passed: onb.passed, prevId: onb.leadId }),
-        new Promise<null>((r) => setTimeout(() => r(null), 6000)),
-      ]);
-      setBusy(false);
-      setOnb({ leadEmail: em, leadId: id ?? undefined });
-      track('onboard_lead', { fresh: !!id });
+      setOnb({ leadEmail: em });
+      void saveLead(lang, { email: em, name: st.ownerName.trim(), now: onb.now, passed: onb.passed, prevId: onb.leadId })
+        .then((id) => { if (id) setOnb({ leadId: id }); track('onboard_lead', { fresh: !!id }); })
+        .catch(() => null);
+    }
+    // OPRAVA E-MAILU z kroku kód (Matej 14. 12. 2026: *„ak dám v poslednom kroku zmeniť mail, dá ma na začiatok…
+    // malo by ma hodiť na kód“*): nový zápis s novým e-mailom + nový kód, rovno späť na kód. Psy ani otázky sa neopakujú.
+    if (onb.mailFix) {
+      setOnb({ mailFix: false });
+      if (!(onb.regSig && onb.regSig === regSig())) register(null);
+      void toCode();
+      return;
     }
     toDogs();
   };
@@ -605,24 +642,30 @@ export function OnboardFlow() {
   const humanOf = (cur: Onb) => ({ dogBond: cur.bond || undefined, needs: cur.needs.length ? cur.needs : undefined, ...(cur.needs.includes('other') && cur.needsOther?.trim() ? { needsOther: cur.needsOther.trim().slice(0, 120) } : {}), yearsWithDogs: cur.years, ...(cur.pending ? { dogsPending: cur.pending } : {}) });
 
   // ── TVOJI PSI → zápis na server (e-mail + psi), BEZ kódu: kód odíde až po otázkach (`toCode`) ──
-  const register = async () => {
-    if (busy) return;
-    setBusy(true); setErr(null);
-    const r = await registerFreeInApp(lang, { onboard: true, sendCode: false });
-    setBusy(false);
-    if (!r.ok) {
-      setErr(r.error === 'email' ? tx('errEmail', 'Check your e-mail address.') : r.error === 'photo' ? tx('errPhoto', 'The photo is still uploading. Try again in a moment.') : tx('errSave', 'Something went wrong. Try again.'));
-      return;
-    }
-    setOnb({ rejected: [], recheck: false, regSig: regSig() });
-    track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length, first: onb.now === 1 && onb.passed === 0, years: onb.years });
-    go('bond');
+  // PLYNULO (Matej 14. 12. 2026): zápis beží NA POZADÍ, kým človek odpovedá na otázky; `toCode` naň počká.
+  // Zlyhanie ho vráti na krok so psami s chybou (tam sa dá opraviť e-mail či meno).
+  // Späť na krok so psami (`count`) s chybou; chybu nastav až po prechode, inak ju zmaže efekt `[step]`.
+  const backWithErr = (msg: string) => { regRef.current = null; go('count'); window.setTimeout(() => setErr(msg), 80); };
+  const register = (next: Step | null = 'bond') => {
+    const sig = regSig();
+    regRef.current = registerFreeInApp(lang, { onboard: true, sendCode: false }).then((r) => {
+      if (!r.ok) {
+        backWithErr(r.error === 'email' ? tx('errEmail', 'Check your e-mail address.') : r.error === 'photo' ? tx('errPhoto', 'The photo is still uploading. Try again in a moment.') : tx('errSave', 'Something went wrong. Try again.'));
+        return false;
+      }
+      setOnb({ rejected: [], recheck: false, regSig: sig });
+      track('onboard_registered', { dogs: 1 + useDogyptStore.getState().extraDogs.length, first: onb.now === 1 && onb.passed === 0, years: onb.years });
+      return true;
+    }).catch(() => { backWithErr(tx('errSave', 'Something went wrong. Try again.')); return false; });
+    if (next) go(next);
   };
 
   // ── ČO ŤA ZAUJÍMA → kód (aj s odpoveďami o človeku) ──
   const toCode = async () => {
     if (busy) return;
     setBusy(true); setErr(null);
+    // Zápis psov ešte beží na pozadí? Počkaj naň — kód bez účtu by nemal kam ísť.
+    if (regRef.current && !(await regRef.current)) { setBusy(false); return; }
     const r = await sendLoginCode(lang, useDogyptStore.getState().email, humanOf(readOnb()));
     setBusy(false);
     if (!r.ok) { setErr(tx('errSave', 'Something went wrong. Try again.')); return; }
@@ -684,10 +727,10 @@ export function OnboardFlow() {
     // UVÍTANIE v3 (Matej 11. 12.): AINUBIS strážca, dve nálepky (pár s psom na vodítku v zelenom kruhu /
     // pár s prázdnym vodítkom v zákaze), dve voľby pod sebou namiesto tlačidla v doku.
     body = (
-      <div className="ob-hello">
+      <div className={`ob-hello${noDog ? '' : ' is-rule'}`}>
         {/* Po „Nemám psa“ sa vymení aj nadpis, nie len tlačidlá (Matej 13. 12. 2026: *„prečo tam zostane ten text z prvej obrazovky?“*). */}
         {noDog
-          ? head('hello', 'A rule is a rule.', 'The day a dog comes into your life, the gate opens. Until then, have a look at the Hall of Dogs.', {}, 'hello.noDogTitle', 'hello.noDogSub')
+          ? head('hello', "I'm sorry", 'Without a dog you cannot get in. The day a dog comes into your life, I will open the gate for you! Have a look at all the dogs who are already with us.', {}, 'hello.noDogTitle', 'hello.noDogSub')
           : head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>')}
         {noDog ? (
           <div className="ob-nodog">
@@ -731,7 +774,8 @@ export function OnboardFlow() {
               <label key={c.key} className="ob-pk">
                 <img src={c.life === 'deceased' ? '/icons/sys/psi-anjel.webp' : '/icons/sys/zivuca-legenda.webp'} alt="" />
                 <input className="hf-field ob-name" placeholder={i === 0 ? tx('pack.dogName', 'Dog’s name') : tx('dogN', 'Dog {n}', { n: String(i + 1) })}
-                  value={c.name} maxLength={60} onChange={(e) => patchCard(c.key, { name: e.target.value })} />
+                  value={c.name} maxLength={60} onChange={(e) => patchCard(c.key, { name: e.target.value })}
+                  enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
               </label>
             ))}
           </div>
@@ -789,7 +833,7 @@ export function OnboardFlow() {
             <div key={n.id} role="button" tabIndex={0} aria-pressed className={`${cls} ob-need--input`} onClick={(e) => { if (e.target === e.currentTarget) toggle(n.id); }}>
               <img src={n.icon} alt="" onClick={() => toggle(n.id)} />
               <input className="ob-otherin" autoFocus placeholder={tx('needs.otherPh', 'Your own words')} value={onb.needsOther || ''} maxLength={120}
-                onChange={(e) => setOnb({ needsOther: e.target.value })} />
+                onChange={(e) => setOnb({ needsOther: e.target.value })} enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
             </div>
           );
           return (
@@ -814,8 +858,18 @@ export function OnboardFlow() {
         {head('pack', 'Me, the dog person', 'Remember every dog you have been a master to in your life.')}
         <div className="hf-block hf-carved ob-pack"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
           <div className="ob-pk-me">
-            <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)} />
-            <input className="hf-field" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())} />
+            <input className="hf-field" placeholder={tx('yourName', 'Your name')} value={s.ownerName} maxLength={60} onChange={(e) => s.setOwnerName(e.target.value)}
+              enterKeyHint="next" onKeyDown={(e) => { if (e.key === 'Enter') ((e.currentTarget.parentElement?.querySelector('input[type=email]') as HTMLInputElement | null) ?? e.currentTarget).focus(); }} />
+            <input className="hf-field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" enterKeyHint="done" placeholder={tx('email', 'E-mail')} value={s.email} onChange={(e) => s.setEmail(e.target.value.trim())}
+              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+            {mailSuggest(s.email, lang).length > 0 && (
+              <div className="ob-mailsug">
+                {/* onMouseDown + preventDefault: ťuk na návrh nezoberie poli fokus, klávesnica ostane hore. */}
+                {mailSuggest(s.email, lang).map((m) => (
+                  <button key={m} type="button" className="hf-dpill" onMouseDown={(e) => e.preventDefault()} onClick={() => s.setEmail(m)}>{m.slice(m.indexOf('@'))}</button>
+                ))}
+              </div>
+            )}
           </div>
         </div></div>
         <div className="ob-qs">
@@ -892,7 +946,7 @@ export function OnboardFlow() {
         <button type="button" className="hf-cta hf-dock" disabled={busy || code.length < (pend?.codeLength || 6)} onClick={verify}>{tx('pack.cta3', 'Create account')}</button>
         <button type="button" className="hf-skip" onClick={resend}>{tx('code.again', 'Send the code again')}</button>
         {/* Preklep v e-maile: späť na Ja, psíčkar — po oprave nový zápis (iný podpis) a nový kód na správnu adresu. */}
-        <button type="button" className="hf-skip" onClick={() => { savePending(null); go('pack'); }}>{tx('code.change', 'Change e-mail')}</button>
+        <button type="button" className="hf-skip" onClick={() => { savePending(null); setOnb({ mailFix: true }); go('pack'); }}>{tx('code.change', 'Change e-mail')}</button>
       </div></div>
     </>);
   }
