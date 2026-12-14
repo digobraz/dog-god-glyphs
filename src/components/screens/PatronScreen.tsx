@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { keyboardInset } from '@/lib/keyboardInset';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -157,7 +158,7 @@ export function BreedField({
   // ustúpi nadol a dlhý názov sa zalomí, neoreže.
   const vlastne = !value && q.trim().length >= 2 && matches.length === 0 ? q.trim() : '';
   const riadkov = matches.length;
-  const [box, setBox] = useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null);
+  const [box, setBox] = useState<{ up: boolean; left: number; top: number; width: number; maxHeight: number } | null>(null);
   useEffect(() => {
     if (!open || riadkov === 0) { setBox(null); return; }
     const place = () => {
@@ -172,9 +173,12 @@ export function BreedField({
       const wanted = riadkov * 42 + 10;
       const below = vBottom - r.bottom - gap - margin;
       const above = r.top - vTop - gap - margin;
-      const up = below < wanted && above > below;
+      // VARIANT B (Matej 14. 12. 2026: *„plemeno b“*): kým je klávesnica hore, panel sedí tesne nad ňou
+      // a výsledky rastú NAHOR — najlepšia zhoda je pri poli, pri prste (nákres nakres-plemeno-a-odkazy.html).
+      const up = keyboardInset() > 0 || (below < wanted && above > below);
       const maxHeight = Math.max(84, Math.min(wanted, up ? above : below));
       setBox({
+        up,
         left: r.left,
         width: r.width,
         maxHeight,
@@ -253,9 +257,9 @@ export function BreedField({
           // Ponuka je portál do <body>, teda MIMO panelu s plemenom — bez tejto
           // značky by ťuk na plemeno panel zavrel skôr, než sa plemeno zapíše.
           data-panel-keep=""
-          style={{ left: box.left, top: box.top, width: box.width, maxHeight: box.maxHeight }}
+          style={{ left: box.left, top: box.top, width: box.width, maxHeight: box.maxHeight, ...(box.up ? { display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } : {}) }}
         >
-          {matches.map((m) => (
+          {(box.up ? [...matches].reverse() : matches).map((m) => (
             <button
               key={`${m.cat}-${m.name}`}
               type="button"
@@ -367,6 +371,30 @@ export function PatronScreen() {
 
   /** Popup s plemenom (28. 9. 2026) — viď pilulku pt-breedchip pod rámom. */
   const [breedOpen, setBreedOpen] = useState(false);
+  // Klávesnica pri otvorenom paneli plemena → `--pt-kb` + trieda `pt-kb` na <html> (variant B, 14. 12. 2026).
+  useEffect(() => {
+    if (!breedOpen) return;
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const sync = () => {
+      const kb = keyboardInset();
+      root.style.setProperty('--pt-kb', `${kb}px`);
+      root.classList.toggle('pt-kb', kb > 0);
+    };
+    sync();
+    const late = [150, 400].map((ms) => window.setTimeout(sync, ms));
+    vv?.addEventListener('resize', sync);
+    window.addEventListener('focusin', sync);
+    const out = () => window.setTimeout(sync, 120);
+    window.addEventListener('focusout', out);
+    return () => {
+      late.forEach(clearTimeout);
+      vv?.removeEventListener('resize', sync);
+      window.removeEventListener('focusin', sync);
+      window.removeEventListener('focusout', out);
+      root.classList.remove('pt-kb'); root.style.removeProperty('--pt-kb');
+    };
+  }, [breedOpen]);
   const { lang } = useLang();
   const breedShown = [breed1, mix ? breed2 : ''].filter(Boolean).map((b) => localizeBreed(b, lang)).join(' × ');
 
@@ -703,6 +731,11 @@ export const PATRON_CSS = `
   color: ${LAB.inkBody};
 }
 .pt-breedpanel .hf-cta { flex: 0 0 auto; }
+/* PLEMENO B (14. 12. 2026): s klávesnicou panel klesne tesne nad ňu (--pt-kb meria PatronScreen), poznámka
+   a Hotovo idú preč (Hotovo má klávesnica). Výsledky sa otvárajú nad poľom (BreedField). */
+html.pt-kb .fm-root:has(.pt-breedpanel) { align-items: flex-end; padding-bottom: calc(var(--pt-kb, 0px) + 8px); }
+html.pt-kb .pt-breedpanel :is(.pt-pop-note) { display: none; }
+html.pt-kb .pt-breedpanel > .hf-cta { display: none; }
 /* ⚠️ ZÁKLAD 150, NIE 180 px. Pri 180 sa na iPhone SE (375 px, doska 287) nezmestilo
    do riadka ani JEDNO pole s pilulkou (180 + 8 + 112 = 300) a riadok mal 88 px
    ešte pred zapnutím kríženca — teda obrazovka bola o 48 px vyššia zbytočne.

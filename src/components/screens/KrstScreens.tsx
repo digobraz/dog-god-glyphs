@@ -236,6 +236,8 @@ html .hf-pale .kl-row .kl-t, html[data-flow-p3d] .hf-pale .kl-row .kl-t { flex-w
 html .hf-pale .kr-h1.kl-h1 { margin-top: 4px; }
 /* Logo nad nadpisom zaberá miesto, ktoré predtým dával horný vzduch — sumár ostáva bez scrollu. */
 html body .hf-stage.kr-stage.kl-stage > * { margin-top: 0 !important; }
+/* Sumár nemá hornú lištu → logo pod výrez fotoaparátu (Matej 14. 12. 2026: *„logo je moc hore a zasahuje cez foťák na iPhone“*). */
+html body .hf-stage.kr-stage.kl-stage { padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 16px)) !important; }
 .kl-acts { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 4px; }
 .kl-acts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html .hf-pale .kl-act { width: 100%; min-height: 44px; padding: 8px 6px; font-size: 14px !important; letter-spacing: .02em !important; white-space: nowrap; }

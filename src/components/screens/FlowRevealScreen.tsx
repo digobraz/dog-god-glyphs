@@ -716,6 +716,55 @@ html[data-flow-full] .hf-pale .rv-stack .hf-cta { text-transform: uppercase; let
    ale heroglyf s rámom zaberal celú zvyšnú výšku a pole ostalo pod klávesnicou. Kým je klávesnica hore (html.kb-open),
    rám heroglyfu, Hektor a vedľajšie vety idú preč — nad klávesnicou ostane nadpis, pole, počítadlo a Pokračovať. */
 const REVEAL_KB_CSS = `
-html.kb-open .rv-col :is(.rv-hero, .rv-orn, .rv-glyph, .rv-sub, .rv-where) { display: none !important; }
+html.kb-open .rv-col :is(.rv-hero, .rv-orn, .rv-glyph, .rv-sub, .rv-where, .rv-hall) { display: none !important; }
 html.kb-open .rv-col .rv-h1 { margin-top: 8px; }
+`;
+
+/* ── ODKAZY OSTATNÝCH (14. 12. 2026, Matej: *„pri krst je hotový dolu daj www…/hall a 5 rotujúcich odkazov aj s fotkou…
+   ako keby recenzie… 1–2 vety“* · *„bez 43, Zoey je po anglicky… dajme len slovenské“* · *„a číslo psa dolu do krúžku“*).
+   Skutočné odkazy majiteľov zo Siene psov (LIVE), skrátené na 1–2 celé vety. Nákres nakres-plemeno-a-odkazy.html. */
+const HALL_QUOTES = [
+  { n: 22, name: 'SIMBA', img: 'v1783513050/tmp/9eae7402-be66-4c6a-bec0-0046767476ba/main_crop.png', t: 'Simba, ďakujem, že si mi urobila ten najkrajší život a ukázala mi to najsilnejšie puto lásky.' },
+  { n: 42, name: 'BELGA', img: 'v1792255158/tmp/4cfac351-e150-498b-841a-cca56e2fc6d9/extras/00.jpg', t: 'Belga, ďakujem, že si mi pripomenula, že aj v tých najťažších chvíľach sa oplatí veriť v krajšie dni.' },
+  { n: 5, name: 'KYLIE', img: 'v1782485677/tmp/a0ad1f66-5170-49d0-995a-178e4d9779d9/main_crop.png', t: 'Každý deň sa najviac teším domov z práce, lebo ma tam privítaš TY!' },
+  { n: 41, name: 'PEPI', img: 'v1784026818/tmp/ba2912b1-9fb0-4f13-8427-8ddebdd51da7/main_crop.png', t: 'Vždy hovorím, že si môj strážny anjel. Ty si dôvod, prečo každý deň vstávam z postele.' },
+  { n: 34, name: 'BRUTUS', img: 'v1783705951/tmp/300f0fc2-16f9-4662-b279-da834c668b03/main_crop.png', t: 'Brutus, som šťastná, že som tvoja psia mama. Nevzdal si sa, znovu si sa postavil na nohy.' },
+];
+const hallImg = (p: string) => `https://res.cloudinary.com/dz8lolmod/image/upload/c_fill,w_120,h_120,f_auto,q_auto/${p}`;
+
+/** Čaká na nový REVEAL (zoznam psov s novým psom) — na obrazovku odkazu sa nezmestí (SE: +200 px pod CTA). */
+export function HallQuotes() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setI((x) => (x + 1) % HALL_QUOTES.length), 4500);
+    return () => window.clearInterval(id);
+  }, []);
+  const q = HALL_QUOTES[i];
+  return (
+    <div className="rv-hall">
+      <style>{HALL_CSS}</style>
+      <AnimatePresence mode="wait">
+        <motion.div key={q.n} className="rv-hall-card" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+          <span className="rv-hall-ph">
+            <img src={hallImg(q.img)} alt="" loading="lazy" />
+            <span className="rv-hall-n">#{q.n}</span>
+          </span>
+          <span className="rv-hall-tx"><b>{q.name}</b><q>{q.t}</q></span>
+        </motion.div>
+      </AnimatePresence>
+      <a className="rv-hall-url" href="https://www.dogypt.com/hall" target="_blank" rel="noreferrer">www.dogypt.com/hall</a>
+    </div>
+  );
+}
+
+const HALL_CSS = `
+.rv-hall { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+.rv-hall-card { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px; border-radius: 16px; background: rgba(255,253,247,.6); border: 1.5px solid rgba(201,154,63,.55); min-height: 96px; }
+.rv-hall-ph { position: relative; flex: none; width: 64px; height: 64px; }
+.rv-hall-ph img { width: 64px; height: 64px; border-radius: 999px; object-fit: cover; border: 2.5px solid #C99A3F; display: block; }
+.rv-hall-n { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); background: #26619C; color: #fff; border: 1.5px solid #FBF5E6; border-radius: 999px; padding: 1px 7px; font: 600 12px/1.3 'Fira Sans', 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-hall-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rv-hall-tx b { font-family: 'LT Museum', 'Cinzel', serif; font-weight: 700; font-size: 14px; letter-spacing: .06em; color: #2B2013; }
+.rv-hall-tx q { font-family: 'Fira Sans', 'Space Grotesk', sans-serif; font-size: 14px; line-height: 1.4; color: #3a2c18; quotes: '\u201E' '\u201C'; }
+.rv-hall-url { font-family: 'Fira Sans', 'Space Grotesk', sans-serif; font-size: 12px; color: #26619C; text-decoration: underline; }
 `;
