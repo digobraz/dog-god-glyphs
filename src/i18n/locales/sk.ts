@@ -6672,7 +6672,7 @@ export const sk: Partial<Dict> = {
   'appEntry.code.sent': "Poslané. Pozri schránku.",
   'appEntry.gate2.guard': 'strážca brány',
   'appEntry.gate2.title1': 'Stoj!',
-  'appEntry.gate2.title2': 'Kto ide?',
+  'appEntry.gate2.title2': 'Kto si?',
   'appEntry.gate2.sub': 'Psov poznám po čuchu. Ľudí po účte.',
   'appEntry.gate2.create': 'Vytvoriť účet',
   'appEntry.gate2.have': 'Už mám účet',

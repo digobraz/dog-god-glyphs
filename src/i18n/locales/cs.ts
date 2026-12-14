@@ -6789,7 +6789,7 @@ export const cs: Partial<Dict> = {
   'appEntry.code.sent': "Odesláno. Podívej se do schránky.",
   'appEntry.gate2.guard': 'strážce brány',
   'appEntry.gate2.title1': 'Stůj!',
-  'appEntry.gate2.title2': 'Kdo jde?',
+  'appEntry.gate2.title2': 'Kdo jsi?',
   'appEntry.gate2.sub': 'Psy poznám po čichu. Lidi podle účtu.',
   'appEntry.gate2.create': 'Vytvořit účet',
   'appEntry.gate2.have': 'Už mám účet',

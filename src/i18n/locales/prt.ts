@@ -9372,4 +9372,15 @@ export const prt: Partial<Dict> = {
   "onboard.hello.nope": "Não tenho cão",
   "onboard.hello.yes": "Tenho cão",
   // ⟦/doplnok-2026-12-13⟧
+  // ⟦doplnok-2026-12-14⟧ brána appky (appEntry.*) — chýbala v hromadnom preklade 13. 12.
+  "appEntry.code.noMail": "O código não chegou? Talvez ainda não estejas no DOGYPT.",
+  "appEntry.code.signup": "Inscreve-te",
+  "appEntry.gate2.create": "Criar conta",
+  "appEntry.gate2.guard": "guardião do portão",
+  "appEntry.gate2.have": "Já tenho conta",
+  "appEntry.gate2.sub": "Os cães, conheço-os pelo cheiro. As pessoas, pela conta.",
+  "appEntry.gate2.title1": "Alto!",
+  "appEntry.gate2.title2": "Quem és tu?",
+  "appEntry.roz.join": "INSCREVE-TE",
+  // ⟦/doplnok-2026-12-14⟧
 };

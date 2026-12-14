@@ -9368,4 +9368,15 @@ export const ukr: Partial<Dict> = {
   "onboard.hello.nope": "У мене немає пса",
   "onboard.hello.yes": "У мене є пес",
   // ⟦/doplnok-2026-12-13⟧
+  // ⟦doplnok-2026-12-14⟧ brána appky (appEntry.*) — chýbala v hromadnom preklade 13. 12.
+  "appEntry.code.noMail": "Код не прийшов? Можливо, ти ще не в DOGYPT.",
+  "appEntry.code.signup": "Запишись",
+  "appEntry.gate2.create": "Створити акаунт",
+  "appEntry.gate2.guard": "страж брами",
+  "appEntry.gate2.have": "У мене є акаунт",
+  "appEntry.gate2.sub": "Собак я впізнаю за запахом. Людей за акаунтом.",
+  "appEntry.gate2.title1": "Стій!",
+  "appEntry.gate2.title2": "Хто ти?",
+  "appEntry.roz.join": "ЗАПИСАТИСЯ",
+  // ⟦/doplnok-2026-12-14⟧
 };

@@ -9206,4 +9206,15 @@ export const nld: Partial<Dict> = {
   "onboard.hello.nope": "Ik heb geen hond",
   "onboard.hello.yes": "Ik heb een hond",
   // ⟦/doplnok-2026-12-13⟧
+  // ⟦doplnok-2026-12-14⟧ brána appky (appEntry.*) — chýbala v hromadnom preklade 13. 12.
+  "appEntry.code.noMail": "Geen code? Misschien zit je nog niet bij DOGYPT.",
+  "appEntry.code.signup": "Meld je aan",
+  "appEntry.gate2.create": "Account aanmaken",
+  "appEntry.gate2.guard": "poortwachter",
+  "appEntry.gate2.have": "Ik heb een account",
+  "appEntry.gate2.sub": "Honden herken ik aan hun geur. Mensen aan hun account.",
+  "appEntry.gate2.title1": "Halt!",
+  "appEntry.gate2.title2": "Wie ben jij?",
+  "appEntry.roz.join": "AANMELDEN",
+  // ⟦/doplnok-2026-12-14⟧
 };

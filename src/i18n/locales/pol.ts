@@ -9352,4 +9352,15 @@ export const pol: Partial<Dict> = {
   "onboard.hello.nope": "Nie mam psa",
   "onboard.hello.yes": "Mam psa",
   // ⟦/doplnok-2026-12-13⟧
+  // ⟦doplnok-2026-12-14⟧ brána appky (appEntry.*) — chýbala v hromadnom preklade 13. 12.
+  "appEntry.code.noMail": "Kod nie dotarł? Może jeszcze nie jesteś w DOGYPT.",
+  "appEntry.code.signup": "Zapisz się",
+  "appEntry.gate2.create": "Załóż konto",
+  "appEntry.gate2.guard": "strażnik bramy",
+  "appEntry.gate2.have": "Mam już konto",
+  "appEntry.gate2.sub": "Psy poznaję po zapachu. Ludzi po koncie.",
+  "appEntry.gate2.title1": "Stój!",
+  "appEntry.gate2.title2": "Kim jesteś?",
+  "appEntry.roz.join": "ZAPISZ SIĘ",
+  // ⟦/doplnok-2026-12-14⟧
 };
