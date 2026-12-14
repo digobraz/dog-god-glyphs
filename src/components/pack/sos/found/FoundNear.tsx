@@ -1,7 +1,7 @@
 // SOS → OPAČNÁ ZHODA (14. 12. 2026, nákres plany/nakresy/nasiel-som-psa-2026-12-13, obrazovka 14): majiteľ má aktívnu stratu a v okolí (≤ 15 km, 14 dní)
 // je zverejnený nález psa. Ukáže sa hneď na stránke jeho pátrania (kam ho vyhlásenie straty vedie). Prázdne = nič (komponent sa neukáže).
 // „To je on!“: `found_claim` zapíše, že sa majiteľ ozval, a server pošle nálezcovi správu (push alebo mail s odkazom na `/lost/<slug>`);
-// ak nálezca nechal telefón, ukáže sa hneď (`found_phone`; server ho vydá len majiteľovi aktívnej straty v okolí). Bez kontaktu nález ostáva na pohľad.
+// ak nálezca nechal telefón, ukáže sa hneď (`found_phone` cez edge; server ho vydá len po claime, majiteľovi aktívnej straty v okolí). Bez kontaktu nález ostáva na pohľad.
 // Žiadny nový vzhľad: karta `PACK_BOX.card`, riadky `sos-*`, odznak ako pri pátraniach.
 import { useEffect, useState } from 'react';
 import { useLang } from '@/i18n/LanguageContext';
@@ -16,7 +16,7 @@ import { SafeCard } from './FoundSafe';
 
 type Claimed = { phone: string | null };
 
-export default function FoundNear({ lostId, lat, lng, name, gender }: { lostId: string; lat: number; lng: number; name: string; gender?: string | null }) {
+export default function FoundNear({ lostId, name, gender }: { lostId: string; lat?: number; lng?: number; name: string; gender?: string | null }) {
   const s = useSosT(gender);
   const { lang } = useLang();
   const [rows, setRows] = useState<FoundNearRow[]>([]);
@@ -26,9 +26,9 @@ export default function FoundNear({ lostId, lat, lng, name, gender }: { lostId: 
   const [err, setErr] = useState('');
   useEffect(() => {
     let alive = true;
-    foundNear(lat, lng).then((r) => { if (alive) setRows(r); }).catch(() => { /* bez zhody sa nič neukáže */ });
+    foundNear(lostId).then((r) => { if (alive) setRows(r); }).catch(() => { /* bez zhody sa nič neukáže */ });
     return () => { alive = false; };
-  }, [lat, lng]);
+  }, [lostId]);
   const km = (x: number) => (x < 1 ? kmText(x, intlLocale(lang)) : String(Math.round(x)));
   const vis = rows.filter((r) => !hidden.includes(r.id));
   if (!vis.length) return null;

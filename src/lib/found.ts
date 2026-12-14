@@ -1,9 +1,10 @@
 // „Našiel som psa“ (SOS, 14. 12. 2026): JEDINÉ miesto, odkiaľ frontend volá backend nálezov.
-// Migrácia: vystupy/supabase/migrations/20261214_found_dogs.sql · edge `found-dog` (zápis, zatvorenie, e-mail; prihlásený aj anonym).
+// Migrácie: vystupy/supabase/migrations/20261214_found_dogs.sql + 20261214b_found_poistky.sql · edge `found-dog` (zápis, zatvorenie, e-mail,
+// zhoda `match`, telefón `phone`; prihlásený aj anonym). `found_match_lost` a `found_phone` majú v DB právo LEN service_role — priamo ich volať nejde.
 // Tabuľky nie sú v generovanom `integrations/supabase/types.ts`, preto `as any` ako v `lib/sos.ts`.
 //
 // 🔴 Kontakt nálezcu (telefón, e-mail, účet) tu nikdy nie je v zozname: `foundNear` a `foundFeed` ho nevracajú. Telefón vydá len `foundPhone`
-//    a len majiteľovi aktívnej straty v okolí (do 15 km). Anonym zapisuje len cez edge `found-dog` (rate limit na IP).
+//    a len majiteľovi aktívnej straty v okolí (do 15 km), po `foundClaim`, cez edge. Anonym zapisuje len cez edge `found-dog` (rate limit na IP).
 // Čakané chyby: bad_coords · bad_region · bad_url · bad_phone · bad_email · rate_limited · no_access.
 import { supabase } from '@/integrations/supabase/client';
 import { EDGE_BASE, SUPABASE_ANON_KEY } from '@/lib/env';
@@ -33,13 +34,11 @@ export interface FoundMatchRow {
   distance_km: number;
 }
 
-/** Nález v okolí (pre majiteľa straty). `has_contact` = nálezcu sa dá dosiahnuť (telefón, e-mail alebo účet). */
+/** Nález v okolí vlastnej straty. `has_contact` = nálezcu sa dá dosiahnuť (telefón, e-mail alebo účet). Súradnice server nevracia, vzdialenosť je po 0,5 km. */
 export interface FoundNearRow {
   id: string;
   photo_url: string | null;
   place_label: string | null;
-  lat: number;
-  lng: number;
   seen: FoundSeen[];
   puppy: FoundPuppy | null;
   created_at: string;
@@ -57,17 +56,21 @@ export interface FoundFeedRow {
   puppy: FoundPuppy | null;
 }
 
-export const foundMatchLost = (lat: number, lng: number) => call<FoundMatchRow[]>('found_match_lost', { p_lat: lat, p_lng: lng });
-export const foundNear = (lat: number, lng: number) => call<FoundNearRow[]>('found_near', { p_lat: lat, p_lng: lng });
+/** Pátrania v okolí nálezu: cez edge `found-dog` (rate limit na IP), RPC je len pre service_role. */
+export const foundMatchLost = async (lat: number, lng: number): Promise<FoundMatchRow[]> =>
+  (await edge<{ ok: boolean; rows: FoundMatchRow[] }>({ action: 'match', lat, lng })).rows ?? [];
+/** Nálezy v okolí MOJEJ aktívnej straty (poloha sa berie zo straty na serveri, nie od klienta). */
+export const foundNear = (lostId: string) => call<FoundNearRow[]>('found_near', { p_lost: lostId });
 export const foundFeed = () => call<FoundFeedRow[]>('found_feed');
-/** Telefón nálezcu (`null` = nenechal). Server pustí len majiteľa aktívnej straty v okolí. */
-export const foundPhone = (foundId: string, lostId: string) => call<string | null>('found_phone', { p_found: foundId, p_lost: lostId });
+/** Telefón nálezcu (`null` = nenechal). Edge `found-dog` (JWT povinný, 10/24 h): len po `foundClaim` na tej istej dvojici, 3 nálezy na stratu. */
+export const foundPhone = async (foundId: string, lostId: string): Promise<string | null> =>
+  (await edge<{ ok: boolean; phone: string | null }>({ action: 'phone', found: foundId, lost: lostId })).phone ?? null;
 /** „To je on!“: nálezca dostane správu (push alebo mail) s odkazom na `/lost/<slug>`. Vráti, či sa dá nálezca dosiahnuť. */
 export const foundClaim = (foundId: string, lostId: string) => call<boolean>('found_claim', { p_found: foundId, p_lost: lostId });
 
 export const foundErrorCode = (e: unknown): string => {
   const m = String((e as { message?: string } | null)?.message ?? e ?? '');
-  return /bad_coords|bad_region|bad_url|bad_phone|bad_email|rate_limited|no_access/.exec(m)?.[0] ?? 'error';
+  return /bad_coords|bad_region|bad_url|bad_phone|bad_email|rate_limited|no_access|not_authenticated/.exec(m)?.[0] ?? 'error';
 };
 
 /** Edge `found-dog`: prihlásený nálezca ide s JWT (server z neho vezme `user_id`), anonym s verejným kľúčom. */
