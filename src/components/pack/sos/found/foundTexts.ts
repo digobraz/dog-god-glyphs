@@ -95,6 +95,7 @@ export const FOUND_TEXTS = {
   'pack.sos.found.owner.title': T('Let the owner know', 'Daj vedieť majiteľovi', 'Dej vědět majiteli'),
   'pack.sos.found.owner.call': T('CALL THE OWNER', 'ZAVOLAŤ MAJITEĽOVI', 'ZAVOLAT MAJITELI'),
   'pack.sos.found.owner.send': T('SEND WHERE THE DOG IS (WITH PHOTO)', 'POSLAŤ, KDE JE (S FOTKOU)', 'POSLAT, KDE JE (S FOTKOU)'),
+  'pack.sos.found.owner.sendPlain': T('SEND WHERE THE DOG IS', 'POSLAŤ, KDE JE', 'POSLAT, KDE JE'),
   'pack.sos.found.owner.sent': T('Sent. The owner has your message.', 'Poslané. Majiteľ má tvoju správu.', 'Odesláno. Majitel má tvoji zprávu.'),
   'pack.sos.found.owner.note': T('A found dog is here.', 'Tu je nájdený pes.', 'Tady je nalezený pes.'),
   'pack.sos.found.owner.stay': T('If you can, stay with the dog until the owner arrives.', 'Ak môžeš, ostaň pri ňom, kým majiteľ príde.', 'Pokud můžeš, zůstaň u něj, dokud majitel nepřijde.'),
@@ -110,7 +111,7 @@ export const FOUND_TEXTS = {
   // ── 8 · ako ho dostať domov ──────────────────────────────────────────────
   'pack.sos.found.home.title': T('How to get the dog home', 'Ako ho dostať domov', 'Jak ho dostat domů'),
   'pack.sos.found.home.1': T('Let people nearby know', 'Daj vedieť ľuďom v okolí', 'Dej vědět lidem v okolí'),
-  'pack.sos.found.home.1t': T('The photo and place go to the FEED and to people within 10 km. If someone nearby declares a lost dog, they will see your find right away.', 'Fotka a miesto pôjdu do FEEDu a ľuďom do 10 km. Keď niekto v okolí vyhlási stratu, tvoj nález uvidí hneď.', 'Fotka a místo půjdou do FEEDu a lidem do 10 km. Když někdo v okolí vyhlásí ztrátu, tvůj nález uvidí hned.'),
+  'pack.sos.found.home.1t': T('People within 15 km see it in the FEED and people within 10 km get a notification. If someone nearby declares a lost dog, they will see your find right away.', 'Ľudia do 15 km to uvidia vo FEEDe a ľudia do 10 km dostanú upozornenie. Keď niekto v okolí vyhlásí stratu, tvoj nález uvidí hneď.', 'Lidé do 15 km to uvidí ve FEEDu a lidé do 10 km dostanou upozornění. Když někdo v okolí vyhlásí ztrátu, tvůj nález uvidí hned.'),
   'pack.sos.found.home.2': T('Have the chip read', 'Nechaj prečítať čip', 'Nech si přečíst čip'),
   'pack.sos.found.home.2t': T('There is a number on the chip. A vet finds the owner in the register by it.', 'Na čipe je číslo. Veterinár podľa neho nájde majiteľa v registri.', 'Na čipu je číslo. Veterinář podle něj najde majitele v registru.'),
   'pack.sos.found.home.3': T('Call the municipality', 'Zavolaj obec', 'Zavolej obec'),
@@ -130,6 +131,9 @@ export const FOUND_TEXTS = {
   'pack.sos.found.home.publish': T('PUBLISH THE FIND NEARBY', 'ZVEREJNIŤ NÁLEZ V OKOLÍ', 'ZVEŘEJNIT NÁLEZ V OKOLÍ'),
   'pack.sos.found.home.publishing': T('Publishing…', 'Zverejňujem…', 'Zveřejňuji…'),
   'pack.sos.found.home.skip': T('DONE, I CALLED', 'HOTOVO, ZAVOLANÉ', 'HOTOVO, ZAVOLÁNO'),
+  'pack.sos.found.home.locked': T('The find is published, so the contact, place and photo cannot be changed here any more.', 'Nález je zverejnený, preto kontakt, miesto a fotku tu už nezmeníš.', 'Nález je zveřejněný, proto kontakt, místo a fotku tu už nezměníš.'),
+  'pack.sos.found.home.lockedEmail': T('You can still add an e-mail.', 'E-mail ešte doplniť môžeš.', 'E-mail ještě doplnit můžeš.'),
+  'pack.sos.found.home.badEmail': T('The e-mail address is not valid.', 'E-mail nie je platný.', 'E-mail není platný.'),
   'pack.sos.found.home.sent': T('Published. People nearby will see it for 14 days.', 'Zverejnené. Ľudia v okolí to uvidia 14 dní.', 'Zveřejněno. Lidé v okolí to uvidí 14 dní.'),
 
   // ── 9 · podarilo sa ──────────────────────────────────────────────────────

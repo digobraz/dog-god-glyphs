@@ -5,7 +5,7 @@
 //
 // 🔴 Kontakt nálezcu (telefón, e-mail, účet) tu nikdy nie je v zozname: `foundNear` a `foundFeed` ho nevracajú. Telefón vydá len `foundPhone`
 //    a len majiteľovi aktívnej straty v okolí (do 15 km), po `foundClaim`, cez edge. Anonym zapisuje len cez edge `found-dog` (rate limit na IP).
-// Čakané chyby: bad_coords · bad_region · bad_url · bad_phone · bad_email · rate_limited · no_access.
+// Čakané chyby: bad_coords · bad_region · bad_url · bad_phone · bad_email · rate_limited · no_access · not_found · timeout (edge neodpovedala do 15 s).
 import { supabase } from '@/integrations/supabase/client';
 import { EDGE_BASE, SUPABASE_ANON_KEY } from '@/lib/env';
 
@@ -70,19 +70,32 @@ export const foundClaim = (foundId: string, lostId: string) => call<boolean>('fo
 
 export const foundErrorCode = (e: unknown): string => {
   const m = String((e as { message?: string } | null)?.message ?? e ?? '');
-  return /bad_coords|bad_region|bad_url|bad_phone|bad_email|rate_limited|no_access|not_authenticated/.exec(m)?.[0] ?? 'error';
+  return /bad_coords|bad_region|bad_url|bad_phone|bad_email|rate_limited|no_access|not_authenticated|not_found|timeout/.exec(m)?.[0] ?? 'error';
 };
 
+const EDGE_TIMEOUT_MS = 15000;
 /** Edge `found-dog`: prihlásený nálezca ide s JWT (server z neho vezme `user_id`), anonym s verejným kľúčom. */
 async function edge<T>(body: Record<string, unknown>): Promise<T> {
   let tok = SUPABASE_ANON_KEY;
   try { tok = (await supabase.auth.getSession()).data.session?.access_token ?? SUPABASE_ANON_KEY; } catch { /* anonym */ }
-  const r = await fetch(`${EDGE_BASE}/found-dog`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}` },
-    body: JSON.stringify(body),
-  });
+  // Bez limitu by pri zlej sieti visel „Zverejňujem…“ naveky: po 15 s sa volanie preruší a tok ukáže bežnú chybu so zase aktívnym tlačidlom.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), EDGE_TIMEOUT_MS);
+  let r: Response;
+  try {
+    r = await fetch(`${EDGE_BASE}/found-dog`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}` },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+    });
+  } catch (e) {
+    clearTimeout(timer);
+    throw ctl.signal.aborted ? new Error('timeout') : e;
+  }
   const j = await r.json().catch(() => ({})) as T & { error?: string };
+  clearTimeout(timer);
+  if (ctl.signal.aborted) throw new Error('timeout');
   if (!r.ok) throw new Error(j.error ?? `found_${r.status}`);
   return j;
 }

@@ -24,7 +24,7 @@ import { MyLocIcon } from '@/components/pack/MyLocIcon';
 import { PACK_THEME as T, PACK_BOX, PACK_R, PACK_SPACE as S, PAGE_AIR, PACK_TEXT, BRAND_GOLD_BTN, PILL_CSS, PROGRESS_CSS, PHOTO_CSS } from '@/components/pack/packTheme';
 import { SMALL_P3D_CSS, SP_PAPER, SmallTop } from '@/components/legal/smallPageKit';
 import { Seo } from '@/components/Seo';
-import { SosCard, SosStyles, kmText, useBreedLabel, useSosAuth, useSosT, type SosT } from '../sosShared';
+import { SosCard, SosStyles, colorWord, kmText, useBreedLabel, useSosAuth, useSosT, type SosT } from '../sosShared';
 import { SosTaskShell } from '../SosTaskShell';
 import { CallPopup, postSighting } from '../sosActions';
 import { SosAvatarNone } from '../sosNoPhoto';
@@ -91,8 +91,41 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
 
   const [step, setStep] = useState<Step>('loc');
   const hist = useRef<Step[]>([]);
-  const go = (n: Step, replace = false) => { if (!replace) hist.current.push(step); setStep(n); try { window.scrollTo({ top: 0 }); } catch { /* bez okna */ } };
-  const back = () => { const p = hist.current.pop(); if (p) setStep(p); else exit(); };
+  // Späť = krok pred (Matej): každý krok toku je záznam v histórii prehliadača (`dgFound` = hĺbka), takže hardvérové Späť / gesto vráti o krok
+  // a nezahodí vyplnené (stav žije v komponente). Na prvom kroku (hĺbka 0) Späť odíde normálne. Rovnaký princíp ako `useBackClose`.
+  const leaving = useRef(false);
+  const go = (n: Step, replace = false) => {
+    if (!replace) {
+      hist.current.push(step);
+      try { window.history.pushState({ ...(window.history.state ?? {}), dgFound: hist.current.length }, ''); } catch { /* iframe / súkromné okno */ }
+    }
+    setStep(n);
+    try { window.scrollTo({ top: 0 }); } catch { /* bez okna */ }
+  };
+  useEffect(() => {
+    const onPop = () => {
+      if (leaving.current) return;
+      const depth = Number((window.history.state as { dgFound?: number } | null)?.dgFound ?? 0);
+      if (depth > hist.current.length) { try { window.history.go(hist.current.length - depth); } catch { /* bez histórie */ } return; }   // Vpred nevieme obnoviť
+      let p: Step | undefined;
+      while (hist.current.length > depth) p = hist.current.pop();
+      if (p) setStep(p);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  // Odchod z toku: najprv zruš záznamy toku (inak by sa Späť po odchode vrátilo do prázdneho toku), potom sa ide preč.
+  const leave = () => {
+    const d = hist.current.length;
+    if (!d) { exit(); return; }
+    leaving.current = true; hist.current = [];
+    let done = false;
+    const fin = () => { if (done) return; done = true; window.removeEventListener('popstate', fin); exit(); };
+    window.addEventListener('popstate', fin);
+    window.setTimeout(fin, 500);
+    try { window.history.go(-d); } catch { fin(); }
+  };
+  const back = () => { if (!hist.current.length) { exit(); return; } try { window.history.back(); } catch { setStep(hist.current.pop() as Step); } };
 
   // ── 1 · poloha ───────────────────────────────────────────────────────────
   const [pt, setPt] = useState<[number, number] | null>(null);
@@ -105,7 +138,9 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   const [mapFail, setMapFail] = useState(false);
   const pickSeq = useRef(0);
   const center = useMemo<[number, number]>(() => gps ?? (lang === 'cs' ? countryCentroid('CZE') : countryCentroid('SVK')) ?? SK_CENTER, [gps, lang]);
+  const lockedRef = useRef(false);   // po zverejnení sa miesto nemení (server by zmenu ticho zahodil)
   const pick = useCallback((p: [number, number]) => {
+    if (lockedRef.current) return;
     setPt(p); setLocErr('');
     const seq = ++pickSeq.current;
     fetch(`${MAPY_BASE}/v1/rgeocode?lat=${p[0]}&lon=${p[1]}&lang=${lang}&apikey=${MAPY_API_KEY}`)
@@ -131,6 +166,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const locate = () => {
+    if (lockedRef.current) return;
     setLocErr('');
     if (!navigator.geolocation) { setLocErr(s('pack.sos.new.locFail')); return; }
     navigator.geolocation.getCurrentPosition(
@@ -155,7 +191,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   const onPhoto = async (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0];
     ev.target.value = '';
-    if (!f || photoBusy) return;
+    if (!f || photoBusy || lockedRef.current) return;
     setPhotoBusy(true); setPhotoErr('');
     try {
       const blob = await toWebp(f);
@@ -183,6 +219,8 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   const [sent, setSent] = useState(false);
   const [sendErr, setSendErr] = useState('');
   const [pop, setPop] = useState(false);
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);   // zámok hneď pri kliknutí (stav sa prekreslí až po tiku): dvojklik nesmie poslať dve videnia
   useEffect(() => {
     if (step !== 'match' || !pt) return;
     let alive = true;
@@ -196,13 +234,14 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, pt]);
   const sendWhere = async () => {
-    if (!chosen || !pt) return;
-    setSendErr('');
+    if (!chosen || !pt || sendingRef.current) return;
+    sendingRef.current = true; setSending(true); setSendErr('');
     try {
       const note = [s('pack.sos.found.owner.note'), placeOut(), photoUrl].filter(Boolean).join(' ').slice(0, 500);
       await postSighting(chosen.slug, { lat: pt[0], lng: pt[1], note });
       setSent(true);
     } catch (e) { setSendErr((e as Error)?.message === 'sighting_429' ? s('pack.sos.err.rate_limited') : s('pack.sos.error')); }
+    finally { sendingRef.current = false; setSending(false); }
   };
 
   // ── 8 · ako ho dostať domov: kontakty a zverejnenie ──────────────────────
@@ -218,35 +257,57 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   const [cPhone, setCPhone] = useState('');
   const [cEmail, setCEmail] = useState('');
   const [declared, setDeclared] = useState<FoundDeclared | null>(null);
+  const [mailSet, setMailSet] = useState(false);   // e-mail nálezcu je už na serveri (poslal ho pri zverejnení)
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const busyRef = useRef(false);
   const publish = async () => {
-    if (!pt || busy) return;
+    if (!pt || busyRef.current) return;
     if (declared) { go('ok'); return; }
-    setBusy(true); setErr('');
+    busyRef.current = true; setBusy(true); setErr('');
     try {
       const d = await foundDeclare({ lat: pt[0], lng: pt[1], place: placeOut(), country, photo: photoUrl, seen, puppy, phone: cPhone.trim(), email: cEmail.trim() });
-      setDeclared(d); go('ok');
+      lockedRef.current = true; setMailSet(!!cEmail.trim()); setDeclared(d); go('ok');
     } catch (e) {
       const c = foundErrorCode(e);
-      setErr(['bad_phone', 'bad_region', 'rate_limited', 'bad_coords'].includes(c) ? s(`pack.sos.err.${c}` as 'pack.sos.err.bad_phone') : s('pack.sos.found.error'));
-    } finally { setBusy(false); }
+      setErr(['bad_phone', 'bad_region', 'rate_limited', 'bad_coords'].includes(c) ? s(`pack.sos.err.${c}` as 'pack.sos.err.bad_phone') : c === 'bad_email' ? s('pack.sos.found.home.badEmail') : s('pack.sos.found.error'));
+    } finally { busyRef.current = false; setBusy(false); }
+  };
+  // Po zverejnení sa dá doplniť len e-mail (akcia `email` na serveri); telefón, miesto a fotka sú už uložené.
+  const [addedMail, setAddedMail] = useState(false);
+  const [addMailBusy, setAddMailBusy] = useState(false);
+  const addMailRef = useRef(false);
+  const addMail = async () => {
+    if (!declared || addMailRef.current) return;
+    addMailRef.current = true; setAddMailBusy(true); setErr('');
+    try { await foundEmail(declared, cEmail.trim()); setAddedMail(true); }
+    catch (e) { setErr(foundErrorCode(e) === 'bad_email' ? s('pack.sos.found.home.badEmail') : s('pack.sos.found.error')); }
+    finally { addMailRef.current = false; setAddMailBusy(false); }
   };
 
   // ── 9 · podarilo sa? ─────────────────────────────────────────────────────
   const [more, setMore] = useState(false);
   // „Ide domov“ sa smie povedať len pri vetve „To je on“ (owner.yes); pri útulku či pohotovosti je pes „v bezpečí“.
   const [homeEnd, setHomeEnd] = useState(false);
-  const done = (home = false) => { setHomeEnd(home); if (declared) void foundClose(declared).catch(() => {}); go('thanks'); };
+  const doneRef = useRef(false);
+  useEffect(() => { if (step !== 'thanks') doneRef.current = false; }, [step]);
+  const done = (home = false) => {
+    if (doneRef.current) return;   // dvojklik: jedno zatvorenie, jeden krok do histórie
+    doneRef.current = true;
+    setHomeEnd(home); if (declared) void foundClose(declared).catch(() => {}); go('thanks');
+  };
 
   // ── 10 · ďakujeme (web: e-mail) ──────────────────────────────────────────
   const [mail, setMail] = useState('');
   const [mailOk, setMailOk] = useState(false);
   const [mailErr, setMailErr] = useState('');
+  const [mailBusy, setMailBusy] = useState(false);
+  const mailRef = useRef(false);
   const sendMail = async () => {
-    if (!declared) return;
-    setMailErr('');
+    if (!declared || mailRef.current) return;
+    mailRef.current = true; setMailBusy(true); setMailErr('');
     try { await foundEmail(declared, mail.trim()); setMailOk(true); } catch { setMailErr(s('pack.sos.found.error')); }
+    finally { mailRef.current = false; setMailBusy(false); }
   };
 
   const phoneOf = (x: string) => x.replace(/[^\d+]/g, '');
@@ -277,14 +338,15 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           <h1 className="sos-h2">{s('pack.sos.found.loc.title')}</h1>
           <p className="sos-p">{s('pack.sos.found.loc.hint')}</p>
           <div className="fnd-map">
-            <PickMap center={center} zoom={gps ? 14 : 7} pt={pt} onPick={pick} locateTick={locateTick} onTiles={(ok) => setMapFail(!ok)} />
+            <PickMap center={center} zoom={gps ? 14 : 7} pt={pt} onPick={declared ? () => {} : pick} locateTick={locateTick} onTiles={(ok) => setMapFail(!ok)} />
             <MapAttribution />
           </div>
           {/* Pod mapou, nie na nej: na webe prebíjalo `.sos-cta` šírku a tlačidlo zakrylo mapu aj zoom. */}
-          <button type="button" className="sos-cta sos-cta--ghost sos-cta--sm" onClick={locate}><MyLocIcon size={24} />{s('pack.sos.new.myLocation')}</button>
+          <button type="button" className="sos-cta sos-cta--ghost sos-cta--sm" disabled={!!declared} onClick={locate}><MyLocIcon size={24} />{s('pack.sos.new.myLocation')}</button>
+          {declared && <p className="sos-small" role="status">{s('pack.sos.found.home.locked')}</p>}
           {mapFail && <p className="sos-err">{s('pack.sos.new.mapFail')}</p>}
           <label className="sos-field"><span>{s('pack.sos.found.loc.place')}</span>
-            <input className="pf-field" value={place} maxLength={200} placeholder={s('pack.sos.found.loc.placeHint')} onChange={(e) => { placeTouched.current = true; setPlace(e.target.value); }} />
+            <input className="pf-field" value={place} maxLength={200} readOnly={!!declared} placeholder={s('pack.sos.found.loc.placeHint')} onChange={(e) => { placeTouched.current = true; setPlace(e.target.value); }} />
           </label>
           {locErr && <p className="sos-err">{locErr}</p>}
           <button type="button" className="sos-cta" onClick={confirmPlace}>{s('pack.sos.found.loc.confirm')}</button>
@@ -302,7 +364,10 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           {photoErr && <p className="sos-err">{photoErr}</p>}
           <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} data-testid="found-cam" />
           <input ref={galRef} type="file" accept="image/*" hidden onChange={onPhoto} data-testid="found-gal" />
-          {photoUrl ? (
+          {declared && <p className="sos-small" role="status">{s('pack.sos.found.home.locked')}</p>}
+          {declared ? (
+            <button type="button" className="sos-cta" onClick={() => go('seen')}>{s('pack.sos.found.continue')}</button>
+          ) : photoUrl ? (
             <>
               <button type="button" className="sos-cta" onClick={() => go('seen')}>{s('pack.sos.found.continue')}</button>
               <button type="button" className="sos-cta sos-cta--ghost" disabled={photoBusy} onClick={() => camRef.current?.click()}>{s('pack.sos.found.photo.change')}</button>
@@ -411,7 +476,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
                   {m.photo ? <span className="sos-ph" style={{ backgroundImage: `url(${sizedUrl(m.photo, 96)})` }} /> : <SosAvatarNone breed={m.breed} cls="sos-ph" />}
                   <span className="grow">
                     <b>{m.dog_name}</b>
-                    <small>{[m.breed ? breedLabel(m.breed) : null, m.color, s('pack.sos.found.match.km', { km: km(m.distance_km) })].filter(Boolean).join(' · ')}</small>
+                    <small>{[m.breed ? breedLabel(m.breed) : null, colorWord(m.color, s as SosT), s('pack.sos.found.match.km', { km: km(m.distance_km) })].filter(Boolean).join(' · ')}</small>
                   </span>
                   <span className="pk-pill" style={{ fontSize: PACK_TEXT.micro, fontWeight: 600 }}>{s('pack.sos.found.match.badge')}</span>
                 </button>
@@ -429,7 +494,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           </div>
           <h1 className="sos-h2">{s('pack.sos.found.owner.title')}</h1>
           <button type="button" className="sos-cta sos-cta--red" onClick={() => setPop(true)}>{s('pack.sos.found.owner.call')}</button>
-          <button type="button" className="sos-cta sos-cta--tint" disabled={sent} onClick={sendWhere}>{s('pack.sos.found.owner.send')}</button>
+          <button type="button" className="sos-cta sos-cta--tint" disabled={sent || sending} onClick={sendWhere}>{s(photoUrl ? 'pack.sos.found.owner.send' : 'pack.sos.found.owner.sendPlain')}</button>
           {sent && <p className="sos-p" role="status">{s('pack.sos.found.owner.sent')}</p>}
           {sendErr && <p className="sos-err">{sendErr}</p>}
           <p className="sos-p">{s('pack.sos.found.owner.stay')}</p>
@@ -458,17 +523,30 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
             <p className="sos-small">{s('pack.sos.found.home.contactHint')}</p>
             <div className="fnd-fields">
               <label className="sos-field"><span>{s('pack.sos.found.home.phone')}</span>
-                <input className="pf-field" type="tel" inputMode="tel" autoComplete="tel" value={cPhone} maxLength={20} placeholder="+421 900 000 000" onChange={(e) => setCPhone(e.target.value)} />
+                <input className="pf-field" type="tel" inputMode="tel" autoComplete="tel" value={cPhone} maxLength={20} readOnly={!!declared} placeholder="+421 900 000 000" onChange={(e) => setCPhone(e.target.value)} />
               </label>
               <label className="sos-field"><span>{s('pack.sos.found.home.email')}</span>
-                <input className="pf-field" type="email" inputMode="email" autoComplete="email" value={cEmail} maxLength={200} onChange={(e) => setCEmail(e.target.value)} />
+                <input className="pf-field" type="email" inputMode="email" autoComplete="email" value={cEmail} maxLength={200} readOnly={!!declared && (mailSet || addedMail)} placeholder={declared && !mailSet ? 'name@example.com' : undefined} onChange={(e) => setCEmail(e.target.value)} />
               </label>
             </div>
+            {declared && !mailSet && !addedMail && (
+              <button type="button" className="sos-cta sos-cta--tint" disabled={!cEmail.includes('@') || addMailBusy} onClick={addMail}>{s('pack.sos.found.thanks.emailBtn')}</button>
+            )}
+            {addedMail && <p className="sos-p" role="status">{s('pack.sos.found.thanks.emailOk')}</p>}
           </SosCard>
           {err && <p className="sos-err">{err}</p>}
-          <p className="sos-small">{s('pack.sos.found.home.publishHint')}</p>
-          <button type="button" className="sos-cta" disabled={busy} onClick={publish}>{busy ? s('pack.sos.found.home.publishing') : s('pack.sos.found.home.publish')}</button>
-          <button type="button" className="sos-cta sos-cta--ghost" onClick={() => go('ok')}>{s('pack.sos.found.home.skip')}</button>
+          {declared ? (
+            <>
+              <p className="sos-small">{s('pack.sos.found.home.locked')}{!mailSet && !addedMail ? ` ${s('pack.sos.found.home.lockedEmail')}` : ''}</p>
+              <button type="button" className="sos-cta" onClick={() => go('ok')}>{s('pack.sos.found.continue')}</button>
+            </>
+          ) : (
+            <>
+              <p className="sos-small">{s('pack.sos.found.home.publishHint')}</p>
+              <button type="button" className="sos-cta" disabled={busy} onClick={publish}>{busy ? s('pack.sos.found.home.publishing') : s('pack.sos.found.home.publish')}</button>
+              <button type="button" className="sos-cta sos-cta--ghost" onClick={() => go('ok')}>{s('pack.sos.found.home.skip')}</button>
+            </>
+          )}
         </>
       );
       case 'ok': return (
@@ -508,7 +586,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
         <>
           <h1 className="sos-h2" style={{ textAlign: 'center' }}>{s(homeEnd ? 'pack.sos.found.thanks.title' : 'pack.sos.found.thanks.titleSafe')}</h1>
           <p className="sos-p" style={{ textAlign: 'center' }}>{sent ? s('pack.sos.found.thanks.sent') : s('pack.sos.found.thanks.text')}</p>
-          {web && declared && (
+          {web && declared && !mailSet && !addedMail && (
             <SosCard>
               <h2 className="sos-eyebrow">{s('pack.sos.found.thanks.emailTitle')}</h2>
               {mailOk ? <p className="sos-p" role="status">{s('pack.sos.found.thanks.emailOk')}</p> : (
@@ -518,7 +596,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
                     <input className="pf-field" type="email" inputMode="email" autoComplete="email" value={mail} maxLength={200} onChange={(e) => setMail(e.target.value)} />
                   </label>
                   {mailErr && <p className="sos-err">{mailErr}</p>}
-                  <button type="button" className="sos-cta sos-cta--tint" disabled={!mail.includes('@')} onClick={sendMail}>{s('pack.sos.found.thanks.emailBtn')}</button>
+                  <button type="button" className="sos-cta sos-cta--tint" disabled={!mail.includes('@') || mailBusy} onClick={sendMail}>{s('pack.sos.found.thanks.emailBtn')}</button>
                 </>
               )}
             </SosCard>
@@ -530,7 +608,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
               <button type="button" className="sos-cta" onClick={() => navigate('/join')}>{s('pack.sos.found.thanks.inviteBtn')}</button>
             </SosCard>
           )}
-          <button type="button" className="sos-cta sos-cta--ghost" onClick={exit}>{s('pack.sos.found.thanks.done')}</button>
+          <button type="button" className="sos-cta sos-cta--ghost" onClick={leave}>{s('pack.sos.found.thanks.done')}</button>
         </>
       );
     }

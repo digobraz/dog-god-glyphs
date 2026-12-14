@@ -3,7 +3,7 @@
 // „To je on!“: `found_claim` zapíše, že sa majiteľ ozval, a server pošle nálezcovi správu (push alebo mail s odkazom na `/lost/<slug>`);
 // ak nálezca nechal telefón, ukáže sa hneď (`found_phone` cez edge; server ho vydá len po claime, majiteľovi aktívnej straty v okolí). Bez kontaktu nález ostáva na pohľad.
 // Žiadny nový vzhľad: karta `PACK_BOX.card`, riadky `sos-*`, odznak ako pri pátraniach.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/i18n/LanguageContext';
 import { intlLocale } from '@/i18n/bcp47';
 import { foundClaim, foundErrorCode, foundNear, foundPhone, type FoundNearRow } from '@/lib/found';
@@ -32,14 +32,16 @@ export default function FoundNear({ lostId, name, gender }: { lostId: string; la
   const km = (x: number) => (x < 1 ? kmText(x, intlLocale(lang)) : String(Math.round(x)));
   const vis = rows.filter((r) => !hidden.includes(r.id));
   if (!vis.length) return null;
+  const busyRef = useRef(false);   // zámok hneď pri kliknutí: dvojklik nesmie spustiť dva claimy
   const yes = async (r: FoundNearRow) => {
-    setBusy(r.id); setErr('');
+    if (busyRef.current) return;
+    busyRef.current = true; setBusy(r.id); setErr('');
     try {
       await foundClaim(r.id, lostId);
       const phone = await foundPhone(r.id, lostId).catch(() => null);
       setClaimed((c) => ({ ...c, [r.id]: { phone } }));
     } catch (e) { setErr(foundErrorCode(e) === 'rate_limited' ? s('pack.sos.err.rate_limited') : s('pack.sos.error')); }
-    finally { setBusy(null); }
+    finally { busyRef.current = false; setBusy(null); }
   };
   return (
     <SosCard>

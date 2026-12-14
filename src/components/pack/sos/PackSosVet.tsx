@@ -315,10 +315,12 @@ export default function PackSosVet() {
             </div>
           ) : (() => {
             const next = on.find((r) => r.p.id !== called && !r.p.clientsOnly && !r.p.home);
+            // ten istý zdroj vzdialenosti ako zoznam pod tým: cesta autom, ak ju máme, inak vzdušnou čiarou
+            const nextKm = (r: NonNullable<typeof next>) => (drive[r.p.id] ? kmText(drive[r.p.id].lengthM / 1000, loc) : r.air !== null ? kmText(r.air, loc) : '');
             return next ? (
               <>
                 <h2 className="sos-eyebrow">{s('pack.sos.found.vet.tryNext')}</h2>
-                <p className="sos-p"><b>{s('pack.sos.found.vet.next', { name: next.p.name, km: next.km ?? '' })}</b></p>
+                <p className="sos-p"><b>{s('pack.sos.found.vet.next', { name: next.p.name, km: nextKm(next) })}</b></p>
                 <a className="sos-cta" href={`tel:${telAt(next.p, now).replace(/\s/g, '')}`} onClick={() => { setCalled(next.p.id); setCallAsk(false); setNoAnswer(false); }}>{s('pack.sos.er.callBtn')}</a>
               </>
             ) : (
