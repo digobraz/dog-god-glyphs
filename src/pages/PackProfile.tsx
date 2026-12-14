@@ -1598,7 +1598,8 @@ function DogEditRow({ dog, attrs, onDogId }: { dog: PackDogFull; attrs: DogProfi
   const t = useT();
   const tx = (key: string, fallback: string) => { const v = t(key); return v === key ? fallback : v; };
   const angel = dog.life_status === 'deceased';
-  const tags = attrs?.tags?.temperament ?? [];
+  // Zlý údaj v DB (text namiesto zoznamu, E2E 13. 12. 2026) zhodil celý profil — ber len zoznam.
+  const tags = Array.isArray(attrs?.tags?.temperament) ? attrs!.tags!.temperament! : [];
   const toggleTag = (g: DogTemperamentTag) => {
     const next = tags.includes(g) ? tags.filter((x) => x !== g) : [...tags, g];
     saveDogAttrs(dog.id, { tags: { temperament: next, trail: attrs?.tags?.trail ?? [] } });

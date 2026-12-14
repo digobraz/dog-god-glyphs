@@ -1088,7 +1088,8 @@ export function MeDogRow({ dog, attrs, onClose, onDogId, tx }: {
   const name = dog.dog_name ?? '';
   const num = dog.pack_number != null ? <span className="me-no">#{dog.pack_number}</span> : null;
   const bio = attrs?.bio?.trim();
-  const tags = attrs?.tags?.temperament ?? [];
+  // Zlý údaj v DB (text namiesto zoznamu, E2E 13. 12. 2026) zhodil celý profil — ber len zoznam.
+  const tags: string[] = Array.isArray(attrs?.tags?.temperament) ? attrs!.tags!.temperament! : [];
   return (
     <div className={`me-drow${flip ? ' flip' : ''}`}>
       <button type="button" className="me-dp" onClick={onClose} aria-label={tx('pack.me.closeDogs', 'Hide dogs')}>

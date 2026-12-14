@@ -537,7 +537,7 @@ export function DogGateRows({ dog, attrs: a, tx, onlyMissing = false }: {
 }) {
   const opt = (v?: string | null) => (v ? tx(`pack.dogCard.opt.${v}`, v) : '');
   const setCard = (patch: Partial<DogProfileAttrs['card']>) => void saveDogAttrs(dog.id, { card: { ...a.card, ...patch } });
-  const temper = a.tags.temperament ?? [];
+  const temper = Array.isArray(a.tags.temperament) ? a.tags.temperament : [];
   const show = (todo: boolean) => !onlyMissing || todo;
   return (
     <>
