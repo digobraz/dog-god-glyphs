@@ -219,7 +219,7 @@ export function FlowRevealScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_INTRO_CSS}{FLOW_CARVE_CSS}{FLOW_GLYPH_CSS}{FLOW_DOG_CSS}{REVEAL_CSS}{REVEAL_P3D_CSS}</style>
+      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_INTRO_CSS}{FLOW_CARVE_CSS}{FLOW_GLYPH_CSS}{FLOW_DOG_CSS}{REVEAL_CSS}{REVEAL_P3D_CSS}{REVEAL_KB_CSS}</style>
       <input
         ref={hiddenInputRef}
         type="text"
@@ -413,8 +413,9 @@ export function FlowRevealScreen() {
                 <p role="alert" className="hf-alert">{t('heroglyph.flow.revealNew.msgRequired', { dogName })}</p>
               )}
               {appErr && <p role="alert" className="hf-alert">{appErr}</p>}
-              <button type="button" className="hf-cta hf-dock" onClick={goOn} disabled={appBusy}>
-                {t('heroglyph.flow.breed.continue')}
+              <button type="button" className="hf-cta hf-dock" onClick={goOn} disabled={appBusy} aria-busy={appBusy}>
+                {/* Zápis krstu trvá pár sekúnd — bez zmeny textu to vyzeralo pokazené (Matej 14. 12.: *„len čakanie… a nič“*). */}
+                {appBusy ? ((v) => (v === 'pack.diary.saving' ? '…' : v))(t('pack.diary.saving')) : t('heroglyph.flow.breed.continue')}
               </button>
             </div>
           </motion.div>
@@ -708,4 +709,13 @@ html[data-flow-full] .hf-pale .rv-stack .hf-cta { text-transform: uppercase; let
   html[data-flow-full] .hf-pale .rv-stack .rv-ta { height: 80px; }
   html[data-flow-full] .hf-pale .rv-stack .rv-orn { padding: 20px 28px; }
 }
+`;
+
+/* ── KLÁVESNICA PRI ODKAZE (14. 12. 2026, Matej: *„klávesnica aj pri odkaze je zlá… nie je pod ňou vidno, čo píšeme;
+   logika by mala byť, že vytlačí obsah hore“*). Obrazovka sa pri klávesnici už skracuje (--flow-kb, flowP3dSkin),
+   ale heroglyf s rámom zaberal celú zvyšnú výšku a pole ostalo pod klávesnicou. Kým je klávesnica hore (html.kb-open),
+   rám heroglyfu, Hektor a vedľajšie vety idú preč — nad klávesnicou ostane nadpis, pole, počítadlo a Pokračovať. */
+const REVEAL_KB_CSS = `
+html.kb-open .rv-col :is(.rv-hero, .rv-orn, .rv-glyph, .rv-sub, .rv-where) { display: none !important; }
+html.kb-open .rv-col .rv-h1 { margin-top: 8px; }
 `;
