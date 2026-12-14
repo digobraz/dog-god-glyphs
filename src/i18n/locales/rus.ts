@@ -9188,7 +9188,7 @@ export const rus: Partial<Dict> = {
   "onboard.needs.otherSub": "своими словами",
   "onboard.needs.otherPh": "Своими словами",
   "onboard.count.yearsTitle": "Годы службы",
-  "onboard.count.yearsWhy": "Сложи все годы.",
+  "onboard.count.yearsWhy": "Посчитай все годы, когда у тебя была собака, с детства до сегодняшнего дня. Не только с последней, со всеми.",
   "krst.whoAria": "Кто такой Hekthor?",
   "krst.egyptAria": "Вдохновлено Древним Египтом",
   "krst.glyphAlt": "HEROGLYPH Hekthor",

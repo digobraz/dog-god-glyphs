@@ -6496,7 +6496,7 @@ export const chn: Partial<Dict> = {
   "onboard.needs.otherSub": "自己写",
   "onboard.needs.otherPh": "用你自己的话写",
   "onboard.count.yearsTitle": "服侍年限",
-  "onboard.count.yearsWhy": "把所有年数加起来。",
+  "onboard.count.yearsWhy": "把你养狗的所有年份都算上，从童年到今天。不只是最后一只，而是所有的狗。",
   "krst.whoAria": "Hekthor 是谁？",
   "krst.egyptAria": "灵感来自古埃及",
   "krst.glyphAlt": "Hekthor 的 Heroglyph",

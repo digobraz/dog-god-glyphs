@@ -10023,7 +10023,7 @@ export const en = {
   'onboard.needs.otherSub': "your own words",
   'onboard.needs.otherPh': "Your own words",
   'onboard.count.yearsTitle': "Years of service",
-  'onboard.count.yearsWhy': "Add up all the years.",
+  'onboard.count.yearsWhy': "Count every year you have had a dog, from childhood until today. Not just with the last one, with all of them.",
   // KRST (12. 12. 2026) — úvod, odhalenie, Čo si získal (`components/screens/KrstScreens.tsx`).
   'krst.whoAria': "Who is Hekthor?",
   'krst.egyptAria': "Inspired by ancient Egypt",

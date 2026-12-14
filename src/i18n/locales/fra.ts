@@ -9207,7 +9207,7 @@ export const fra: Partial<Dict> = {
   "onboard.needs.otherSub": "avec tes mots",
   "onboard.needs.otherPh": "Avec tes propres mots",
   "onboard.count.yearsTitle": "Années de service",
-  "onboard.count.yearsWhy": "Additionne toutes les années.",
+  "onboard.count.yearsWhy": "Compte toutes les années où tu as eu un chien, depuis l’enfance jusqu’à aujourd’hui. Pas seulement avec le dernier, avec tous.",
   "krst.whoAria": "Qui est Hekthor ?",
   "krst.egyptAria": "Inspiré de l’Égypte ancienne",
   "krst.glyphAlt": "Le heroglyph de Hekthor",

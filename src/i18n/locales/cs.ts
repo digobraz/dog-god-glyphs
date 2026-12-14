@@ -9853,7 +9853,7 @@ export const cs: Partial<Dict> = {
   "onboard.needs.otherSub": "vlastními slovy",
   "onboard.needs.otherPh": "Tvými vlastními slovy",
   "onboard.count.yearsTitle": "Roky ve službě",
-  "onboard.count.yearsWhy": "Sečti všechny roky.",
+  "onboard.count.yearsWhy": "Sečti všechny roky, kdy jsi měl psa, od dětství až po dnešek. Nejen s tím posledním, se všemi.",
   "krst.whoAria": "Kdo je Hekthor?",
   "krst.egyptAria": "Inspirováno starověkým Egyptem",
   "krst.glyphAlt": "Hekthorův heroglyph",

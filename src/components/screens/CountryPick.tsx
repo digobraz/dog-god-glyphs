@@ -4,6 +4,7 @@ import { countryFlag, countryISO2 } from '@/lib/countryGeo';
 import { FlagCircle } from '@/components/pack/FlagCircle';
 import { countryLabel } from '@/lib/countryOptions';
 import { useLang, useT } from '@/i18n/LanguageContext';
+import { keyboardInset } from '@/lib/keyboardInset';
 
 // ════════════════════════════════════════════════════════════════════════════
 // VÝBER KRAJINY, DO KTORÉHO SA DÁ PÍSAŤ
@@ -116,13 +117,20 @@ export function CountryPick({ value, onChange, placeholder }: CountryPickProps) 
   const place = () => {
     const r = wrapRef.current?.getBoundingClientRect();
     if (!r) return;
-    let floor = window.visualViewport?.height ?? window.innerHeight;
+    // 🔴 KLÁVESNICA (14. 12. 2026, Matej so snímkou z appky: *„do políčka sa píše, otvorí sa klávesnica aj dropdown,
+    //    ale nie je vidno výber“*). Ponuka sa otvorila NADOL pod klávesnicu: meranie bežalo pri fokuse, keď klávesnica
+    //    ešte nebola hore, a v appke sa neskôr nemusí ozvať `resize`. Teraz: viditeľné okno = offsetTop + height,
+    //    na dotykovom displeji sa s klávesnicou ráta VOPRED (zaberie ~45 % výšky) a meria sa znova počas jej nábehu.
+    const vv = window.visualViewport;
+    const top0 = vv?.offsetTop ?? 0;
+    let floor = top0 + (vv?.height ?? window.innerHeight);
+    if (keyboardInset() === 0 && window.matchMedia?.('(pointer: coarse)').matches) floor = Math.min(floor, top0 + window.innerHeight * 0.55);
     document.querySelectorAll('.hf-dock, .vs-dock, .hf-hint').forEach((el) => {
       const b = el.getBoundingClientRect();
       if (b.height > 0 && b.top >= r.bottom) floor = Math.min(floor, b.top);
     });
     const below = floor - r.bottom - 14;
-    const above = r.top - 14;
+    const above = r.top - top0 - 14;
     const useUp = below < 150 && above > below;
     setUp(useUp);
     setRoom(Math.max(120, Math.min(MENU_MAX, useUp ? above : below)));
@@ -132,7 +140,10 @@ export function CountryPick({ value, onChange, placeholder }: CountryPickProps) 
     const vv = window.visualViewport;
     const again = () => window.setTimeout(place, 60);
     vv?.addEventListener('resize', again);
-    return () => vv?.removeEventListener('resize', again);
+    vv?.addEventListener('scroll', again);
+    // Nábeh klávesnice trvá ~300 ms; appka nemusí poslať `resize` — zmeraj znova aj natvrdo.
+    const timers = [120, 350, 700].map((ms) => window.setTimeout(place, ms));
+    return () => { vv?.removeEventListener('resize', again); vv?.removeEventListener('scroll', again); timers.forEach(clearTimeout); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 

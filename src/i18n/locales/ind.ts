@@ -6501,7 +6501,7 @@ export const ind: Partial<Dict> = {
   "onboard.needs.otherSub": "अपने शब्दों में",
   "onboard.needs.otherPh": "अपने शब्दों में लिखें",
   "onboard.count.yearsTitle": "सेवा के साल",
-  "onboard.count.yearsWhy": "सारे साल जोड़ लें।",
+  "onboard.count.yearsWhy": "बचपन से आज तक, जितने साल आपके पास कुत्ता रहा, वे सब गिनें। सिर्फ़ आख़िरी वाले के साथ नहीं, सबके साथ।",
   "krst.whoAria": "Hekthor कौन है?",
   "krst.egyptAria": "प्राचीन मिस्र से प्रेरित",
   "krst.glyphAlt": "Hekthor का Heroglyph",

@@ -6496,7 +6496,7 @@ export const ara: Partial<Dict> = {
   "onboard.needs.otherSub": "بكلماتك",
   "onboard.needs.otherPh": "بكلماتك الخاصة",
   "onboard.count.yearsTitle": "سنوات الخدمة",
-  "onboard.count.yearsWhy": "اجمع كل السنوات.",
+  "onboard.count.yearsWhy": "احسب كل السنوات التي كان لديك فيها كلب، منذ الطفولة حتى اليوم. ليس مع الأخير فقط، بل مع كلهم.",
   "krst.whoAria": "من هو Hekthor؟",
   "krst.egyptAria": "مستوحى من مصر القديمة",
   "krst.glyphAlt": "HEROGLYPH الخاص بـ Hekthor",

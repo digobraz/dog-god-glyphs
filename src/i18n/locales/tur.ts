@@ -6499,7 +6499,7 @@ export const tur: Partial<Dict> = {
   "onboard.needs.otherSub": "kendi sözlerinle",
   "onboard.needs.otherPh": "Kendi sözlerinle",
   "onboard.count.yearsTitle": "Hizmet yılları",
-  "onboard.count.yearsWhy": "Bütün yılları topla.",
+  "onboard.count.yearsWhy": "Çocukluğundan bugüne köpeğin olduğu bütün yılları say. Sadece sonuncusuyla değil, hepsiyle.",
   "krst.whoAria": "Hekthor kim?",
   "krst.egyptAria": "Antik Mısır'dan esinlenildi",
   "krst.glyphAlt": "Hekthor'un HEROGLYPH'i",

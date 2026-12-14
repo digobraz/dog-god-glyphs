@@ -6496,7 +6496,7 @@ export const jpn: Partial<Dict> = {
   "onboard.needs.otherSub": "自由に記入",
   "onboard.needs.otherPh": "自由に書いてください",
   "onboard.count.yearsTitle": "奉仕の年数",
-  "onboard.count.yearsWhy": "すべての年数を足してください。",
+  "onboard.count.yearsWhy": "子どもの頃から今日まで、犬と暮らしたすべての年を数えてください。最後の一匹だけでなく、すべての犬と。",
   "krst.whoAria": "Hekthorとは？",
   "krst.egyptAria": "古代エジプトに着想を得て",
   "krst.glyphAlt": "HekthorのHeroglyph",

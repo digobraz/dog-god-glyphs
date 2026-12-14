@@ -9190,7 +9190,7 @@ export const pol: Partial<Dict> = {
   "onboard.needs.otherSub": "własnymi słowami",
   "onboard.needs.otherPh": "Własnymi słowami",
   "onboard.count.yearsTitle": "Lata służby",
-  "onboard.count.yearsWhy": "Zsumuj wszystkie lata.",
+  "onboard.count.yearsWhy": "Policz wszystkie lata, kiedy miałeś psa, od dzieciństwa do dziś. Nie tylko z tym ostatnim, ze wszystkimi.",
   "krst.whoAria": "Kim jest Hekthor?",
   "krst.egyptAria": "Inspirowane starożytnym Egiptem",
   "krst.glyphAlt": "Heroglyph Hekthora",

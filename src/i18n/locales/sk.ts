@@ -9716,7 +9716,7 @@ export const sk: Partial<Dict> = {
   'onboard.needs.otherSub': "vlastné slová",
   'onboard.needs.otherPh': "Tvoje vlastné slová",
   'onboard.count.yearsTitle': "Roky v službe",
-  'onboard.count.yearsWhy': "Koľko rokov svojho života máš psa?",
+  'onboard.count.yearsWhy': "Spočítaj všetky roky, keď si mal psa, od detstva až po dnes. Nielen s tým posledným, so všetkými.",
   // KRST (12. 12. 2026) — úvod, odhalenie, Čo si získal (`components/screens/KrstScreens.tsx`).
   'krst.whoAria': "Kto je Hekthor?",
   'krst.egyptAria': "Inšpirované starovekým Egyptom",

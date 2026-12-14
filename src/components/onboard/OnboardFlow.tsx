@@ -784,7 +784,7 @@ export function OnboardFlow() {
         {/* Matej 12. 12.: *„pod tým bude blok na celú šírku: Počet rokov v službe"* — roky ako SLUŽOBNÍK. */}
         <div className="ob-years">
           <img src={`/icons/pack/rank/servant-${onb.yearsSet ? tier : 0}.webp`} alt="" />
-          <span className="tx"><b>{tx('count.yearsTitle', 'Years of service')}</b><small>{tx('count.yearsWhy', 'Remember how many years you have spent as a servant to your dogs. Add up all the years…')}</small></span>
+          <span className="tx"><b>{tx('count.yearsTitle', 'Years of service')}</b><small>{tx('count.yearsWhy', 'Count every year you have had a dog, from childhood until today. Not just with the last one, with all of them.')}</small></span>
           <PaleSelect width={92} value={onb.yearsSet ? y : ''} ariaLabel={tx('count.yearsTitle', 'Years of service')} options={yearOpts}
             onChange={(v) => v !== '' && setOnb({ years: +v, yearsSet: true })} />
         </div>

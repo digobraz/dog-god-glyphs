@@ -6499,7 +6499,7 @@ export const kor: Partial<Dict> = {
   "onboard.needs.otherSub": "직접 입력",
   "onboard.needs.otherPh": "직접 적어 주세요",
   "onboard.count.yearsTitle": "섬김의 햇수",
-  "onboard.count.yearsWhy": "모든 햇수를 더해 주세요.",
+  "onboard.count.yearsWhy": "어린 시절부터 오늘까지 개와 함께한 모든 해를 세어 보세요. 마지막 개만이 아니라 모든 개와 함께한 해를요.",
   "krst.whoAria": "Hekthor는 누구인가요?",
   "krst.egyptAria": "고대 이집트에서 영감을 받음",
   "krst.glyphAlt": "Hekthor의 Heroglyph",
