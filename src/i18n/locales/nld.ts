@@ -5853,6 +5853,7 @@ export const nld: Partial<Dict> = {
   'appEntry.code.enter': "BINNENGAAN",
   'appEntry.code.again': "Opnieuw sturen",
   'appEntry.code.paste': "Code plakken",
+  'appEntry.code.pasteHint': "Houd het codeveld ingedrukt en tik op Plak.",
   'appEntry.code.other': "Ander hondennummer",
   'appEntry.code.sent': "Verstuurd. Kijk in je inbox.",
   'appEntry.err.notFound': "Dit nummer staat niet op de muur.",

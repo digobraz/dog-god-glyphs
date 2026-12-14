@@ -6974,6 +6974,7 @@ export const en = {
   'appEntry.code.enter': "ENTER",
   'appEntry.code.again': "Send again",
   'appEntry.code.paste': "Paste code",
+  'appEntry.code.pasteHint': "Press and hold the code field, then tap Paste.",
   'appEntry.code.other': "Different dog number",
   'appEntry.code.sent': "Sent. Check your inbox.",
   'appEntry.gate2.guard': 'gatekeeper',

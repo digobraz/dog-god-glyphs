@@ -6000,6 +6000,7 @@ export const pol: Partial<Dict> = {
   'appEntry.code.enter': "WEJDŹ",
   'appEntry.code.again': "Wyślij ponownie",
   'appEntry.code.paste': "Wklej kod",
+  'appEntry.code.pasteHint': "Przytrzymaj pole kodu i stuknij Wklej.",
   'appEntry.code.other': "Inny numer psa",
   'appEntry.code.sent': "Wysłane. Sprawdź skrzynkę.",
   'appEntry.err.notFound': "Tego numeru nie ma na ścianie.",

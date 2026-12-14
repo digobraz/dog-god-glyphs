@@ -6667,6 +6667,7 @@ export const sk: Partial<Dict> = {
   'appEntry.code.enter': "VSTÚPIŤ",
   'appEntry.code.again': "Poslať znova",
   'appEntry.code.paste': "Vložiť kód",
+  'appEntry.code.pasteHint': "Podrž prst na poli s kódom a ťukni na Vložiť.",
   'appEntry.code.other': "Iné číslo psa",
   'appEntry.code.sent': "Poslané. Pozri schránku.",
   'appEntry.gate2.guard': 'strážca brány',

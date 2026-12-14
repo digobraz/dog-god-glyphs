@@ -5998,6 +5998,7 @@ export const rus: Partial<Dict> = {
   'appEntry.code.enter': "ВОЙТИ",
   'appEntry.code.again': "Отправить снова",
   'appEntry.code.paste': "Вставить код",
+  'appEntry.code.pasteHint': "Удерживай поле кода и нажми «Вставить».",
   'appEntry.code.other': "Другой номер собаки",
   'appEntry.code.sent': "Отправлено. Проверь почту.",
   'appEntry.err.notFound': "Этого номера нет на стене.",

@@ -5850,6 +5850,7 @@ export const ara: Partial<Dict> = {
   'appEntry.code.enter': "ادخل",
   'appEntry.code.again': "إرسال مرة أخرى",
   'appEntry.code.paste': "لصق الرمز",
+  'appEntry.code.pasteHint': "اضغط مطولًا على حقل الرمز ثم اضغط لصق.",
   'appEntry.code.other': "رقم كلب آخر",
   'appEntry.code.sent': "تم الإرسال. تحقّق من بريدك.",
   'appEntry.err.notFound': "هذا الرقم غير موجود على الجدار.",

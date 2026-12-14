@@ -6020,6 +6020,7 @@ export const prt: Partial<Dict> = {
   'appEntry.code.enter': "ENTRAR",
   'appEntry.code.again': "Enviar de novo",
   'appEntry.code.paste': "Colar código",
+  'appEntry.code.pasteHint': "Mantém o dedo no campo do código e toca em Colar.",
   'appEntry.code.other': "Outro número de cão",
   'appEntry.code.sent': "Enviado. Vê a tua caixa de correio.",
   'appEntry.err.notFound': "Este número não está no muro.",

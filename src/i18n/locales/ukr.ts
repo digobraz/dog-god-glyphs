@@ -6016,6 +6016,7 @@ export const ukr: Partial<Dict> = {
   'appEntry.code.enter': "УВІЙТИ",
   'appEntry.code.again': "Надіслати ще раз",
   'appEntry.code.paste': "Вставити код",
+  'appEntry.code.pasteHint': "Утримуй поле коду й торкнись «Вставити».",
   'appEntry.code.other': "Інший номер собаки",
   'appEntry.code.sent': "Надіслано. Перевір пошту.",
   'appEntry.err.notFound': "Цього номера немає на стіні.",

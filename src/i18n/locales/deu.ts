@@ -6017,6 +6017,7 @@ export const deu: Partial<Dict> = {
   'appEntry.code.enter': "EINTRETEN",
   'appEntry.code.again': "Erneut senden",
   'appEntry.code.paste': "Code einfügen",
+  'appEntry.code.pasteHint': "Halte das Codefeld gedrückt und tippe auf Einsetzen.",
   'appEntry.code.other': "Andere Hundenummer",
   'appEntry.code.sent': "Gesendet. Schau in dein Postfach.",
   'appEntry.err.notFound': "Diese Nummer steht nicht an der Wand.",

@@ -879,6 +879,15 @@ export function OnboardFlow() {
       <div className="hf-block hf-carved"><span className="hf-carved-rim" aria-hidden /><div className="hf-plate">
         <input className="ob-code" inputMode="numeric" autoComplete="one-time-code" maxLength={pend?.codeLength || 6} value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={'•'.repeat(pend?.codeLength || 6)} />
+        {/* „Vložiť kód“ hneď pod poľom, nech ho klávesnica nezakryje (14. 12. 2026, ten istý recept ako brána appky). */}
+        {!code && <button type="button" className="pk-b3" style={{ width: '100%', height: 48, fontSize: 18 }} onMouseDown={(e) => e.preventDefault()} onClick={async () => {
+          const n = pend?.codeLength || 6;
+          try {
+            const c = (await navigator.clipboard.readText()).replace(/\D/g, '').slice(0, n);
+            if (c) { setErr(null); setCode(c); return; }
+          } catch { /* schránku iOS nevydal */ }
+          setErr(t('appEntry.code.pasteHint'));
+        }}>{t('appEntry.code.paste')}</button>}
         {err && <p className="ob-err">{err}</p>}
         <button type="button" className="hf-cta hf-dock" disabled={busy || code.length < (pend?.codeLength || 6)} onClick={verify}>{tx('pack.cta3', 'Create account')}</button>
         <button type="button" className="hf-skip" onClick={resend}>{tx('code.again', 'Send the code again')}</button>

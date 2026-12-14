@@ -6784,6 +6784,7 @@ export const cs: Partial<Dict> = {
   'appEntry.code.enter': "VSTOUPIT",
   'appEntry.code.again': "Poslat znovu",
   'appEntry.code.paste': "Vložit kód",
+  'appEntry.code.pasteHint': "Podrž prst na poli s kódem a ťukni na Vložit.",
   'appEntry.code.other': "Jiné číslo psa",
   'appEntry.code.sent': "Odesláno. Podívej se do schránky.",
   'appEntry.gate2.guard': 'strážce brány',

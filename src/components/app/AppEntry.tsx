@@ -321,10 +321,15 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
   const paste = async () => {
     try {
       const c = (await navigator.clipboard.readText()).replace(/\D/g, '').slice(0, N);
-      if (!c) return;
+      if (!c) { setErr(t('appEntry.code.pasteHint')); inputRef.current?.focus(); return; }
+      setErr('');
       setCode(c);
       if (c.length === N) void submit(c);
-    } catch { inputRef.current?.focus(); }
+    } catch {
+      // iOS niekedy schránku nevydá (alebo človek neťukol na systémové „Vložiť“) — pole dostane fokus a povie, čo urobiť.
+      setErr(t('appEntry.code.pasteHint'));
+      inputRef.current?.focus();
+    }
   };
 
   const resend = async () => {
@@ -384,25 +389,25 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
           </>
         )}
         {!(sent.save && fix) && <>
-        {/* Jedno skutočné pole pod N políčkami — kód z mailu sa dá vložiť naraz
-            a iOS ho ponúkne sám (`one-time-code`). */}
-        <label className="ae-code" style={{ ['--n' as string]: N }} onClick={() => inputRef.current?.focus()}>
-          {Array.from({ length: N }, (_, i) => (
-            <i key={i} className={`pf-field${i === code.length ? ' is-cur' : ''}${i === N / 2 - 1 ? ' is-half' : ''}`}>{code[i] ?? ''}</i>
-          ))}
-          <input
-            ref={inputRef} className="ae-code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus
-            aria-label={t('appEntry.code.title')} value={code}
-            onChange={(e) => {
-              const c = e.target.value.replace(/\D/g, '').slice(0, N);
-              setCode(c);
-              if (c.length === N) void submit(c);
-            }}
-          />
-        </label>
+        {/* KÓD = JEDNO VIDITEĽNÉ POLE (14. 12. 2026, Matej: *„po kliknutí na políčko kódu sa nezobrazí prilepiť, ani po dlhom
+            stlačení… celé prihlásenie kódom je zmätočné“*). Predtým ležalo pod nakreslenými okienkami NEVIDITEĽNÉ pole
+            (opacity .01) — iOS pri skrytom poli nedá ani „Vložiť“ pri podržaní, ani návrh kódu nad klávesnicou.
+            Teraz je to skutočné pole ako vo Vstupe (`.ob-code`): podržanie = Vložiť, iOS ponúkne kód z Mailu sám
+            (`one-time-code`), a „Vložiť kód“ stojí HNEĎ pod ním, aby ho klávesnica nezakryla. */}
+        <input
+          ref={inputRef} className="ae-code-field pf-field" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" autoFocus
+          aria-label={t('appEntry.code.title')} value={code} maxLength={N} placeholder={'•'.repeat(N)}
+          onChange={(e) => {
+            const c = e.target.value.replace(/\D/g, '').slice(0, N);
+            setCode(c);
+            if (c.length === N) void submit(c);
+          }}
+        />
+        {code.length === 0 && (
+          <button type="button" className="pk-b3 ae-paste" onMouseDown={(e) => e.preventDefault()} onClick={() => void paste()}>{t('appEntry.code.paste')}</button>
+        )}
         {err && <p className="ae-err" role="alert">{err}</p>}
         <button type="submit" className="ae-cta" disabled={code.length !== N || busy}>{sent.save ? t('appEntry.save.confirm') : t('appEntry.code.enter')}</button>
-        <button type="button" className="ae-link" onClick={paste}>{t('appEntry.code.paste')}</button>
         <button type="button" className="ae-link" onClick={resend} disabled={again}>
           {again ? t('appEntry.code.sent') : t('appEntry.code.again')}
         </button>
@@ -426,7 +431,6 @@ function PermStep({ onDone }: { onDone: () => void }) {
   const t = useT();
   // 🔴 AINUBIS predvolene VYPNUTÝ — súhlas s prístupom k údajom nesmie byť predklikaný (GDPR).
   const [on, setOn] = useState<Record<PermKey, boolean>>({ push: true, geo: true, ai: false });
-  const [openK, setOpenK] = useState<PermKey | null>(null);
 
   // 🔴 APPLE 5.1.1(iv) (zamietnutie 3. 12. 2026): po vysvetlení MUSÍ prísť systémové okno — žiadne „Neskôr“
   //    a žiadny vypínač, ktorý by ho preskočil. Áno/Nie povie človek až v systémovom okne iOS/Androidu.
@@ -444,38 +448,52 @@ function PermStep({ onDone }: { onDone: () => void }) {
     onDone();
   };
 
+  // Texty povolení sú v slovníkoch KAPITÁLKAMI (starý šat) — v bubline a riadkoch ich píšeme vetou, slovníky ostávajú.
+  const veta = (x: string) => x.charAt(0) + x.slice(1).toLocaleLowerCase();
   const row = (k: PermKey, icon: JSX.Element, title: JSX.Element | string, text: string, ai = false) => (
-    <div
-      className={`ae-perm${ai ? ' ae-perm--ai' : ''}${on[k] ? ' is-on' : ''}${openK === k ? ' is-open' : ''}`}
-      onClick={() => setOpenK((x) => (x === k ? null : k))}
-    >
+    <div className={`ae-pr${ai ? ' ae-pr--ai' : ''}${on[k] ? ' is-on' : ''}`}>
       {icon}
-      <span className="ae-perm-title">{title}</span>
-      {ai ? (
+      <span className="ae-pr-tx"><b>{title}</b><small>{text}</small></span>
+      {ai && (
         <button
-          type="button" role="switch" aria-checked={on[k]} className="ae-sw"
-          onClick={(e) => { e.stopPropagation(); setOn((o) => ({ ...o, [k]: !o[k] })); }}
+          type="button" role="switch" aria-checked={on[k]} aria-label="AINUBIS" className="ae-sw"
+          onClick={() => setOn((o) => ({ ...o, [k]: !o[k] }))}
         ><i /></button>
-      ) : <span />}
-      <small>{text}</small>
+      )}
     </div>
   );
 
+  // POVOLENIA V ŠATE BRÁNY (14. 12. 2026, Matej: *„po vstupe sa zobrazí zlá obrazovka s povoleniami… v starom brande“*) —
+  // tie isté prvky ako „Stoj!“ a „Mám účet“: AINUBIS s menovkou, bublina, riadky v papyruse P3D, lapisové 3D CTA dole.
+  // Vysvetlenie je vidno hneď (Apple 5.1.1: najprv vysvetlenie, potom systémové okno), nie až po ťuknutí.
   return (
-    <div className="ae-screen">
-      <div className="ae-body">
-        <p className="ae-eyebrow">{t('appEntry.perm.eyebrow')}</p>
-        <h1 className="ae-title ae-title--perm">{t('appEntry.perm.title')}</h1>
-        {row('push',
-          <span className="ae-ib"><HandTail size={22} /><em className="ae-dot ae-dot--b">3</em><em className="ae-dot ae-dot--r">2</em></span>,
-          t('appEntry.perm.push'), t('appEntry.perm.pushText'))}
-        {row('geo',
-          <span className="ae-ib"><img src="/icons/pack/world-grid.svg" alt="" /></span>,
-          t('appEntry.perm.geo'), t('appEntry.perm.geoText'))}
-        {row('ai',
-          <span className="ae-ib ae-ib--ai"><img src={ainubisFace} alt="" /></span>,
-          <span className="ae-ai-name"><span>AI</span>NUBIS</span>, t('appEntry.perm.aiText'), true)}
-        <button type="button" className="ae-cta ae-cta--perm" onClick={() => void finish()}>{t('appEntry.continue')}</button>
+    <div className="ae-screen ae-g2 ae-g2--perm">
+      <div className="ae-g2-top">
+        <div className="ae-g2-idt">
+          <img className="ae-g2-img ae-g2-img--sm" src="/icons/ainubis-pes.webp" alt="" draggable={false} />
+          <div className="ae-g2-who">
+            <span className="ae-g2-nm"><span>AI</span>NUBIS</span><i aria-hidden="true" />
+            <span className="ae-g2-rl">{t('appEntry.gate2.guard')}</span>
+          </div>
+        </div>
+        <div className="ae-g2-bub">
+          <h1 className="ae-g2-h"><b>{veta(t('appEntry.perm.title'))}</b></h1>
+          <p className="ae-g2-sub">{veta(t('appEntry.perm.eyebrow'))}</p>
+        </div>
+        <div className="ae-pr-list">
+          {row('push',
+            <span className="ae-ib"><HandTail size={22} /><em className="ae-dot ae-dot--b">3</em><em className="ae-dot ae-dot--r">2</em></span>,
+            veta(t('appEntry.perm.push')), t('appEntry.perm.pushText'))}
+          {row('geo',
+            <span className="ae-ib"><img src="/icons/pack/world-grid.svg" alt="" /></span>,
+            veta(t('appEntry.perm.geo')), t('appEntry.perm.geoText'))}
+          {row('ai',
+            <span className="ae-ib ae-ib--ai"><img src={ainubisFace} alt="" /></span>,
+            <span className="ae-ai-name"><span>AI</span>NUBIS</span>, t('appEntry.perm.aiText'), true)}
+        </div>
+      </div>
+      <div className="ae-g2-btns">
+        <button type="button" className="pk-b3 pk-b3--lapis ae-g2-cta" onClick={() => void finish()}>{t('appEntry.continue')}</button>
       </div>
     </div>
   );
@@ -720,14 +738,38 @@ const APP_ENTRY_CSS = `
 .ae-dog-name { margin-top: ${PACK_SPACE.xs}px; max-width: calc(var(--dw) + ${PACK_SPACE.lg}px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 700 ${PACK_TEXT.micro}px/1.2 'Cinzel Decorative', ${FONT_TITLE}; letter-spacing: .1em; color: ${LAB.ink}; }
 
-/* ── políčka kódu: N okienok nad jedným poľom ─────────────────────────── */
-.ae-code { position: relative; display: flex; gap: ${PACK_SPACE.xs}px;
-  justify-content: center; width: 100%; margin-bottom: ${PACK_SPACE.lg}px; cursor: text; }
-.ae-code i { flex: 0 1 36px; min-width: 0; height: 48px; border-radius: ${PACK_R.field}px; display: grid; place-items: center; font-style: normal;
-  font-size: ${PACK_TEXT.h2}px; color: ${LAB.ink}; }
-.ae-code i.is-half { margin-right: ${PACK_SPACE.sm}px; }
-.ae-code i.is-cur { border-color: ${LAPIS.edge}; box-shadow: 0 0 0 3px ${LAPIS.halo}; }
-.ae-code-input { position: absolute; inset: 0; opacity: .01; width: 100%; height: 100%; border: 0; font-size: ${PACK_TEXT.lead}px; color: transparent; caret-color: transparent; }
+/* ── kód: jedno viditeľné pole (14. 12. 2026) + „Vložiť kód“ hneď pod ním ── */
+.ae-code-field { width: 100%; height: 56px; box-sizing: border-box; margin-bottom: ${PACK_SPACE.md}px; padding: 0 ${PACK_SPACE.md}px;
+  border-radius: ${PACK_R.tile}px; text-align: center; font-family: ${FONT_UI}; font-weight: 600; font-size: ${PACK_TEXT.h1}px;
+  letter-spacing: .4em; text-indent: .4em; color: ${LAB.ink}; caret-color: ${LAPIS.edge}; }
+.ae-code-field::placeholder { color: ${LAB.inkMuted}; letter-spacing: .4em; }
+.ae-code-field:focus { outline: none; border-color: ${LAPIS.edge}; box-shadow: inset 0 1px 2px rgba(122,90,42,0.16), 0 0 0 3px ${LAPIS.halo}; }
+.ae-paste { width: 100%; height: 48px; margin-bottom: ${PACK_SPACE.lg}px; font-size: ${PACK_TEXT.lead}px; }
+
+/* ── povolenia v šate brány (14. 12. 2026): riadok = papyrus P3D, AINUBIS = jeho tmavý šat s cyan lemom ── */
+.ae-pr-list { width: 100%; display: flex; flex-direction: column; gap: ${PACK_SPACE.md}px; }
+.ae-pr { display: flex; align-items: center; gap: ${PACK_SPACE.md}px; padding: ${PACK_SPACE.md}px; text-align: left; box-sizing: border-box;
+  border-radius: ${PACK_R.card}px; background: var(--p3d-card); border: 2px solid var(--p3d-ink); box-shadow: 0 3px 0 var(--p3d-gold-solid); color: var(--p3d-ink); }
+.ae-pr .ae-ib { flex: none; }
+/* Nízky telefón (SE 667): zhustí sa obsah, nie scroll — CTA nesmie doliehať na riadok AINUBISA. */
+@media (max-height: 740px) {
+  .ae-g2--perm .ae-g2-top { gap: ${PACK_SPACE.md}px; }
+  .ae-g2--perm .ae-g2-img--sm { width: 88px; height: 88px; }
+  .ae-g2--perm .ae-g2-bub { padding: ${PACK_SPACE.sm}px ${PACK_SPACE.lg}px; }
+  .ae-g2--perm .ae-pr-list { gap: ${PACK_SPACE.sm}px; }
+  .ae-g2--perm .ae-pr { padding: ${PACK_SPACE.sm}px ${PACK_SPACE.md}px; }
+  .ae-g2--perm .ae-g2-btns { margin-top: ${PACK_SPACE.lg}px; }
+}
+.ae-pr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: ${PACK_SPACE.xs}px; }
+.ae-pr-tx b { font-family: ${FONT_UI}; font-weight: 700; font-size: ${PACK_TEXT.lead}px; line-height: 1.15; }
+.ae-pr-tx small { font: 400 ${PACK_TEXT.label}px/1.4 ${FONT_UI}; color: #5C3F1A; }
+.ae-pr--ai { background: linear-gradient(#0E1E2D,#050A11); border-color: ${AINUBIS.cyan}; box-shadow: 0 0 0 2px var(--p3d-ink), 0 4px 0 2px #1f4c52; color: #E6FAFF; }
+.ae-pr--ai .ae-pr-tx b { font-family: ${PACK_HEAD.card.fontFamily}; font-weight: 700; letter-spacing: .02em; } /* písmo: meno */
+.ae-pr--ai .ae-pr-tx small { color: rgba(207,243,250,.75); }
+.ae-pr--ai .ae-sw { background: rgba(${AINUBIS.cyanRGB},.12); border-color: ${AINUBIS.edge}; }
+.ae-pr--ai .ae-sw i { background: ${AINUBIS.ctaGrad}; box-shadow: 0 0 8px rgba(${AINUBIS.cyanRGB},.45); }
+.ae-pr--ai.is-on .ae-sw { background: rgba(${AINUBIS.cyanRGB},.35); border-color: ${AINUBIS.cyan}; box-shadow: 0 0 12px rgba(${AINUBIS.cyanRGB},.45); }
+.ae-pr--ai.is-on .ae-sw i { left: calc(100% - ${PACK_SPACE.xl + PACK_SPACE.xs}px); }
 
 /* ── povolenia: ikonka · nadpis · prepínač (recept .bd-sw zo SNIFFERa) ─── */
 .ae-perm { width: 100%; display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; column-gap: ${PACK_SPACE.sm}px;
