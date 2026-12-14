@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import LanguagePicker from '@/components/LanguagePicker';
 import NavMedallion, { NAV_MEDALLION_CSS } from '@/components/lab/NavMedallion';
-import { HandTail } from '@/components/pack/HandIcons';
+import dogyptHead2026 from '@/assets/dogypt-hlava-2026.webp';
 import { SNIFFER_HEART } from '@/components/pack/buddy/SnifferLogo';
 import { AINUBIS } from '@/components/pack/ainubisSkin';
 import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
@@ -469,23 +469,16 @@ function PermStep({ onDone }: { onDone: () => void }) {
   return (
     <div className="ae-screen ae-g2 ae-g2--perm">
       <div className="ae-g2-top">
-        <div className="ae-g2-idt">
-          <img className="ae-g2-img ae-g2-img--sm" src="/icons/ainubis-pes.webp" alt="" draggable={false} />
-          <div className="ae-g2-who">
-            <span className="ae-g2-nm"><span>AI</span>NUBIS</span><i aria-hidden="true" />
-            <span className="ae-g2-rl">{t('appEntry.gate2.guard')}</span>
-          </div>
-        </div>
-        <div className="ae-g2-bub">
-          <h1 className="ae-g2-h"><b>{veta(t('appEntry.perm.title'))}</b></h1>
-          <p className="ae-g2-sub">{veta(t('appEntry.perm.eyebrow'))}</p>
-        </div>
+        {/* Hlavička ako Dnešný sumár krstu (Matej 14. 12.: *„daj preč ainubisa hore a daj tam logo a čiarku a nadpis“*) —
+            logo 2026 tmavým atramentom, zlaté čiary = konštrukcia (KrstScreens `.kl-crest`). */}
+        <div className="ae-crest" aria-hidden><i /><img src={dogyptHead2026} alt="" /><i /></div>
+        <h1 className="ae-g2-h ae-perm-h">{veta(t('appEntry.perm.title'))}</h1>
         <div className="ae-pr-list">
           {row('push',
-            <span className="ae-ib"><HandTail size={22} /><em className="ae-dot ae-dot--b">3</em><em className="ae-dot ae-dot--r">2</em></span>,
+            <span className="ae-ib"><img src="/icons/sys/vlk.webp" alt="" /><em className="ae-dot ae-dot--b">3</em><em className="ae-dot ae-dot--r">2</em></span>,
             veta(t('appEntry.perm.push')), t('appEntry.perm.pushText'))}
           {row('geo',
-            <span className="ae-ib"><img src="/icons/pack/world-grid.svg" alt="" /></span>,
+            <span className="ae-ib"><img src="/icons/sys/kviz-element.webp" alt="" /></span>,
             veta(t('appEntry.perm.geo')), t('appEntry.perm.geoText'))}
           {row('ai',
             <span className="ae-ib ae-ib--ai"><img src={ainubisFace} alt="" /></span>,
@@ -779,6 +772,12 @@ const APP_ENTRY_CSS = `
 .ae-perm small { grid-column: 1 / -1; display: none; margin-top: ${PACK_SPACE.sm}px; font: 400 ${PACK_TEXT.label}px/1.45 ${FONT_UI}; color: ${LAB.inkSoft}; }
 .ae-perm.is-open small { display: block; }
 .ae-perm-title { min-width: 0; font: 700 ${PACK_TEXT.label}px/1.2 ${FONT_TITLE}; letter-spacing: .1em; text-transform: uppercase; }
+/* Hlavička povolení = .kl-crest z Dnešného sumára (14. 12. 2026). */
+.ae-crest { display: flex; align-items: center; gap: ${PACK_SPACE.md}px; width: 100%; max-width: 360px; margin: 0 auto; }
+.ae-crest i { flex: 1; height: 2px; border-radius: ${PACK_R.pill}px; background: linear-gradient(90deg, rgba(201,154,63,0), #C99A3F); }
+.ae-crest i:last-child { background: linear-gradient(90deg, #C99A3F, rgba(201,154,63,0)); }
+.ae-crest img { flex: none; width: 48px; height: auto; filter: brightness(0) sepia(1) saturate(3) hue-rotate(-15deg) brightness(.35); }
+.ae-g2-top .ae-perm-h { margin: -${PACK_SPACE.sm}px 0 0; color: var(--p3d-ink); }
 .ae-ib { position: relative; width: 36px; height: 36px; border-radius: ${PACK_R.pill}px; display: grid; place-items: center;
   background: ${PACK_THEME.card}; border: 1px solid ${PACK_THEME.hairline}; color: ${LAB.ink}; }
 .ae-ib img { width: 22px; height: 22px; display: block; }
