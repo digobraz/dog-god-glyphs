@@ -125,8 +125,8 @@ export function SosButton() {
             {/* Našiel som psa (14. 12. 2026): druhá strana „Stratil sa mi pes“, hneď pod ním. Len za FOUND_ON; funguje aj bez prihlásenia. */}
             {FOUND_ON && (
               <button type="button" className="sos-row found" style={{ ...PACK_BOX.row }} onClick={() => go('/pack/sos/nasiel')}>
-                <SysIcon name="sos-strateny" size={32} />
-                <span className="sos-tx"><b>{tx('pack.sos.found.btn', 'I found a dog')}</b><span>{tx('pack.sos.found.btn.sub', 'We will help you find the owner')}</span></span>
+                <SysIcon name="pin" size={32} />
+                <b>{tx('pack.sos.found.btn', 'I found a dog')}</b>
               </button>
             )}
             {/* Nahlásiť nebezpečenstvo (21. 11. 2026: nad kartičkou, pod stratou): pri DANGER_ON otvorí rozcestie týranie · otrava · príroda,

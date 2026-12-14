@@ -307,7 +307,7 @@ export default function PackSosVet() {
       <h1 className="sos-h2">{s('pack.sos.er.title')}</h1>
       {FOUND_ON && called && callAsk && (
         <SosCard>
-          <h2 className="sos-eyebrow">{s('pack.sos.found.vet.ask')}</h2>
+          {!noAnswer && <h2 className="sos-eyebrow">{s('pack.sos.found.vet.ask')}</h2>}
           {!noAnswer ? (
             <div className="sos-two">
               <button type="button" className="sos-cta sos-cta--green" onClick={() => { setCalled(null); setCallAsk(false); }}>{s('pack.sos.found.vet.yes')}</button>
@@ -317,11 +317,13 @@ export default function PackSosVet() {
             const next = on.find((r) => r.p.id !== called && !r.p.clientsOnly && !r.p.home);
             return next ? (
               <>
+                <h2 className="sos-eyebrow">{s('pack.sos.found.vet.tryNext')}</h2>
                 <p className="sos-p"><b>{s('pack.sos.found.vet.next', { name: next.p.name, km: next.km ?? '' })}</b></p>
                 <a className="sos-cta" href={`tel:${telAt(next.p, now).replace(/\s/g, '')}`} onClick={() => { setCalled(next.p.id); setCallAsk(false); setNoAnswer(false); }}>{s('pack.sos.er.callBtn')}</a>
               </>
             ) : (
               <>
+                <h2 className="sos-eyebrow">{s('pack.sos.found.vet.ask')}</h2>
                 <p className="sos-p">{s('pack.sos.found.vet.none')}</p>
                 <a className="sos-cta sos-cta--red" href="tel:112">112</a>
               </>

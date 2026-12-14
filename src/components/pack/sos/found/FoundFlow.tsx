@@ -21,8 +21,7 @@ import { PickMap } from '../PackSosNew';
 import { toWebp } from '../danger/PackDangerReport';
 import { MapAttribution, MAP_ATTR_CSS } from '@/components/pack/mapAttribution';
 import { MyLocIcon } from '@/components/pack/MyLocIcon';
-import { PACK_THEME as T, PACK_BOX, PACK_R, PACK_SPACE as S, PACK_TEXT, FONT_UI } from '@/components/pack/packTheme';
-import { LAPIS } from '@/components/pack/navGoldSkin';
+import { PACK_THEME as T, PACK_BOX, PACK_R, PACK_SPACE as S, PAGE_AIR, PACK_TEXT, BRAND_GOLD_BTN, PILL_CSS, PROGRESS_CSS, PHOTO_CSS } from '@/components/pack/packTheme';
 import { SMALL_P3D_CSS, SP_PAPER, SmallTop } from '@/components/legal/smallPageKit';
 import { Seo } from '@/components/Seo';
 import { SosCard, SosStyles, kmText, useBreedLabel, useSosAuth, useSosT, type SosT } from '../sosShared';
@@ -36,31 +35,30 @@ const PROG: Partial<Record<Step, number>> = { loc: 1, photo: 2, seen: 3, match: 
 const SK_CENTER: [number, number] = [48.7, 19.7];
 const EUROPE = { lat: [34, 72], lng: [-25, 45] } as const;
 const inEurope = (p: [number, number]) => p[0] >= EUROPE.lat[0] && p[0] <= EUROPE.lat[1] && p[1] >= EUROPE.lng[0] && p[1] <= EUROPE.lng[1];
+/** Šírka výplne PROGRESU (recept `.pk-progress`) — ten istý pomocník ako v PackSosPlan. */
+const fillW = (pct: number) => {
+  const w = `${Math.min(100, Math.max(0, pct))}%`;
+  return { display: 'block', width: w };
+};
 const SEEN: FoundSeen[] = ['hurt', 'road', 'tag', 'scared', 'ok'];
 const PUPPY: FoundPuppy[] = ['yes', 'no', 'unknown'];
 
-const CSS = `
-.fnd-prog{display:flex;gap:${S.xs}px;}
-.fnd-prog span{flex:1;height:${S.xs}px;border-radius:${PACK_R.pill}px;background:${T.hairline};}
-.fnd-prog span.on{background:${LAPIS.edge};}
+const CSS = `${PILL_CSS}${PROGRESS_CSS}${PHOTO_CSS}
 .fnd-map{position:relative;width:100%;height:320px;border-radius:${PACK_R.tile}px;overflow:hidden;border:1px solid ${T.border};}
 .fnd-map .sosn-canvas{position:absolute;inset:0;cursor:crosshair;}
-.fnd-map .fnd-loc{position:absolute;left:${S.sm}px;top:${S.sm}px;z-index:800;width:auto;background:${T.card};}
-.fnd-photo{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:${S.sm}px;min-height:220px;border-radius:${PACK_R.tile}px;border:2px dashed ${T.cardEdge};background:${T.tileBg};overflow:hidden;}
-.fnd-photo img{display:block;width:100%;max-height:320px;object-fit:cover;}
+.fnd-photo{display:flex;align-items:center;justify-content:center;min-height:220px;}
+.fnd-photo img{max-height:320px;}
 .fnd-ol{display:flex;flex-direction:column;gap:${S.md}px;margin:0;padding:0;list-style:none;counter-reset:fnd;}
-.fnd-ol li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:${S.md}px;font-size:${PACK_TEXT.body}px;line-height:1.45;color:${T.inkStrong};counter-increment:fnd;overflow-wrap:anywhere;}
-.fnd-ol li::before{content:counter(fnd);width:28px;height:28px;border-radius:${PACK_R.pill}px;background:${T.sosRed};color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;}
-.fnd-ol.ok li::before{background:${LAPIS.edge};}
+.fnd-ol li{display:grid;grid-template-columns:${S.xl + S.xs}px minmax(0,1fr);gap:${S.md}px;font-size:${PACK_TEXT.body}px;line-height:1.45;color:${T.inkStrong};counter-increment:fnd;overflow-wrap:anywhere;}
+/* Číslo v krúžku: biela na červenej (rovnako ako .aid-step v PackSosAid), zlato s tmavým atramentom pri „Toto urob“ / krokoch domov. */
+.fnd-ol li::before{content:counter(fnd);width:${S.xl + S.xs}px;height:${S.xl + S.xs}px;border-radius:${PACK_R.pill}px;background:${T.sosRed};color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;}
+.fnd-ol.ok li::before{background:${BRAND_GOLD_BTN.grad};color:${BRAND_GOLD_BTN.ink};}
 .fnd-ol b{display:block;font-weight:600;}
 .fnd-ol small{display:block;margin-top:${S.xs}px;font-size:${PACK_TEXT.label}px;color:${T.inkWarm};}
-.fnd-dog{display:grid;grid-template-columns:72px minmax(0,1fr);gap:${S.md}px;align-items:center;text-align:left;width:100%;cursor:pointer;font-family:${FONT_UI};color:${T.inkStrong};}
-.fnd-dog .fnd-av{width:72px;height:72px;border-radius:${PACK_R.tile}px;background:${T.tileBg} center/cover no-repeat;border:1.5px solid ${T.cardEdge};overflow:hidden;display:flex;align-items:center;justify-content:center;}
-.fnd-dog .fnd-av img{width:68%;height:68%;object-fit:contain;opacity:.85;}
-.fnd-dog b{display:block;font-weight:600;font-size:${PACK_TEXT.lead}px;}
-.fnd-dog small{display:block;font-size:${PACK_TEXT.label}px;line-height:1.4;color:${T.inkWarm};}
-.fnd-badge{display:inline-flex;align-items:center;margin-top:${S.xs}px;min-height:24px;padding:${S.xs}px ${S.sm}px;border-radius:${PACK_R.pill}px;font-size:${PACK_TEXT.micro}px;font-weight:600;letter-spacing:.02em;background:${T.sosRed};color:#fff;}
-.fnd-badge.ok{background:${T.growGreen};}
+/* Kruh psa v riadku: ten istý recept ako v SosButton (trieda sos-ph), ktorý na webe bez SosButtonu nie je načítaný. */
+.sos-ph{flex:none;width:${S.xxl + S.md}px;height:${S.xxl + S.md}px;border-radius:${PACK_R.pill}px;border:2px solid ${T.sosRed};background:${T.tileBg} center/cover no-repeat;}
+.sos-ph--none{display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.sos-ph--none img{width:68%;height:68%;object-fit:contain;display:block;opacity:.85;}
 .fnd-fields{display:grid;gap:${S.sm}px;}
 .fnd-vet{display:flex;flex-direction:column;gap:${S.xs}px;}
 ${MAP_ATTR_CSS}
@@ -140,10 +138,11 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
       (e) => setLocErr(e.code === 1 ? s('pack.sos.new.locDenied') : s('pack.sos.new.locFail')),
       { timeout: 10000, enableHighAccuracy: true });
   };
+  // Geokódovanie môže zlyhať (bez siete, mimo mapy): prázdne miesto nezablokuje nálezcu, uloží sa „Miesto z mapy“.
+  const placeOut = () => place.trim() || s('pack.sos.found.loc.placeMap');
   const confirmPlace = () => {
     if (!pt) { setLocErr(s('pack.sos.found.loc.need')); return; }
     if (!inEurope(pt)) { setLocErr(s('pack.sos.err.bad_region')); return; }
-    if (!place.trim()) { setLocErr(s('pack.sos.found.loc.needPlace')); return; }
     setLocErr(''); go('photo');
   };
 
@@ -200,7 +199,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
     if (!chosen || !pt) return;
     setSendErr('');
     try {
-      const note = [s('pack.sos.found.owner.note'), place.trim(), photoUrl].filter(Boolean).join(' ').slice(0, 500);
+      const note = [s('pack.sos.found.owner.note'), placeOut(), photoUrl].filter(Boolean).join(' ').slice(0, 500);
       await postSighting(chosen.slug, { lat: pt[0], lng: pt[1], note });
       setSent(true);
     } catch (e) { setSendErr((e as Error)?.message === 'sighting_429' ? s('pack.sos.err.rate_limited') : s('pack.sos.error')); }
@@ -226,17 +225,19 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
     if (declared) { go('ok'); return; }
     setBusy(true); setErr('');
     try {
-      const d = await foundDeclare({ lat: pt[0], lng: pt[1], place: place.trim(), country, photo: photoUrl, seen, puppy, phone: cPhone.trim(), email: cEmail.trim() });
+      const d = await foundDeclare({ lat: pt[0], lng: pt[1], place: placeOut(), country, photo: photoUrl, seen, puppy, phone: cPhone.trim(), email: cEmail.trim() });
       setDeclared(d); go('ok');
     } catch (e) {
       const c = foundErrorCode(e);
-      setErr(['bad_phone', 'bad_region', 'rate_limited', 'bad_coords'].includes(c) ? s(`pack.sos.err.${c}` as 'pack.sos.err.bad_phone') : c === 'bad_email' ? s('pack.sos.found.error') : s('pack.sos.found.error'));
+      setErr(['bad_phone', 'bad_region', 'rate_limited', 'bad_coords'].includes(c) ? s(`pack.sos.err.${c}` as 'pack.sos.err.bad_phone') : s('pack.sos.found.error'));
     } finally { setBusy(false); }
   };
 
   // ── 9 · podarilo sa? ─────────────────────────────────────────────────────
   const [more, setMore] = useState(false);
-  const done = () => { if (declared) void foundClose(declared).catch(() => {}); go('thanks'); };
+  // „Ide domov“ sa smie povedať len pri vetve „To je on“ (owner.yes); pri útulku či pohotovosti je pes „v bezpečí“.
+  const [homeEnd, setHomeEnd] = useState(false);
+  const done = (home = false) => { setHomeEnd(home); if (declared) void foundClose(declared).catch(() => {}); go('thanks'); };
 
   // ── 10 · ďakujeme (web: e-mail) ──────────────────────────────────────────
   const [mail, setMail] = useState('');
@@ -254,14 +255,14 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   const shelter2 = contacts[1] ?? contacts[0] ?? null;
 
   const prog = PROG[step];
-  const red112 = (step === 'photo' || step === 'seen') && (
+  const red112 = (step === 'photo' || step === 'seen' || (step === 'dont' && (hurt || seen.includes('road')))) && (
     <a className="sos-cta sos-cta--red sos-cta--sm" href="tel:112">{s('pack.sos.found.call112')}</a>
   );
   const head = (
     <>
       {prog && (
         <>
-          <div className="fnd-prog" aria-hidden>{[1, 2, 3, 4].map((i) => <span key={i} className={i <= prog ? 'on' : ''} />)}</div>
+          <div className="pk-progress" aria-hidden><span className="pk-progress__fill" style={fillW((prog / 4) * 100)} /></div>
           <p className="sos-eyebrow">{s('pack.sos.found.step', { n: prog, t: 4 })}</p>
         </>
       )}
@@ -277,9 +278,10 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           <p className="sos-p">{s('pack.sos.found.loc.hint')}</p>
           <div className="fnd-map">
             <PickMap center={center} zoom={gps ? 14 : 7} pt={pt} onPick={pick} locateTick={locateTick} onTiles={(ok) => setMapFail(!ok)} />
-            <button type="button" className="sos-cta sos-cta--ghost sos-cta--sm fnd-loc" onClick={locate}><MyLocIcon size={24} />{s('pack.sos.new.myLocation')}</button>
             <MapAttribution />
           </div>
+          {/* Pod mapou, nie na nej: na webe prebíjalo `.sos-cta` šírku a tlačidlo zakrylo mapu aj zoom. */}
+          <button type="button" className="sos-cta sos-cta--ghost sos-cta--sm" onClick={locate}><MyLocIcon size={24} />{s('pack.sos.new.myLocation')}</button>
           {mapFail && <p className="sos-err">{s('pack.sos.new.mapFail')}</p>}
           <label className="sos-field"><span>{s('pack.sos.found.loc.place')}</span>
             <input className="pf-field" value={place} maxLength={200} placeholder={s('pack.sos.found.loc.placeHint')} onChange={(e) => { placeTouched.current = true; setPlace(e.target.value); }} />
@@ -294,7 +296,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           {red112}
           <h1 className="sos-h2">{s('pack.sos.found.photo.title')}</h1>
           <p className="sos-p">{s('pack.sos.found.photo.hint')}</p>
-          <div className="fnd-photo">
+          <div className="pk-photo fnd-photo">
             {photoUrl ? <img src={sizedUrl(photoUrl, 800)} alt="" /> : <p className="sos-p">{photoBusy ? s('pack.sos.found.photo.busy') : ''}</p>}
           </div>
           {photoErr && <p className="sos-err">{photoErr}</p>}
@@ -323,7 +325,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           <h1 className="sos-h2">{s('pack.sos.found.seen.title')}</h1>
           <div className="sos-chips">
             {SEEN.map((k) => (
-              <button key={k} type="button" className={`sos-pill sos-pick${seen.includes(k) ? ' is-on' : ''}`} aria-pressed={seen.includes(k)} style={{ minHeight: 44, cursor: 'pointer' }} onClick={() => toggleSeen(k)}>
+              <button key={k} type="button" className={`sos-pill sos-pick${seen.includes(k) ? ' is-on' : ''}`} aria-pressed={seen.includes(k)} style={{ minHeight: S.xxl + S.md, cursor: 'pointer' }} onClick={() => toggleSeen(k)}>
                 {s(`pack.sos.found.seen.${k}` as 'pack.sos.found.seen.hurt')}
               </button>
             ))}
@@ -341,7 +343,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           <h2 className="sos-eyebrow">{s('pack.sos.found.puppy.title')}</h2>
           <div className="sos-chips">
             {PUPPY.map((k) => (
-              <button key={k} type="button" className={`sos-pill sos-pick${puppy === k ? ' is-on' : ''}`} aria-pressed={puppy === k} style={{ minHeight: 44, cursor: 'pointer' }} onClick={() => setPuppy(puppy === k ? null : k)}>
+              <button key={k} type="button" className={`sos-pill sos-pick${puppy === k ? ' is-on' : ''}`} aria-pressed={puppy === k} style={{ minHeight: S.xxl + S.md, cursor: 'pointer' }} onClick={() => setPuppy(puppy === k ? null : k)}>
                 {s(`pack.sos.found.puppy.${k}` as 'pack.sos.found.puppy.yes')}
               </button>
             ))}
@@ -351,6 +353,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
       );
       case 'dont': return (
         <>
+          {red112}
           <h1 className="sos-h2">{s('pack.sos.found.dont.title')}</h1>
           <SosCard>
             <h2 className="sos-eyebrow">{s('pack.sos.found.dont.h')}</h2>
@@ -404,13 +407,13 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
             <>
               <p className="sos-p">{s('pack.sos.found.match.sub')}</p>
               {matches.map((m) => (
-                <button key={m.slug} type="button" className="sos-card fnd-dog" style={{ ...PACK_BOX.card, padding: S.lg }} onClick={() => { setChosen(m); setSent(false); setSendErr(''); go('owner'); }}>
-                  <span className="fnd-av" style={m.photo ? { backgroundImage: `url(${sizedUrl(m.photo, 160)})` } : undefined}>{!m.photo && <SosAvatarNone breed={m.breed} cls="sosn-av" />}</span>
-                  <span>
+                <button key={m.slug} type="button" className="sos-row" style={{ ...PACK_BOX.row }} onClick={() => { setChosen(m); setSent(false); setSendErr(''); go('owner'); }}>
+                  {m.photo ? <span className="sos-ph" style={{ backgroundImage: `url(${sizedUrl(m.photo, 96)})` }} /> : <SosAvatarNone breed={m.breed} cls="sos-ph" />}
+                  <span className="grow">
                     <b>{m.dog_name}</b>
                     <small>{[m.breed ? breedLabel(m.breed) : null, m.color, s('pack.sos.found.match.km', { km: km(m.distance_km) })].filter(Boolean).join(' · ')}</small>
-                    <span className="fnd-badge">{s('pack.sos.found.match.badge')}</span>
                   </span>
+                  <span className="pk-pill" style={{ fontSize: PACK_TEXT.micro, fontWeight: 600 }}>{s('pack.sos.found.match.badge')}</span>
                 </button>
               ))}
               <button type="button" className="sos-cta sos-cta--ghost" onClick={() => go('home')}>{s('pack.sos.found.match.none')}</button>
@@ -420,9 +423,9 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
       );
       case 'owner': return chosen && (
         <>
-          <div className="sos-card fnd-dog" style={{ ...PACK_BOX.card, padding: S.lg, cursor: 'default' }}>
-            <span className="fnd-av" style={chosen.photo ? { backgroundImage: `url(${sizedUrl(chosen.photo, 160)})` } : undefined}>{!chosen.photo && <SosAvatarNone breed={chosen.breed} cls="sosn-av" />}</span>
-            <span><b>{chosen.dog_name}</b><small>{chosen.place_label}</small></span>
+          <div className="sos-row" style={{ ...PACK_BOX.row, cursor: 'default' }}>
+            {chosen.photo ? <span className="sos-ph" style={{ backgroundImage: `url(${sizedUrl(chosen.photo, 96)})` }} /> : <SosAvatarNone breed={chosen.breed} cls="sos-ph" />}
+            <span className="grow"><b>{chosen.dog_name}</b><small>{chosen.place_label}</small></span>
           </div>
           <h1 className="sos-h2">{s('pack.sos.found.owner.title')}</h1>
           <button type="button" className="sos-cta sos-cta--red" onClick={() => setPop(true)}>{s('pack.sos.found.owner.call')}</button>
@@ -433,7 +436,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
           <SafeCard who="finder" />
           <h2 className="sos-eyebrow">{s('pack.sos.found.owner.worked')}</h2>
           <div className="sos-two">
-            <button type="button" className="sos-cta sos-cta--green" onClick={done}>{s('pack.sos.found.owner.yes')}</button>
+            <button type="button" className="sos-cta sos-cta--green" onClick={() => done(true)}>{s('pack.sos.found.owner.yes')}</button>
             <button type="button" className="sos-cta sos-cta--tint" onClick={() => go('home')}>{s('pack.sos.found.owner.no')}</button>
           </div>
         </>
@@ -463,21 +466,34 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
             </div>
           </SosCard>
           {err && <p className="sos-err">{err}</p>}
+          <p className="sos-small">{s('pack.sos.found.home.publishHint')}</p>
           <button type="button" className="sos-cta" disabled={busy} onClick={publish}>{busy ? s('pack.sos.found.home.publishing') : s('pack.sos.found.home.publish')}</button>
           <button type="button" className="sos-cta sos-cta--ghost" onClick={() => go('ok')}>{s('pack.sos.found.home.skip')}</button>
         </>
       );
       case 'ok': return (
         <>
-          {declared && <p className="sos-p" role="status">{s('pack.sos.found.home.sent')}</p>}
+          {declared && <p className="sos-p" role="status" style={{ marginBottom: S.sm }}>{s('pack.sos.found.home.sent')}</p>}
           <h1 className="sos-h2">{s('pack.sos.found.ok.title')}</h1>
-          <button type="button" className="sos-cta sos-cta--green" onClick={done}>{s('pack.sos.found.ok.yes')}</button>
+          <button type="button" className="sos-cta sos-cta--green" onClick={() => done()}>{s('pack.sos.found.ok.yes')}</button>
           <button type="button" className="sos-cta sos-cta--tint" onClick={() => setMore(true)}>{s('pack.sos.found.ok.no')}</button>
           {more && (
             <SosCard>
               <h2 className="sos-eyebrow">{s('pack.sos.found.ok.next')}</h2>
-              <p className="sos-p"><b>{shelter2?.name ?? s('pack.sos.found.ok.generic')}</b>{shelter2?.distance_km != null && <><br /><span className="sos-small">{km(shelter2.distance_km)} km</span></>}</p>
-              {shelter2?.phone && <a className="sos-cta" href={`tel:${phoneOf(shelter2.phone)}`}>{s('pack.sos.found.callBtn')}</a>}
+              {shelter2 && (
+                <>
+                  <p className="sos-p"><b>{shelter2.name}</b>{shelter2.distance_km != null && <><br /><span className="sos-small">{km(shelter2.distance_km)} km</span></>}</p>
+                  {shelter2.phone && <a className="sos-cta" href={`tel:${phoneOf(shelter2.phone)}`}>{s('pack.sos.found.callBtn')}</a>}
+                </>
+              )}
+              {anyVet && (
+                <>
+                  <p className="sos-p"><b>{anyVet.p.name}</b><br /><span className="sos-small">{km(anyVet.km)} km</span></p>
+                  <a className="sos-cta" href={`tel:${telAt(anyVet.p, now).replace(/\s/g, '')}`}>{s('pack.sos.found.callBtn')}</a>
+                </>
+              )}
+              {!shelter2 && !anyVet && <p className="sos-p">{s('pack.sos.found.ok.generic')}</p>}
+              <p className="sos-p">{s(`pack.sos.found.ok.muni${callRegion === 'sk' ? 'Sk' : callRegion === 'cz' ? 'Cz' : 'En'}` as 'pack.sos.found.ok.muniSk')}</p>
               {!web && (
                 <>
                   <p className="sos-p">{s('pack.sos.found.ok.ainubis')}</p>
@@ -490,7 +506,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
       );
       case 'thanks': return (
         <>
-          <h1 className="sos-h2" style={{ textAlign: 'center' }}>{s('pack.sos.found.thanks.title')}</h1>
+          <h1 className="sos-h2" style={{ textAlign: 'center' }}>{s(homeEnd ? 'pack.sos.found.thanks.title' : 'pack.sos.found.thanks.titleSafe')}</h1>
           <p className="sos-p" style={{ textAlign: 'center' }}>{sent ? s('pack.sos.found.thanks.sent') : s('pack.sos.found.thanks.text')}</p>
           {web && declared && (
             <SosCard>
@@ -533,8 +549,9 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   }
   return (
     <div className={`${SP_PAPER} min-h-screen flex flex-col`}>
-      <Seo title={s('pack.sos.found.title')} description="" path="/nasiel-som-psa" noindex />
-      <style>{SMALL_P3D_CSS + CSS + '.fnd-web{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;padding:16px 16px 48px;}.fnd-web>div{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px;}'}</style>
+      {/* noindex je TESTOVACÍ stav, kým je FOUND_ON za flagom. Pri ostrom zapnutí sa `noindex` ZRUŠÍ (verejná stránka sa má nájsť vo vyhľadávaní). */}
+      <Seo title={s('pack.sos.found.title')} description={s('pack.sos.found.seo')} path="/nasiel-som-psa" noindex />
+      <style>{SMALL_P3D_CSS + CSS + `.fnd-web{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;padding:${PAGE_AIR.min}px ${PAGE_AIR.side}px ${S.xxxl}px;}.fnd-web>div{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:${S.lg}px;}`}</style>
       <SosStyles />
       <SmallTop onBack={back} backLabel={s('pack.sos.back')} />
       <main className="fnd-web"><div>{body}</div></main>
