@@ -744,6 +744,10 @@ const APP_ENTRY_CSS = `
 .ae-pr { display: flex; align-items: center; gap: ${PACK_SPACE.md}px; padding: ${PACK_SPACE.md}px; text-align: left; box-sizing: border-box;
   border-radius: ${PACK_R.card}px; background: var(--p3d-card); border: 2px solid var(--p3d-ink); box-shadow: 0 3px 0 var(--p3d-gold-solid); color: var(--p3d-ink); }
 .ae-pr .ae-ib { flex: none; }
+/* Ikonky povolení VEĽKÉ a BEZ KRÚŽKU, veľké ako AINUBIS (Matej 14. 12.: *„tie ikonky su moc malé… bez toho aby boli v kružku… velke ako ikonka ainubisa“*). */
+.ae-pr .ae-ib { width: 44px; height: 44px; }
+.ae-pr .ae-ib:not(.ae-ib--ai) { background: none; border: 0; box-shadow: none; }
+.ae-pr .ae-ib:not(.ae-ib--ai) img { width: 44px; height: 44px; object-fit: contain; }
 /* Nízky telefón (SE 667): zhustí sa obsah, nie scroll — CTA nesmie doliehať na riadok AINUBISA. */
 @media (max-height: 740px) {
   .ae-g2--perm .ae-g2-top { gap: ${PACK_SPACE.md}px; }
