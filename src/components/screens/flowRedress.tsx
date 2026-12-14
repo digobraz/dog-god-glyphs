@@ -154,7 +154,8 @@ const FLOW_ORDER_NEW = [
 /** Vyberá poradie podľa toho, ktorý vstup naozaj beží (`@/lib/flowMode`). */
 const FLOW_ORDER = NEW_HEROFLOW ? FLOW_ORDER_NEW : FLOW_ORDER_OLD;
 /** NOVÝ ONBOARDING `/join/*` (10. 12. 2026) — vlastné poradie pre ten istý pruh (`OnboardFlow.tsx`). */
-const JOIN_ORDER = ['/join/hello', '/join/pack', '/join/count', '/join/bond', '/join/needs', '/join/code', '/join/badge']; // poradie 13. 12. 2026 (OnboardFlow STEPS)
+// Uvítanie (hello) pruh NEMÁ (Matej 14. 12. 2026: *„až od 3 kroku bude progresbar“* — 1 brána, 2 uvítanie).
+const JOIN_ORDER = ['/join/pack', '/join/count', '/join/bond', '/join/needs', '/join/code', '/join/badge']; // poradie 13. 12. 2026 (OnboardFlow STEPS)
 
 const STORAGE_KEY = 'dogypt-flow-skin';
 export type FlowSkin = 'pale' | 'dark';
@@ -529,7 +530,7 @@ function FlowProgress({ pathname }: { pathname: string }) {
     if (idx < 0) return;
     const measure = () => {
       let bottom = 0;
-      document.querySelectorAll('img[alt="DOGYPT"]').forEach((img) => {
+      document.querySelectorAll('img[alt="DOGYPT"], [data-flow-topbar]').forEach((img) => {
         const logoRect = img.getBoundingClientRect();
         if (logoRect.height <= 0) return; // druhý (skrytý) breakpointový variant
         const bar = img.closest('div');
@@ -553,7 +554,7 @@ function FlowProgress({ pathname }: { pathname: string }) {
     let seen: Element[] = [];
     let raf = 0;
     const attach = () => {
-      const imgs = Array.from(document.querySelectorAll('img[alt="DOGYPT"]'));
+      const imgs = Array.from(document.querySelectorAll('img[alt="DOGYPT"], [data-flow-topbar]'));
       if (imgs.length === seen.length && imgs.every((el, k) => el === seen[k])) return;
       seen = imgs;
       ro?.disconnect();

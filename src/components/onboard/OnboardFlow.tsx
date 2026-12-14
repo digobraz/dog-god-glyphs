@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useDogyptStore, newExtraDog, MAIN_DOG_ID } from '@/store/dogyptStore';
-import { PageTopBar } from '@/components/PageTopBar';
+import { HandArrowLeftIcon as HandArrowLeft } from '@/components/pack/handArrowLeft';
 import { PaleSelect } from '@/components/DateDropdowns';
 import { PATRON_CSS } from '@/components/screens/PatronScreen';
 import { FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
@@ -396,6 +396,11 @@ html .hf-pale .ob-need .tx b { font-weight:800 !important; font-size:14px; line-
 .ob-need .tx small { font-weight:400; font-size:12px; line-height:1.2; color:rgba(43,32,19,.72); white-space:normal; overflow-wrap:anywhere; max-width:100%; } /* zalomí sa, nie ukrojí (320–360 px, test 13. 12. 2026) */
 .ob-need .tx { min-width:0; }
 .ob-need--input { cursor:default; }
+.ob-bar { display:flex; justify-content:center; margin-top:env(safe-area-inset-top, 0px); padding:12px 16px 8px; }
+.ob-back { width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:999px; cursor:pointer;
+  border:2.5px solid #2a1608; background:linear-gradient(180deg,#fff,#F3E4C4); color:#2a1608;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 3px 0 #A3782B; transition:transform .07s, box-shadow .07s; }
+.ob-back:active { transform:translateY(2px); box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 1px 0 #A3782B; }
 .ob-otherin { flex:1; min-width:0; width:100%; height:36px; border:2px solid rgba(43,33,22,.55); border-radius:8px; background:#FFFDF7; padding:0 8px; font-size:14px; color:#2B2013; }
 @media (max-height:760px) { .ob-pkgrid { max-height:116px; } }
 .ob-pk-me { display:flex; flex-direction:column; gap:8px; width:100%; }
@@ -515,7 +520,17 @@ export function OnboardFlow() {
   if (step === 'badge' && !onb.yearsSet && !(import.meta.env.DEV && new URLSearchParams(window.location.search).has('nahlad'))) return <Navigate to="/join/hello" replace />;
   const idx = STEPS.indexOf(step as Step);
   const go = (st: Step) => navigate(`/join/${st}`);
-  const back = () => (idx > 0 ? go(STEPS[idx - 1]) : navigate('/'));
+  // ŠÍPKA SPÄŤ Z UVÍTANIA (14. 12. 2026, Matej: *„nefunguje, len preblikne“*). `/` je v appke výkladná skriňa,
+  // ktorá appku hneď vráti do vstupu — preto to len bliklo. V appke ide šípka na bránu „Stoj!“ (rovno rozcestie,
+  // nie znova dvere), na webe o krok v histórii, a keď história nie je (priamy odkaz), na úvod webu.
+  // Po „Nemám psa“ šípka najprv vráti voľbu, nie celú obrazovku.
+  const back = () => {
+    if (idx > 0) return go(STEPS[idx - 1]);
+    if (noDog) return setNoDog(false);
+    if (IS_APP) return navigate('/login?app=1&brana=1', { replace: true });
+    if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) return navigate(-1);
+    navigate('/');
+  };
   const dogName = s.dogName || tx('yourDog', 'your dog');
 
   // ── KROK 1 → 2: podľa počtu pripraví karty (prvý pes = store, ďalší = extraDogs) ──
@@ -876,7 +891,12 @@ export function OnboardFlow() {
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
       <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_SCROLL_CSS}{PATRON_CSS}{CSS}</style>
-      <div className="hf-topbar flex-shrink-0"><PageTopBar brandBack onBack={back} /></div>
+      {/* HLAVIČKA VSTUPU (14. 12. 2026, Matej: *„preč logo zo stredu — v strede bude šípka dozadu“*): len šípka
+          v strede, bez loga a bez vlajky (jazyk sa vyberá na bráne). `data-flow-topbar` = podľa jej spodnej hrany
+          sa kladie progresbar (flowRedress), ten je až od 3. kroku. */}
+      <div className="hf-topbar ob-bar flex-shrink-0" data-flow-topbar>
+        <button type="button" className="ob-back" onClick={back} aria-label={t('nav.aria.back')}><HandArrowLeft size={20} /></button>
+      </div>
       <div className="hf-stage ob-top-stage" ref={stageRef} onKeyDown={onFieldKey}><div className="w-full max-w-xl flex flex-col items-center" style={{ gap: 12 }}>{body}</div></div>
     </div>
   );

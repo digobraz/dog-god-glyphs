@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { flagUrl } from '@/lib/flagUrl';
 import { createPortal } from 'react-dom';
 import { useLang } from '@/i18n/LanguageContext';
+import { WEB_LANGS } from '@/pages/appWeb/langs';
+import { LAPIS, PICK_INK, pickTintCSS } from '@/components/pack/navGoldSkin';
+import { PACK_VEIL } from '@/components/pack/packTheme';
 
 type LangCode = 'en' | 'sk' | string;
 
@@ -38,21 +41,13 @@ const LANGS: LangEntry[] = [
   { code: 'TUR', label: 'tur', countries: ['tr'],             enabled: true  },
 ];
 
-function FlagStack({ countries }: { countries: string[] }) {
-  // Vertical-slice composite (per Matej ref image 2026-05-26): viaceré vlajky
-  // sa zobrazia ako vertikálne pruhy vedľa seba, každý cropped na stred.
-  // Single flag = normálny aspekt (široký pruh), multi = úzke slice (cca 1:2 aspect).
-  return (
-    <span className="lang-flag-stack" aria-hidden="true">
-      {countries.map(cc => (
-        <span
-          key={cc}
-          className="lang-flag-stack__item"
-          style={{ backgroundImage: `url(${flagUrl(cc, 80)})` }}
-        />
-      ))}
-    </span>
-  );
+/** Meno jazyka v jazyku samom — jeden zdroj s webom (`WEB_LANGS`), aby popup hovoril tak ako hlavička webu. */
+const NAME: Record<string, string> = Object.fromEntries(WEB_LANGS.map((w) => [w.code, w.name]));
+
+/** JEDNA vlajka (14. 12. 2026, Matej: pilulka a popup *„nie sú v brande“*). Pruhy troch štátov v pilulke
+ *  vyzerali ako rozmazaný šum — web (`WebTop`) nesie jednu vlajku, výber jazyka teraz tiež. */
+function Flag({ countries }: { countries: string[] }) {
+  return <img className="lang-flag" src={flagUrl(countries[0], 40)} alt="" aria-hidden="true" width={22} height={15} />;
 }
 
 /**
@@ -109,8 +104,8 @@ export default function LanguagePicker({ variant = 'nav' }: { variant?: 'nav' | 
             aria-disabled={!entry.enabled}
             onClick={() => pick(entry)}
           >
-            <FlagStack countries={entry.countries} />
-            <span className="lang-btn__code">{entry.code}</span>
+            <Flag countries={entry.countries} />
+            <span className="lang-btn__name">{NAME[entry.label] ?? entry.code}</span>
           </button>
         );
       })}
@@ -126,13 +121,13 @@ export default function LanguagePicker({ variant = 'nav' }: { variant?: 'nav' | 
         className="lang-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Language: ${current.code}`}
+        aria-label={`Language: ${NAME[current.label] ?? current.code}`}
         onClick={() => setOpen(o => !o)}
       >
-        <FlagStack countries={current.countries} />
-        {variant === 'settings' && <span className="lang-trigger__code">{current.code}</span>}
-        <svg className={`lang-trigger__chev${open ? ' is-open' : ''}`} width="9" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
-          <path d="M1 1 L5 5 L9 1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+        <Flag countries={current.countries} />
+        <span className="lang-trigger__code">{current.code.slice(0, 2)}</span>
+        <svg className={`lang-trigger__chev${open ? ' is-open' : ''}`} width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
+          <path d="M1 1 L5 5 L9 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
 
@@ -141,7 +136,7 @@ export default function LanguagePicker({ variant = 'nav' }: { variant?: 'nav' | 
         <div className="lang-panel" role="listbox">{grid}</div>
       )}
 
-      {/* flow + settings variants = centered modal popup with dark scrim (portaled to body
+      {/* flow + settings variants = centered modal popup with scrim (portaled to body
           so it escapes the local stacking context — fixes "opens under block" / clipping). */}
       {open && (variant === 'flow' || variant === 'settings') && createPortal(
         <div className="lang-modal-root">
@@ -151,91 +146,31 @@ export default function LanguagePicker({ variant = 'nav' }: { variant?: 'nav' | 
         document.body,
       )}
 
+      {/* ŠAT PAPYRUS 3D (14. 12. 2026, Matej: *„pils s vlajkou hore ako aj popup nie je v brande… tu aj na celom webe“*).
+          Pilulka = papyrusová doštička s atramentovým obrysom a zlatou perou (ako bublina AINUBISA na bráne),
+          vlajka + dve písmená + šípka v atramente (predtým krémová šípka na krémovom pozadí = neviditeľná).
+          Popup = karta P3D, meno jazyka v jazyku samom (ako hlavička webu), výber = lapisový TINT (`pickTintCSS`),
+          nie zlatá plocha. Písmo UI (Fira cez meno Space Grotesk), Cinzel/LT Museum na voľbu jazyka nepatrí. */}
       <style>{`
-        /* Picker je STATIC — panel sa pozične viaže na .nav-left (position:fixed),
-           čím sa šírka panelu = šírka pill nav-baru. */
-        .lang-picker {
-          display: inline-flex;
-          align-items: center;
-        }
+        .lang-picker { display: inline-flex; align-items: center; }
 
         .lang-trigger {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          background: none;
-          border: none;
-          padding: 0;
-          cursor: pointer;
-          font-family: 'Cinzel', serif;
-          font-weight: 700;
-          color: #000;
-          font-size: 0.78rem;
-          letter-spacing: 0.15em;
-          text-transform: uppercase;
+          display: inline-flex; align-items: center; gap: 6px;
+          height: 36px; padding: 0 12px; box-sizing: border-box;
+          border-radius: 999px; border: 2px solid #2a1608;
+          background: linear-gradient(180deg, #F9F2E3, #F3E4C4);
+          box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 3px 0 #A3782B;
+          color: #2a1608; cursor: pointer;
+          font: 600 14px/1 'Space Grotesk', sans-serif; letter-spacing: .08em; text-transform: uppercase;
+          transition: transform .07s, box-shadow .07s;
         }
-        .lang-trigger:hover { opacity: 0.55; }
-        .lang-trigger__chev {
-          transition: transform 180ms ease;
-          color: rgba(0,0,0,0.55);
-        }
+        .lang-trigger:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 1px 0 #A3782B; }
+        .lang-trigger__chev { transition: transform 180ms ease; color: #2a1608; }
         .lang-trigger__chev.is-open { transform: rotate(180deg); }
 
-        /* Flag stack — vertical-slice composite. Viaceré vlajky = úzke pruhy vedľa seba
-           (každý cropped na stred PNG cez background-size:cover + center). Single flag = full aspect. */
-        .lang-flag-stack {
-          display: inline-flex;
-          vertical-align: middle;
-          height: 1.05em;
-          border-radius: 2px;
-          overflow: hidden;
-          border: 1px solid rgba(0,0,0,0.18);
-          background: rgba(0,0,0,0.06); /* fallback pred loadnutím PNG */
-          flex-shrink: 0;
-        }
-        .lang-flag-stack__item {
-          display: block;
-          height: 100%;
-          width: 0.55em;            /* slice width pre multi-flag */
-          background-size: cover;
-          background-position: center center;
-          background-repeat: no-repeat;
-        }
-        .lang-flag-stack__item:only-child {
-          width: 1.55em;             /* single flag = normálny 3:2 aspect */
-        }
-
-        /* Panel: position:absolute voči pozicovanému predkovi v nave.
-           🔴 ŠÍRKU DIKTUJE OBSAH, NIE RODIČ (oprava 27. 8. 2026). Pôvodné
-           left:0 + right:0 znamenalo „presne šírka pill" a fungovalo, kým bol
-           predkom široký nav. V nave na /onepage je predkom UŽ LEN TRIGGER
-           (64 px), takže panel spadol na 118 px a z dvoch stĺpcov ostalo
-           „SV / CZ / D / N" — texty sa orezali, hoci jazykov bolo správnych 18.
-           ⚠️ min-width 100 % drží starý vzhľad tam, kde je predok širší než
-           obsah (produkčná stena): panel sa nezúži pod šírku pilulky. Rozšíri sa
-           len tam, kde by inak rezal text.
-           ⚠️ Kotva je PRAVÁ hrana — panel je posledný prvok vpravo v nave,
-           takže musí padať doľava, inak vytečie z obrazovky. */
-        .lang-panel {
-          position: absolute;
-          top: calc(100% + 10px);
-          left: auto;
-          right: 0;
-          width: max-content;
-          min-width: 100%;
-          z-index: 110;
-          background: linear-gradient(135deg, #FAF3E1 0%, #F2E2BD 50%, #E8D29C 100%);
-          border: 1px solid rgba(201,154,63,0.55);
-          border-radius: 12px;
-          padding: 8px;
-          box-shadow: 0 8px 28px rgba(0,0,0,0.35);
-          animation: langPanelFade 180ms ease-out;
-          max-height: calc(100dvh - 80px);
-          overflow-y: auto;
-        }
-        @keyframes langPanelFade {
-          from { opacity: 0; transform: translateY(-4px); }
-          to   { opacity: 1; transform: translateY(0); }
+        .lang-flag {
+          display: block; flex-shrink: 0; width: 22px; height: 15px; object-fit: cover;
+          border-radius: 3px; box-shadow: 0 0 0 1.5px rgba(42,22,8,.55);
         }
 
         .lang-grid {
@@ -243,94 +178,59 @@ export default function LanguagePicker({ variant = 'nav' }: { variant?: 'nav' | 
           grid-template-columns: repeat(2, minmax(0, 1fr));
           grid-template-rows: repeat(9, auto);
           grid-auto-flow: column;
-          gap: 4px;
+          gap: 4px 8px;
         }
-
         .lang-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          background: transparent;
-          border: 1px solid transparent;
-          border-radius: 8px;
-          padding: 6px 8px;
-          cursor: pointer;
-          font-family: 'Cinzel', serif;
-          font-weight: 700;
-          color: #000;
-          font-size: 0.72rem;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
-          min-width: 0;
+          display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px;
+          padding: 0 12px; box-sizing: border-box; text-align: start;
+          border: 2px solid transparent; border-radius: 12px; background: transparent; cursor: pointer;
+          font: 500 16px/1.15 'Space Grotesk', sans-serif; color: #2a1608;
+          transition: background 150ms ease, border-color 150ms ease;
         }
-        .lang-btn:hover:not(.is-disabled) {
-          background: rgba(201,154,63,0.18);
-          border-color: rgba(201,154,63,0.45);
-        }
-        .lang-btn.is-active {
-          background: rgba(201,154,63,0.28);
-          border-color: rgba(201,154,63,0.65);
-        }
-        .lang-btn.is-disabled {
-          opacity: 0.38;
-          cursor: not-allowed;
-        }
-        .lang-btn__code { flex-shrink: 0; }
+        .lang-btn__name { min-width: 0; overflow-wrap: anywhere; }
+        .lang-btn:hover:not(.is-disabled):not(.is-active) { background: rgba(163,120,43,.12); }
+        .lang-btn.is-active { ${pickTintCSS(LAPIS.edge, PICK_INK.lapis)} font-weight: 600; }
+        .lang-btn.is-disabled { opacity: .38; cursor: not-allowed; }
 
-        /* FLOW variant — dark-bg heroglyph flow. Papyrus-cream trigger (+ tap padding)
-           and a centered MODAL popup with dark scrim (portaled to <body>). */
-        .lang-picker--flow .lang-trigger { color: rgba(250,244,236,0.92); padding: 4px; }
-        .lang-picker--flow .lang-trigger:hover { opacity: 0.7; }
-        .lang-picker--flow .lang-trigger__chev { color: rgba(250,244,236,0.7); }
-        .lang-picker--flow .lang-flag-stack { border-color: rgba(250,244,236,0.35); }
-
-        /* SETTINGS variant — light papyrus /pack account row. Dark ink trigger with
-           flag + 3-letter code; reuses the centered modal (portaled) so it never clips
-           inside the narrow settings field. */
-        .lang-picker--settings .lang-trigger {
-          color: #1f1a0e;
-          gap: 7px;
-          /* Zlatý rám matrice /pack (T.border), nie neutrálna šedá. Prepínač stojí
-             v tom istom stĺpci ako NASTAVIŤ/ZMENIŤ a ODHLÁSIŤ SA — tie tri majú
-             odteraz jeden rám. (13. 8. 2026, zjednotenie DNA.) */
-          border: 1px solid rgba(201,154,63,0.45);
-          border-radius: 8px;
-          padding: 6px 12px;
-          font-size: 0.72rem;
-          letter-spacing: 0.22em;
+        /* Karta P3D — spoločná pre dropdown v nave aj popup v strede. */
+        .lang-panel, .lang-modal {
+          background: linear-gradient(180deg, #F9F2E3, #F3E4C4);
+          border: 2.5px solid #2a1608; border-radius: 16px;
+          box-shadow: 0 6px 0 #A3782B, 0 14px 28px rgba(0,0,0,.34);
         }
-        .lang-picker--settings .lang-trigger:hover { opacity: 1; background: rgba(201,154,63,0.10); }
-        .lang-picker--settings .lang-trigger__code { font-weight: 700; }
-        .lang-picker--settings .lang-trigger__chev { color: rgba(31,26,14,0.5); }
-        .lang-picker--settings .lang-flag-stack { border-color: rgba(31,26,14,0.2); }
+
+        /* Panel: position:absolute voči pozicovanému predkovi v nave.
+           🔴 ŠÍRKU DIKTUJE OBSAH, NIE RODIČ (oprava 27. 8. 2026) — na /onepage je predkom
+           už len trigger (64 px) a pri left:0+right:0 sa texty orezali. Kotva je PRAVÁ hrana. */
+        .lang-panel {
+          position: absolute; top: calc(100% + 12px); left: auto; right: 0;
+          width: max-content; min-width: 100%; z-index: 110; padding: 8px;
+          animation: langPanelFade 180ms ease-out;
+          max-height: calc(100dvh - 80px); overflow-y: auto;
+        }
+        @keyframes langPanelFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* NAV variant (stará stena, /onepage) — pilulku tvorí samotný nav, spúšťač ostáva holý. */
+        .lang-picker:not(.lang-picker--flow):not(.lang-picker--settings) .lang-trigger {
+          height: auto; padding: 0; border: 0; background: none; box-shadow: none;
+        }
+
+        /* SETTINGS variant — riadok účtu v /pack: k pilulke patrí aj kód, rám ten istý. */
+        .lang-picker--settings .lang-trigger { height: 34px; }
 
         .lang-modal-backdrop {
-          position: fixed;
-          inset: 0;
-          z-index: 2000;
-          background: rgba(0, 0, 0, 0.72);
-          -webkit-backdrop-filter: blur(2px);
-          backdrop-filter: blur(2px);
+          position: fixed; inset: 0; z-index: 2000;
+          background: ${PACK_VEIL.modal};
+          -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
           animation: langModalFade 160ms ease-out;
         }
         .lang-modal {
-          position: fixed;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          z-index: 2001;
-          background: linear-gradient(135deg, #FAF3E1 0%, #F2E2BD 50%, #E8D29C 100%);
-          border: 1px solid rgba(201, 154, 63, 0.55);
-          border-radius: 14px;
-          padding: 16px;
-          box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
-          /* left:50% dáva fixovanému prvku len POLOVICU okna — bez max-content mal modal
-             na 360 px šírku 180 a kódy ENG/CHN vyliezali zo stĺpca (stráž popupov 17. 10. 2026). */
-          width: max-content;
-          max-width: min(420px, 88vw);
-          max-height: 84dvh;
-          overflow-y: auto;
+          position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+          z-index: 2001; padding: 12px; box-sizing: border-box;
+          /* left:50% dáva fixovanému prvku len POLOVICU okna — bez max-content by na 360 px
+             mal modal šírku 180 a mená vyliezli zo stĺpca (stráž popupov 17. 10. 2026). */
+          width: max-content; max-width: min(440px, calc(100vw - 32px));
+          max-height: 84dvh; overflow-y: auto;
           animation: langModalPop 200ms cubic-bezier(0.2, 0.8, 0.3, 1.15);
         }
         @keyframes langModalFade { from { opacity: 0; } to { opacity: 1; } }
@@ -338,6 +238,7 @@ export default function LanguagePicker({ variant = 'nav' }: { variant?: 'nav' | 
           from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
           to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
         }
+        @media (max-width: 359px) { .lang-btn { padding: 0 8px; font-size: 14px; } }
       `}</style>
     </div>
   );

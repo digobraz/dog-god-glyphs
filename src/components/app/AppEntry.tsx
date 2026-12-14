@@ -501,7 +501,8 @@ export default function AppEntry() {
   const devVitaj = import.meta.env.DEV && params.get('vitaj') === '1';
   // DEV náhľad jedného kroku pre storyboard (`?nahlad=gate|rules|perm`) — produkčný build ho ignoruje.
   const devKrok = import.meta.env.DEV ? (params.get('nahlad') as Step | null) : null;
-  const [step, setStep] = useState<Step>(() => (devKrok ? devKrok : devVitaj ? 'welcome' : params.get('joined') === '1' ? 'wait' : readPending() ? 'code' : GATE_BEFORE_KRST ? 'roz' : 'gate'));
+  const [step, setStep] = useState<Step>(() => (devKrok ? devKrok : devVitaj ? 'welcome' : params.get('joined') === '1' ? 'wait' : readPending() ? 'code' : GATE_BEFORE_KRST || params.get('brana') === '1' ? 'roz' : 'gate'));
+  // `brana=1` = návrat šípkou z uvítania Vstupu (14. 12. 2026): rovno „Stoj!“, dvere a dotyk sa neprehrávajú znova.
 
   const nextParam = params.get('next') ?? params.get('return');
   const target = nextParam && nextParam.startsWith('/pack') ? nextParam : '/pack';
@@ -626,12 +627,7 @@ const APP_ENTRY_CSS = `
 /* Centrovanie margin:auto na dieťati, nie justify-center (pasca PAGE_AIR: horná časť by sa nedala odrolovať). */
 .ae-body { margin: auto; width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ae-flag { display: flex; justify-content: center; padding-top: ${PACK_SPACE.xxl}px; }
-.ae-flag .lang-trigger {
-  display: inline-flex; align-items: center; gap: ${PACK_SPACE.sm}px;
-  padding: ${PACK_SPACE.xs}px ${PACK_SPACE.md}px; border-radius: ${PACK_R.pill}px;
-  background: linear-gradient(180deg,#FFFDF7 0%,#EFDDAE 100%); border: 1.5px solid rgba(179,130,45,0.42);
-  color: ${LAB.inkSoft}; cursor: pointer;
-}
+/* Pilulka jazyka má šat P3D sama (LanguagePicker, 14. 12. 2026) — tu sa už neprekresľuje. */
 .ae-eyebrow { margin: 0 0 ${PACK_SPACE.sm}px; font-family: ${PACK_HEAD.label.fontFamily}; font-weight: ${PACK_HEAD.label.fontWeight};
   font-size: ${PACK_HEAD.label.fontSize}px; letter-spacing: ${PACK_HEAD.label.letterSpacing}; text-transform: uppercase; color: ${LAB.goldInk}; }
 .ae-title { margin: 0 0 ${PACK_SPACE.sm}px; font-family: ${PACK_HEAD.card.fontFamily}; font-weight: 700; font-size: ${PACK_TEXT.h1}px;
