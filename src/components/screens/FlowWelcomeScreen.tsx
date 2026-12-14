@@ -26,6 +26,7 @@ import { ShareCard } from '@/components/ShareCard';
 import { usePostPaymentPipeline } from '@/hooks/usePostPaymentPipeline';
 import { cleanText, withFallback } from '@/components/screens/welcomeText';
 import { APP_IN_STORES, appTarget } from '@/lib/appStores';
+import { KrstReel } from '@/components/screens/KrstReel';
 
 // ════════════════════════════════════════════════════════════════════════════
 // FINÁLE PO PLATBE nového vstupu — `/heroglyph/welcome` (26. 9. 2026)
@@ -56,6 +57,11 @@ const LINE_MIN = 1400;
 function useWelcomeData(sessionId: string | null, free = false) {
   const store = useDogyptStore();
   const fallback = useMemo(() => {
+    // DEV náhľad (`?dev=1`, storyboard, 1:1 náhľad kotúča 14. 12. 2026): prázdny store = vzorový Hektor s fotkou a odkazom.
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('dev') === '1' && !useDogyptStore.getState().dogName) {
+      const st = useDogyptStore.getState();
+      st.setDogName('HEKTHOR'); st.setDogPhotoUrl('/images/hektor-grid.webp'); st.setSelection('dogMessage', 'Ty si dôvod, prečo každé ráno vstávam s úsmevom.');
+    }
     const seed = import.meta.env.DEV ? readDevSeed() : null;
     const base = seed?.packNumber ?? 73;
     // Dielňa vie 1–6 psov; psi navyše z dev seedu nemajú meno ani fotku.
@@ -417,7 +423,9 @@ export function FlowWelcomeScreen() {
         </div>
       </div>
     );
-  }
+  }  // KRST (14. 12. 2026, Matej: *„A, postav“*): po odkaze ide KOTÚČ Siene psov namiesto zoznamu pod sebou.
+  if (krst) return <KrstReel dogs={dogs} onNext={() => navigate('/heroglyph/ziskal')} />;
+
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
