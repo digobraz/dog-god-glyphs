@@ -125,7 +125,7 @@ export default function LanguagePicker({ variant = 'nav' }: { variant?: 'nav' | 
         onClick={() => setOpen(o => !o)}
       >
         <Flag countries={current.countries} />
-        <span className="lang-trigger__code">{current.code.slice(0, 2)}</span>
+        <span className="lang-trigger__code">{current.code}</span>
         <svg className={`lang-trigger__chev${open ? ' is-open' : ''}`} width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
           <path d="M1 1 L5 5 L9 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
