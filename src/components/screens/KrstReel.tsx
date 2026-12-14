@@ -313,6 +313,7 @@ const REEL_CSS = `
 .kr2-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .kr2-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
 /* Dve tlačidlá vedľa seba: menšie písmo, inak „POKRAČOVAŤ“ pretečie (meranie 14. 12. na 390 aj 320 px). */
-html body .kr2-btns .pk-b3 { font-size: 15px !important; padding-left: 8px !important; padding-right: 8px !important; white-space: nowrap; }
+html body .kr2-btns .pk-b3 { min-height: 56px; padding: 12px 8px !important; font-size: 17px !important; white-space: nowrap; }
+@media (max-height: 700px) { html body .kr2-btns .pk-b3 { min-height: 48px; font-size: 16px !important; } }
 html.kb-open .kr2-head, html.kb-open .kr2-foot { display: none; }
 `;
