@@ -13,5 +13,13 @@ export function startAppKeyboard() {
     const [{ Capacitor }, { Keyboard }] = await Promise.all([import('@capacitor/core'), import('@capacitor/keyboard')]);
     if (!Capacitor.isPluginAvailable('Keyboard') || Capacitor.getPlatform() !== 'ios') return;
     await Keyboard.setAccessoryBarVisible({ isVisible: false });
+    // ČÍSELNÁ KLÁVESNICA NEMÁ RETURN (14. 12. 2026, Matej: *„klávesnica pri kóde je len číselná, ale nie je tam
+    // potvrdzovacie tlačidlo — ak človek neklikne mimo, tak sa zasekne“*). Nad číselnými poľami (kód, číslo psa,
+    // roky…) lištu s „Hotovo“ preto zapneme; pri textových ostáva vypnutá (tam je Return a lišta by ponúkala kontakt).
+    const numeric = (el: EventTarget | null) => el instanceof HTMLInputElement
+      && (/^(numeric|decimal|tel)$/.test(el.inputMode) || el.type === 'number' || el.type === 'tel');
+    document.addEventListener('focusin', (e) => {
+      void Keyboard.setAccessoryBarVisible({ isVisible: numeric(e.target) }).catch(() => {});
+    });
   })().catch((e) => console.warn('[appKeyboard]', e));
 }

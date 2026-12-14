@@ -1,7 +1,7 @@
 /** Jazyky webu /app (11. 11. 2026) — tých istých 18 ako appka (`LanguagePicker.tsx`), meno v jazyku samom.
  *  Texty: SK + EN v `copy.ts`, ostatné v `copyLangs/<kód>.json` (načítané až pri prepnutí, chýbajúci kľúč → EN). */
 export const WEB_LANGS: { code: string; name: string; flag: string }[] = [
-  { code: 'en', name: 'English', flag: 'gb' },
+  { code: 'en', name: 'English', flag: 'us' },
   { code: 'sk', name: 'Slovenčina', flag: 'sk' },
   { code: 'cs', name: 'Čeština', flag: 'cz' },
   { code: 'deu', name: 'Deutsch', flag: 'de' },

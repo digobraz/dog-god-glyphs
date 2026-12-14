@@ -20,7 +20,7 @@ type LangEntry = {
 // `grid-auto-flow: column` + `grid-template-rows: repeat(9, auto)`.
 const LANGS: LangEntry[] = [
   // ── LEFT column (world / Asian / global) ──
-  { code: 'ENG', label: 'en',  countries: ['gb', 'us', 'ca'], enabled: true  },
+  { code: 'ENG', label: 'en',  countries: ['us', 'gb', 'ca'], enabled: true  },
   { code: 'ESP', label: 'esp', countries: ['es', 'mx', 'ar'], enabled: true  },
   { code: 'PRT', label: 'prt', countries: ['pt', 'br'],       enabled: true  },
   { code: 'CHN', label: 'chn', countries: ['cn'],             enabled: true  },
