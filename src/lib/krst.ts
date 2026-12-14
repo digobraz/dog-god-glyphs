@@ -11,18 +11,9 @@ import { ONBOARD_V2 } from '@/lib/flowMode';
 import { snapshot, applyDraft } from '@/lib/flowDraft';
 import { readHuman, patchHuman } from '@/lib/humanPrefs';
 
-const KEY = 'dogypt-krst';
-
-/** Beží krst? Príznak je v localStorage, aby krst prežil zatvorenie appky (pokračuje sa ním). */
-export function isKrst(): boolean {
-  if (!ONBOARD_V2) return false;
-  // `?krst=1` = náhľad kroku krstu (storyboard) bez rozbehnutého krstu.
-  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('krst') === '1') return true;
-  try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
-}
-export function setKrst(on: boolean): void {
-  try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch { /* súkromné okno */ }
-}
+// Príznak krstu žije v `krstFlag.ts` (14. 12. 2026) — číta ho aj PageTopBar a nesmie ťahať store a supabase do hlavičky webu.
+import { isKrst } from '@/lib/krstFlag';
+export { isKrst, setKrst, KRST_SUMMARY } from '@/lib/krstFlag';
 
 export const KRST_START = '/heroglyph/krst';
 
@@ -166,7 +157,6 @@ export async function needsKrstSummary(): Promise<boolean> {
 export function clearKrstSummaryPending(): void {
   void readHuman().then(({ human }) => (human.krstSummaryPending ? patchHuman({ krstSummaryPending: null }) : null)).catch(() => null);
 }
-export const KRST_SUMMARY = '/heroglyph/ziskal';
 
 /** Koniec krstu na sumári: koncept AJ značku sumára zmaže JEDNÝM zápisom. E2E 13. 12.: dve samostatné mazania
  *  (`clearKrstDraft` + `clearKrstSummaryPending`) bežali naraz, obe čítali ten istý `human` a druhé vrátilo koncept späť

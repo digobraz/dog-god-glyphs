@@ -5,6 +5,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { PageNav } from './PageNav';
 import LanguagePicker from './LanguagePicker';
 import { NEW_HEROFLOW } from '@/lib/flowMode';
+import { isKrst, KRST_SUMMARY } from '@/lib/krstFlag';
 
 /**
  * JAZYK LEN NA ZAČIATKU NOVÉHO FLOWU (Matej 25. 9. 2026: *„jazyk by som dal preč
@@ -56,7 +57,12 @@ export function PageTopBar({
   brandBack = false,
 }: PageTopBarProps) {
   const t = useT();
-  const hideLang = langHiddenAt(useLocation().pathname);
+  const path = useLocation().pathname;
+  const hideLang = langHiddenAt(path);
+  // KRST = HLAVIČKA AKO VSTUP (14. 12. 2026, Matej: *„tú istú úpravu urobme aj na krste — preč logo a šípka do stredu,
+  // logo bude len na bráne a v dnešnom sumári“*). Len šípka v strede, bez loga a vlajky; `data-flow-topbar` = podľa
+  // nej sa kladie progresbar (flowRedress). Sumár (KRST_SUMMARY) ostáva s logom.
+  const krstBar = !withNav && path.startsWith('/heroglyph/') && path !== KRST_SUMMARY && isKrst();
   const backLabel = backAriaLabel ?? t('nav.aria.back');
   const logo = (
     <>
@@ -76,6 +82,23 @@ export function PageTopBar({
           {logo}
         </Link>
         <PageNav />
+      </div>
+    );
+  }
+
+  if (krstBar) {
+    return (
+      <div data-flow-topbar className="flex-shrink-0 flex justify-center" style={{ marginTop: 'env(safe-area-inset-top, 0px)', padding: '12px 16px 8px', minHeight: 64 }}>
+        {onBack && (
+          <button
+            type="button" onClick={onBack} aria-label={backLabel}
+            className="flex items-center justify-center rounded-full active:translate-y-[2px]"
+            style={{ width: 44, height: 44, border: '2.5px solid #2a1608', background: 'linear-gradient(180deg,#fff,#F3E4C4)', color: '#2a1608',
+              boxShadow: 'inset 0 2px 0 rgba(255,255,255,.55), 0 3px 0 #A3782B', transition: 'transform .07s' }}
+          >
+            <HandArrowLeft size={20} />
+          </button>
+        )}
       </div>
     );
   }
