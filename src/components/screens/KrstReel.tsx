@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@/i18n/LanguageContext';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { useFlowDogs } from '@/components/screens/flowDogPicker';
@@ -7,9 +7,9 @@ import { FlagCircle } from '@/components/pack/FlagCircle';
 import { HandShare, HandPencil, HandCheck } from '@/components/pack/HandIcons';
 import { countryISO2 } from '@/lib/countryGeo';
 import { dogShareLink } from '@/lib/useShareCard';
-import { fillUrl } from '@/services/cloudinaryService';
 import { supabase } from '@/integrations/supabase/client';
-import { EDGE_BASE } from '@/lib/env';
+import { loadKrstWall, reelPic } from '@/lib/krstWall';
+import { krstSealResult } from '@/lib/krstSeal';
 import { track } from '@/lib/analytics';
 import { haptika } from '@/lib/momenty';
 
@@ -23,20 +23,63 @@ import { haptika } from '@/lib/momenty';
 // nechaj priestor hore… progres XYZ / 1 000 000… tlačidlo zdieľaj… máš psieho kamoša? pošli mu pozvánku“*.
 // Nákres: plany/nakresy/onboarding-storyboard-2026-12-12/krst-reveal.html
 //
-// Zapečatenie už prebehlo na serveri (FlowRevealScreen → create-checkout); „PEČATÍM“ je obrad, nie čakanie na sieť.
+// Zapečatenie beží na serveri NA POZADÍ (FlowRevealScreen → `lib/krstSeal.ts` → create-checkout) a kotúč sa pustí hneď;
+// „PEČATÍM“ je obrad, ktorý pri každom psovi počká na výsledok zápisu (zvyčajne je už hotový). Chyba → `onFail` vráti na odhalenie.
+// Stena psov sa berie z `lib/krstWall.ts` (jedno stiahnutie, fotky predhriate z úvodu krstu). 15. 12. 2026: karty sú `memo`,
+// žiara karty je vrstva s `opacity` (nie prechod `box-shadow`) a posun prstom nečíta DOM.
 // Celé sa to deje vo VODOROVNOM páse s pevnou výškou karty — na žiadnej výške telefónu nič nepretečie.
 // ════════════════════════════════════════════════════════════════════════════
 
 export type ReelOwnDog = { id: string; name: string; photo: string; n: number | null };
-type WallRow = { pack_number: number | null; dog_name: string | null; cloudinary_main_url: string | null; heroglyph_png_url: string | null; country: string | null; owner_message: string | null; wall_id?: string };
 type Card = { key: string; n: number | null; name: string; photo: string; country: string; msg: string; glyph?: string; mine?: { flowId: string; dbId?: string } };
+type Labels = { sealing: string; save: string; edit: string };
 
 const PREV = 6;
 const MSG_MAX = 150;
-const pic = (u: string) => (u ? fillUrl(u, 480, 480) || u : '');
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
-export function KrstReel({ dogs, onNext }: { dogs: ReelOwnDog[]; onNext: () => void }) {
+type CardProps = {
+  c: Card; cur: boolean; lit: boolean; sealing: boolean; done: boolean; editing: boolean; draft: string;
+  msg: string; values?: Record<string, string>; labels: Labels;
+  onDraft: (v: string) => void; onEdit: (c: Card, msg: string) => void; onSave: (c: Card) => void;
+};
+
+/** Jedna karta kotúča. `memo`: pri posune prstom sa mení len `cur`, nie všetkých 7–12 kariet s heroglyfom. */
+const ReelCard = memo(function ReelCard({ c, cur, lit, sealing, done, editing, draft, msg, values, labels, onDraft, onEdit, onSave }: CardProps) {
+  const isMine = !!c.mine;
+  const iso = countryISO2(c.country);
+  return (
+    <div className={`kr2-card${cur ? ' cur' : ''}${lit ? ' lit' : ''}${sealing ? ' sealing' : ''}`}>
+      <div className="kr2-in">
+        <div className="kr2-ph">
+          {c.photo && <img src={reelPic(c.photo)} alt="" draggable={false} decoding="async" />}
+          {c.n != null && <span className="kr2-n">#{c.n}</span>}
+          {iso && <span className="kr2-fl"><FlagCircle iso2={iso} label={c.country} size={24} /></span>}
+          <span className="kr2-nm">{c.name}</span>
+          {sealing && <span className="kr2-seal"><i />{labels.sealing}</span>}
+        </div>
+        <div className="kr2-body">
+          {isMine
+            ? <HeroglyphFrame showOwner dogValues={values} className="kr2-glyph" style={{ width: '100%' }} />
+            : c.glyph ? <img className="kr2-glyph-img" src={c.glyph} alt="" decoding="async" /> : <span className="kr2-glyph-none" />}
+          {isMine && editing ? (
+            <>
+              <textarea className="kr2-ta" value={draft} maxLength={MSG_MAX} autoFocus onChange={(e) => onDraft(e.target.value)} />
+              <button type="button" className="kr2-edit" onClick={() => onSave(c)}><HandCheck size={14} />{labels.save}</button>
+            </>
+          ) : (
+            <>
+              {msg && <p className="kr2-msg">„{msg}“</p>}
+              {isMine && done && <button type="button" className="kr2-edit" onClick={() => onEdit(c, msg)}><HandPencil size={14} />{labels.edit}</button>}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+export function KrstReel({ dogs, onNext, onFail }: { dogs: ReelOwnDog[]; onNext: () => void; onFail?: () => void }) {
   const t = useT();
   const tx = (k: string, fb: string, v?: Record<string, string>) => {
     const out = t(k, v);
@@ -49,41 +92,47 @@ export function KrstReel({ dogs, onNext }: { dogs: ReelOwnDog[]; onNext: () => v
   const setDogEssence = useDogyptStore((s) => s.setDogEssence);
   const setSelection = useDogyptStore((s) => s.setSelection);
 
-  const msgOf = (id: string) => ((id === MAIN_DOG_ID ? (dogEssence[id]?.dogMessage ?? selections.dogMessage) : dogEssence[id]?.dogMessage) || '').trim();
-  const valuesOf = (id: string) => (id === MAIN_DOG_ID ? { ...selections, ...(dogEssence[id] || {}) } : (dogEssence[id] || {}));
+  // Hodnoty a odkaz každého vlastného psa — prepočítajú sa len keď sa zmení store, nie pri každom snímku kotúča.
+  const info = useMemo(() => {
+    const out: Record<string, { values: Record<string, string>; msg: string }> = {};
+    for (const d of flowDogs) {
+      const main = d.id === MAIN_DOG_ID;
+      const values = (main ? { ...selections, ...(dogEssence[d.id] || {}) } : (dogEssence[d.id] || {})) as Record<string, string>;
+      const msg = ((main ? (dogEssence[d.id]?.dogMessage ?? selections.dogMessage) : dogEssence[d.id]?.dogMessage) || '').trim();
+      out[d.id] = { values, msg };
+    }
+    return out;
+  }, [flowDogs, selections, dogEssence]);
+
+  // Číslo, ktoré store ešte nepozná (nové načítanie okna), dotiahne stena podľa id psa (poistka, nikdy nevymýšľa).
+  const [wallNum, setWallNum] = useState<Record<string, number>>({});
 
   // Vlastní psi v poradí z krstu (useFlowDogs), číslo zo zápisu (dogs od FlowWelcomeScreen).
   const mine: Card[] = useMemo(() => flowDogs.map((d) => {
     const w = dogs.find((x) => x.id === d.id);
-    const v = valuesOf(d.id) as Record<string, string>;
     return {
-      key: `m-${d.id}`, n: w?.n ?? null, name: d.name || w?.name || '', photo: d.photo || w?.photo || '',
-      country: v.country || '', msg: msgOf(d.id), mine: { flowId: d.id, dbId: guestIds[d.id] },
+      key: `m-${d.id}`, n: w?.n ?? wallNum[guestIds[d.id] ?? ''] ?? null, name: d.name || w?.name || '', photo: d.photo || w?.photo || '',
+      country: info[d.id]?.values.country || '', msg: info[d.id]?.msg || '', mine: { flowId: d.id, dbId: guestIds[d.id] },
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [flowDogs, dogs, guestIds]);
+  }), [flowDogs, dogs, guestIds, info, wallNum]);
 
-  // Posledné psy na stene (verejná stena) — pred prvým vlastným číslom.
+  // Posledné psy na stene (verejná stena) — pred prvým vlastným číslom. Stena je už stiahnutá aj s fotkami (lib/krstWall.ts).
   const [prev, setPrev] = useState<Card[] | null>(null);
   useEffect(() => {
     let alive = true;
     const own = new Set(Object.values(guestIds));
     const firstN = Math.min(...mine.map((m) => m.n ?? Number.MAX_SAFE_INTEGER));
-    fetch(`${EDGE_BASE}/get-grid-dogs?tiers=all`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: WallRow[]) => {
-        if (!alive || !Array.isArray(rows)) return;
-        const list = rows
-          .filter((r) => r.pack_number != null && r.pack_number < firstN && !(r.wall_id && own.has(r.wall_id)) && r.cloudinary_main_url)
-          .sort((a, b) => (a.pack_number as number) - (b.pack_number as number))
-          .slice(-PREV)
-          .map((r): Card => ({
-            key: `w-${r.pack_number}`, n: r.pack_number, name: (r.dog_name || '').toUpperCase(), photo: r.cloudinary_main_url || '',
-            country: r.country || '', msg: (r.owner_message || '').trim(), glyph: r.heroglyph_png_url || undefined,
-          }));
-        setPrev(list);
-      })
-      .catch(() => { if (alive) setPrev([]); });
+    void loadKrstWall().then((w) => {
+      if (!alive) return;
+      setWallNum(w.byId);
+      setPrev(w.tail
+        .filter((r) => (r.pack_number as number) < firstN && !(r.wall_id && own.has(r.wall_id)))
+        .slice(-PREV)
+        .map((r): Card => ({
+          key: `w-${r.pack_number}`, n: r.pack_number, name: (r.dog_name || '').toUpperCase(), photo: r.cloudinary_main_url || '',
+          country: r.country || '', msg: (r.owner_message || '').trim(), glyph: r.heroglyph_png_url || undefined,
+        })));
+    });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -93,24 +142,38 @@ export function KrstReel({ dogs, onNext }: { dogs: ReelOwnDog[]; onNext: () => v
 
   // ── OBRAD: pretočenie steny → pečatenie psov po jednom → voľné posúvanie ──
   const stripRef = useRef<HTMLDivElement>(null);
+  const centers = useRef<number[]>([]);          // stredy kariet (px od začiatku pásu); karty majú pevnú šírku, meria sa raz
+  const mounted = useRef(true);
+  const onFailRef = useRef(onFail);
+  onFailRef.current = onFail;
+  useEffect(() => () => { mounted.current = false; }, []);
   const [cur, setCur] = useState(0);
   const [sealed, setSealed] = useState(0);         // koľko vlastných psov je už odhalených
   const [lit, setLit] = useState(-1);
   const [done, setDone] = useState(false);
+  const measure = () => {
+    const st = stripRef.current; if (!st) return;
+    centers.current = Array.from(st.querySelectorAll<HTMLElement>('.kr2-card')).map((el) => el.offsetLeft + el.offsetWidth / 2);
+  };
   const centerOf = (i: number) => {
-    const st = stripRef.current; const el = st?.querySelectorAll<HTMLElement>('.kr2-card')[i];
-    return st && el ? el.offsetLeft + el.offsetWidth / 2 - st.clientWidth / 2 : 0;
+    const st = stripRef.current;
+    if (!st) return 0;
+    if (centers.current.length !== cards.length) measure();
+    return (centers.current[i] ?? 0) - st.clientWidth / 2;
   };
   const glide = (i: number, ms: number) => new Promise<void>((res) => {
     const st = stripRef.current; if (!st) return res();
     const from = st.scrollLeft, to = centerOf(i), t0 = performance.now();
     const step = (now: number) => {
+      if (!mounted.current) return res();
       const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
       st.scrollLeft = from + (to - from) * e;
       if (k < 1) requestAnimationFrame(step); else res();
     };
     requestAnimationFrame(step);
   });
+  /** Výsledok zápisu na pozadí (`lib/krstSeal.ts`): bez zápisu (náhľad, návrat na obrazovku) ide obrad ďalej ako doteraz. */
+  const sealedOk = async () => { const p = krstSealResult(); return p ? (await p).ok : true; };
   const ran = useRef(false);
   useEffect(() => {
     if (prev == null || ran.current) return;
@@ -118,32 +181,50 @@ export function KrstReel({ dogs, onNext }: { dogs: ReelOwnDog[]; onNext: () => v
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     (async () => {
       await wait(60);
-      if (reduced) { setSealed(mine.length); setLit(cards.length - 1); setCur(cards.length - 1); stripRef.current && (stripRef.current.scrollLeft = centerOf(cards.length - 1)); setDone(true); return; }
+      if (!mounted.current) return;
+      measure();
+      if (reduced) {
+        if (!(await sealedOk())) { onFailRef.current?.(); return; }
+        setSealed(mine.length); setLit(cards.length - 1); setCur(cards.length - 1); stripRef.current && (stripRef.current.scrollLeft = centerOf(cards.length - 1)); setDone(true); return;
+      }
       if (firstMine > 0) await glide(Math.max(0, firstMine - 1), 2000);
       for (let k = 0; k < mine.length; k++) {
+        if (!mounted.current) return;
         const i = firstMine + k;
         setLit(-1);
         await glide(i, 600);
         setCur(i);
-        await wait(1000);                         // pečatenie ~1 s
+        // pečatenie ~1 s; kým zápis na pozadí neskončí, ide „PEČATÍM“ ďalej (zvyčajne je hotový už počas pretáčania steny)
+        const [ok] = await Promise.all([sealedOk(), wait(1000)]);
+        if (!mounted.current) return;
+        if (!ok) { onFailRef.current?.(); return; }
         setSealed(k + 1); setLit(i);
         haptika('tuk');
         await wait(k < mine.length - 1 ? 900 : 200);
       }
+      if (!mounted.current) return;
       setDone(true);
       track('krst_reel_done', { dogs: mine.length });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prev]);
   // Po obrade sa kotúč posúva prstom (aj dozadu na stenu) — stredná karta je „na rade“.
+  // Jedna kontrola na snímok a bez čítania DOM (stredy kariet sú vopred zmerané) — posun prstom predtým pri každej
+  // udalosti prechádzal všetky karty cez `offsetLeft` a prekresľoval celý kotúč.
+  const raf = useRef(0);
   const onScroll = () => {
-    if (!done) return;
-    const st = stripRef.current; if (!st) return;
-    const mid = st.scrollLeft + st.clientWidth / 2;
-    let best = 0, bd = Infinity;
-    st.querySelectorAll<HTMLElement>('.kr2-card').forEach((el, i) => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
-    setCur(best);
+    if (!done || raf.current) return;
+    raf.current = requestAnimationFrame(() => {
+      raf.current = 0;
+      const st = stripRef.current; if (!st) return;
+      if (centers.current.length !== cards.length) measure();
+      const mid = st.scrollLeft + st.clientWidth / 2;
+      let best = 0, bd = Infinity;
+      centers.current.forEach((c, i) => { const d = Math.abs(c - mid); if (d < bd) { bd = d; best = i; } });
+      setCur((c) => (c === best ? c : best));
+    });
   };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   // ── PREPÍSANIE VLASTNÉHO ODKAZU priamo v karte (zápis = ten istý stĺpec ako DOG ID: dogs.grid_message) ──
   const [editing, setEditing] = useState<string | null>(null);
@@ -161,6 +242,16 @@ export function KrstReel({ dogs, onNext }: { dogs: ReelOwnDog[]; onNext: () => v
     if (error || !data?.length) setSaveErr(tx('krst.reel.saveErr', 'The message did not save. Try again.'));
     else track('krst_reel_msg_edit');
   };
+  // Stabilné obsluhy pre `memo` karty (vždy čerstvá verzia z posledného vykreslenia).
+  const h = useRef({ saveMsg, tx });
+  h.current = { saveMsg, tx };
+  const onDraft = useCallback((v: string) => setDraft(v), []);
+  const onEdit = useCallback((c: Card, msg: string) => { setDraft(msg); setEditing(c.key); }, []);
+  const onSave = useCallback((c: Card) => { void h.current.saveMsg(c); }, []);
+  const labels = useMemo<Labels>(() => ({
+    sealing: h.current.tx('krst.reel.sealing', 'SEALING'), save: h.current.tx('krst.reel.save', 'Save'), edit: h.current.tx('krst.reel.edit', 'Rewrite message'),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [t]);
 
   // ── POZVÁNKA (Matej: *„máš psieho kamoša? prosím pošli mu pozvánku, je to iba jeden klik“*) ──
   const me = mine[0];
@@ -202,46 +293,21 @@ export function KrstReel({ dogs, onNext }: { dogs: ReelOwnDog[]; onNext: () => v
         <span className="kr2-rays" aria-hidden />
         <div className={`kr2-strip${done ? ' free' : ''}`} ref={stripRef} onScroll={onScroll}>
           <div className="kr2-row">
-            {cards.map((c, i) => {
-              const isMine = !!c.mine;
-              const sealing = isMine && i - firstMine >= sealed;
-              const iso = countryISO2(c.country);
-              const msg = isMine ? msgOf(c.mine!.flowId) : c.msg;
-              return (
-                <div key={c.key} className={`kr2-card${i === cur ? ' cur' : ''}${i === lit ? ' lit' : ''}${sealing ? ' sealing' : ''}`}>
-                  <div className="kr2-ph">
-                    {c.photo && <img src={pic(c.photo)} alt="" draggable={false} />}
-                    {c.n != null && <span className="kr2-n">#{c.n}</span>}
-                    {iso && <span className="kr2-fl"><FlagCircle iso2={iso} label={c.country} size={24} /></span>}
-                    <span className="kr2-nm">{c.name}</span>
-                    {sealing && <span className="kr2-seal"><i />{tx('krst.reel.sealing', 'SEALING')}</span>}
-                  </div>
-                  <div className="kr2-body">
-                    {isMine
-                      ? <HeroglyphFrame showOwner dogValues={valuesOf(c.mine!.flowId)} className="kr2-glyph" style={{ width: '100%' }} />
-                      : c.glyph ? <img className="kr2-glyph-img" src={c.glyph} alt="" loading="lazy" /> : <span className="kr2-glyph-none" />}
-                    {isMine && editing === c.key ? (
-                      <>
-                        <textarea className="kr2-ta" value={draft} maxLength={MSG_MAX} autoFocus onChange={(e) => setDraft(e.target.value)} />
-                        <button type="button" className="kr2-edit" onClick={() => void saveMsg(c)}><HandCheck size={14} />{tx('krst.reel.save', 'Save')}</button>
-                      </>
-                    ) : (
-                      <>
-                        {msg && <p className="kr2-msg">„{msg}“</p>}
-                        {isMine && done && <button type="button" className="kr2-edit" onClick={() => { setDraft(msg); setEditing(c.key); }}><HandPencil size={14} />{tx('krst.reel.edit', 'Rewrite message')}</button>}
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {cards.map((c, i) => (
+              <ReelCard
+                key={c.key} c={c} cur={i === cur} lit={i === lit} sealing={!!c.mine && i - firstMine >= sealed} done={done}
+                editing={!!c.mine && editing === c.key} draft={editing === c.key ? draft : ''}
+                msg={c.mine ? (info[c.mine.flowId]?.msg ?? c.msg) : c.msg} values={c.mine ? info[c.mine.flowId]?.values : undefined}
+                labels={labels} onDraft={onDraft} onEdit={onEdit} onSave={onSave}
+              />
+            ))}
           </div>
         </div>
       </div>
 
       <div className="kr2-foot">
         {saveErr && <p role="alert" className="hf-alert">{saveErr}</p>}
-        <p className="kr2-hint">{done ? tx('krst.reel.hint', 'Swipe to see the dogs who came before you.') : ' '}</p>
+        <p className="kr2-hint">{done ? tx('krst.reel.hint', 'Swipe to see the dogs who came before you.') : ' '}</p>
         <div className={`kr2-ask${done ? ' on' : ''}`}>
           <p>{tx('krst.reel.ask', 'Do you have a dog-loving friend? Please send them an invitation. It is just one tap!')}</p>
           <div className="kr2-btns">
@@ -281,10 +347,14 @@ const REEL_CSS = `
 .kr2-strip::-webkit-scrollbar { display: none; }
 .kr2-strip.free { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
 .kr2-row { display: flex; gap: 14px; padding: 0 calc(50vw - var(--kr2-c) / 2); width: max-content; }
-.kr2-card { scroll-snap-align: center; flex: none; width: var(--kr2-c); border-radius: 16px; background: #FBF5E6; border: 2px solid #14325A; overflow: hidden; box-shadow: 0 6px 0 #0b1d36;
-  opacity: .55; transform: scale(.92); transition: transform .45s cubic-bezier(.2,.8,.3,1.2), box-shadow .5s, opacity .4s; }
+.kr2-card { position: relative; scroll-snap-align: center; flex: none; width: var(--kr2-c); border-radius: 16px; box-shadow: 0 6px 0 #0b1d36; will-change: transform, opacity;
+  opacity: .55; transform: scale(.92); transition: transform .45s cubic-bezier(.2,.8,.3,1.2), opacity .4s; }
+.kr2-in { border-radius: 16px; background: #FBF5E6; border: 2px solid #14325A; overflow: hidden; }
 .kr2-card.cur { opacity: 1; transform: scale(1); }
-.kr2-card.lit { box-shadow: 0 6px 0 #0b1d36, 0 0 0 3px rgba(242,201,92,.6), 0 0 44px 8px rgba(242,201,92,.7); }
+/* Žiara = vrstva pod kartou, ktorej sa mení len opacity (predtým prechod box-shadow s 44px rozmazaním = prekreslenie každý snímok). */
+.kr2-card::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 16px; pointer-events: none; opacity: 0; transition: opacity .5s;
+  box-shadow: 0 0 0 3px rgba(242,201,92,.6), 0 0 44px 8px rgba(242,201,92,.7); }
+.kr2-card.lit::after { opacity: 1; }
 .kr2-ph { position: relative; height: var(--kr2-c); background: #000; }
 .kr2-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .kr2-n { position: absolute; left: 10px; top: 10px; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 3px 10px; font: 600 13px/1.3 'Fira Sans', 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }

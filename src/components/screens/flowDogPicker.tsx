@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { useT } from '@/i18n/LanguageContext';
+import { sizedUrl } from '@/services/cloudinaryService';
 
 // ════════════════════════════════════════════════════════════════════════════
 // KTORÉHO PSA PRÁVE OPISUJEM — jeden riadok pre celý vstup (25. 9. 2026)
@@ -72,7 +73,7 @@ export function FlowDogHeader({ dogs, cur, onGo, done, className = '' }: FlowDog
   return (
     <div className={`fdh-row ${className}`}>
       {dog?.photo
-        ? <img className="fdh-photo" src={dog.photo} alt={dog?.name || ''} />
+        ? <img className="fdh-photo" src={sizedUrl(dog.photo, 120)} alt={dog?.name || ''} />
         : (
           <span className="fdh-photo fdh-photo--empty">
             {(dog?.name || '?').slice(0, 1)}

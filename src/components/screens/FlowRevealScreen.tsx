@@ -6,7 +6,9 @@ import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { IS_APP } from '@/lib/isApp';
 import { registerFreeInApp } from '@/lib/appRegister';
-import { isKrst, markKrstSummaryPending } from '@/lib/krst';
+import { isKrst } from '@/lib/krst';
+import { startKrstSeal, takeKrstSealError } from '@/lib/krstSeal';
+import { prefetchKrstWall } from '@/lib/krstWall';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { useFlowKeyboardFix } from '@/hooks/useFlowKeyboardFix';
 import { PageTopBar } from '@/components/PageTopBar';
@@ -191,20 +193,29 @@ export function FlowRevealScreen() {
     if (r.ok) { navigate('/login'); return; }
     setAppErr(t(r.error === 'photo' ? 'appEntry.save.errPhoto' : r.error === 'email' ? 'appEntry.save.badMail' : r.error === 'send' ? 'appEntry.save.errSend' : 'appEntry.save.errSave'));
   };
-  const saveKrst = async () => {
-    if (appBusy) return;
-    setAppBusy(true); setAppErr('');
-    const r = await registerFreeInApp(lang, { krst: true });
-    setAppBusy(false);
-    // Kto po zapečatení odíde pred Dnešným sumárom, uvidí ho pri prvom návrate (Matej 13. 12.).
-    if (r.ok) { markKrstSummaryPending(); navigate('/heroglyph/welcome?free=1&krst=1'); return; }
-    setAppErr(t(r.error === 'photo' ? 'appEntry.save.errPhoto' : r.error === 'email' ? 'appEntry.save.badMail' : 'appEntry.save.errSave'));
+  const sealErrText = (e?: string) => t(e === 'photo' ? 'appEntry.save.errPhoto' : e === 'email' ? 'appEntry.save.badMail' : 'appEntry.save.errSave');
+  // KRST: zápis beží NA POZADÍ (`lib/krstSeal.ts`), kotúč sa pustí hneď; chyba ťa vráti sem a ukáže sa správa (15. 12. 2026).
+  const saveKrst = () => {
+    setAppErr('');
+    void startKrstSeal(lang);
+    navigate('/heroglyph/welcome?free=1&krst=1');
   };
+  // Návrat z kotúča po zlyhanom zápise + predhriatie kotúča (kód obrazovky aj stena psov s fotkami), kým človek číta odkaz.
+  useEffect(() => {
+    if (!krst) return;
+    const e = takeKrstSealError();
+    if (e) setAppErr(sealErrText(e));
+    prefetchKrstWall();
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const load = () => { void import('@/components/screens/FlowWelcomeScreen'); };
+    if (w.requestIdleCallback) w.requestIdleCallback(load, { timeout: 2000 }); else window.setTimeout(load, 600);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const goOn = () => {
     const i = dogs.findIndex((d) => !msgOf(d.id));
     if (i < 0) {
       // KRST: človek je prihlásený — psy sa zapíšu (preklopia sa riadky zo Vstupu), dostanú číslo a ide sa na stenu.
-      if (krst) { void saveKrst(); return; }
+      if (krst) { saveKrst(); return; }
       // V appke sa nekupuje: hosť zadarmo + kód na e-mail → krok „Ulož heroglyf“ v `AppEntry` (7. 11. 2026).
       if (IS_APP) { void saveInApp(); return; }
       // Web (11. 11. 2026): Dobrovoľné vstupné namiesto pokladne €11 — `FlowVstupneScreen`.
@@ -271,8 +282,8 @@ export function FlowRevealScreen() {
             key="plate"
             className="w-full flex flex-col items-center"
             style={{ position: 'relative' }}
-            initial={{ opacity: 0, top: 24 }}
-            animate={{ opacity: 1, top: 0 }}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
           {/* Nadpis ostáva MALÝM písmom nad doskou, bez Hektora. */}
@@ -281,8 +292,8 @@ export function FlowRevealScreen() {
           {/* ── 2. BLOK: PES → DIZAJN → ODKAZ → ĎALEJ ─────────────────────── */}
           <motion.div
             className="hf-block hf-carved rv-stack"
-            initial={{ opacity: 0, top: 12 }}
-            animate={{ opacity: 1, top: 0 }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
           >
             <span className="hf-carved-rim" aria-hidden />

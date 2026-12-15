@@ -17,6 +17,8 @@ import { WhoIsHekthorModal } from './NameScreen';
 import { EgyptModal } from './OwnerScreen';
 import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, startKrstServerDraft, finishKrstState, ensureKrstOwner } from '@/lib/krst';
 import { IS_APP } from '@/lib/isApp';
+import { prefetchKrstWall } from '@/lib/krstWall';
+import { prefetchFlowStep } from '@/lib/flowPrefetch';
 import { track } from '@/lib/analytics';
 import { supabase } from '@/integrations/supabase/client';
 import { appTarget } from '@/lib/appStores';
@@ -97,15 +99,20 @@ export function KrstIntroScreen() {
   const [err, setErr] = useState('');
   const first = useDogyptStore((s) => s.ownerName.trim().split(/\s+/)[0] || '');
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof readKrstDraft>>>(null);
+  // Dotaz na psov zo Vstupu beží už pri otvorení úvodu — „Začať krst“ naň nečaká sieť (15. 12. 2026).
+  const dogsLoad = useRef<Promise<boolean> | null>(null);
   useEffect(() => {
     setKrst(true); track('krst_start');
-    void ensureKrstOwner().then(() => {   // POISTKA: cudzí stav z tej istej karty (iný účet) sa zahodí PRED čímkoľvek ďalším
+    // Na pozadí: kód a ksicht prvého kroku + stena psov s fotkami pre záverečný kotúč.
+    prefetchFlowStep('/heroglyph/dogs');
+    prefetchKrstWall();
+    void ensureKrstOwner().then(() => {
+      dogsLoad.current = loadKrstDogs().catch(() => false);   // POISTKA: cudzí stav z tej istej karty (iný účet) sa zahodí PRED čímkoľvek ďalším
       startKrstServerDraft();
       // Rozpísaný krst z iného okna/zariadenia (Matej 13. 12.) — CTA potom pokračuje, nezačína od svorky.
       // Číta sa VŽDY: po reloade má store meno psa zo sessionStorage a „Pokračovať“ inak zmizlo (test 13. 12.).
       void readKrstDraft().then(setDraft);
       // Meno pre pozdrav: zo Vstupu je v store; po zatvorení appky ho dotiahne načítanie psov.
-      if (!useDogyptStore.getState().ownerName) void loadKrstDogs().catch(() => false);
     });
   }, []);
 
@@ -114,7 +121,8 @@ export function KrstIntroScreen() {
     setBusy(true); setErr('');
     const at = draft ? resumeKrstDraft(draft) : null;
     if (at) { track('krst_resume', { path: at }); navigate(at); return; }
-    const ok = await loadKrstDogs().catch(() => false);
+    let ok = await (dogsLoad.current ?? loadKrstDogs().catch(() => false));
+    if (!ok) ok = await loadKrstDogs().catch(() => false);   // opakovanie po chybe sa pýta znova
     setBusy(false);
     // Bez psa zo Vstupu (DEV náhľad, iný účet) ostáva Tvoja svorka prázdna a pes sa pridá tam.
     if (!ok && !import.meta.env.DEV) { setErr(tx('errLoad', 'We could not load your dogs. Try again.')); return; }
