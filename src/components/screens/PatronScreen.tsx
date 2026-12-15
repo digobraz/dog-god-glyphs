@@ -1,19 +1,26 @@
+import { SHEET_PALE, SHEET_GLYPH, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_PATRON } from '@/components/screens/patronCss';
+import { SHEET_PANEL } from '@/components/screens/flowPanel';
+import { SHEET_DOG } from '@/components/screens/flowDogPicker';
+import { SHEET_SCROLL } from '@/components/screens/flowScroller';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keyboardInset } from '@/lib/keyboardInset';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
-import { useFlowDogs, FlowDogHeader, FLOW_DOG_CSS } from '@/components/screens/flowDogPicker';
+import { useFlowDogs, FlowDogHeader } from '@/components/screens/flowDogPicker';
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { NEW_HEROFLOW } from '@/lib/flowMode';
 import { PageTopBar } from '@/components/PageTopBar';
 import { HeroglyphFrame } from '@/components/HeroglyphFrame';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS, FLOW_GLYPH_CSS, FLOW_PICK_ON, FLOW_TITLE } from '@/components/screens/flowPaleSkin';
-import { FlowMedallion, FLOW_MEDAL_CSS, useSpeakMedal } from '@/components/screens/flowMedallion';
-import { Scroller, FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
-import { FlowModal, FLOW_PANEL_CSS } from '@/components/screens/flowPanel';
+import { FLOW_PALE_CSS, FLOW_CARVE_CSS, FLOW_PICK_ON, FLOW_TITLE } from '@/components/screens/flowPaleSkin';
+import { FlowMedallion, useSpeakMedal } from '@/components/screens/flowMedallion';
+import { Scroller } from '@/components/screens/flowScroller';
+import { FlowModal } from '@/components/screens/flowPanel';
 import { LAPIS, pickTintCSS, PICK_INK } from '@/components/pack/navGoldSkin';
 import { PACK_R, PACK_THEME as T, BRAND_GOLD_BTN } from '@/components/pack/packTheme';
 import { LAB } from '@/lib/labTheme';
@@ -459,7 +466,7 @@ export function PatronScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_GLYPH_CSS}{FLOW_SCROLL_CSS}{FLOW_DOG_CSS}{FLOW_PANEL_CSS}{PATRON_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE, SHEET_GLYPH, SHEET_SCROLL, SHEET_DOG, SHEET_PANEL, SHEET_PATRON]} /><style></style>
 
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar brandBack onBack={() => navigate('/heroglyph/essence')} />

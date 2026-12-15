@@ -1,3 +1,4 @@
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -272,3 +273,6 @@ export const FLOW_PANEL_CSS = `
 .fp-panel .hf-cta:focus-visible { outline: 2px solid ${LAPIS.edge}; outline-offset: 2px; }
 .fp-pick { border-radius: ${PACK_R.tile}px; }
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_PANEL = sheet('panel', SHEET_RANK.panel, FLOW_PANEL_CSS);

@@ -1,3 +1,4 @@
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/LanguageContext';
 import { PACK_R, BRAND_GOLD_BTN } from '@/components/pack/packTheme';
@@ -157,3 +158,6 @@ export const FLOW_SCROLL_CSS = `
 /* Na krátkom okne ustupuje rezerva na tieň — dlaždica ostáva. */
 @media (max-height: 700px) { .hf-srow { padding: 2px; margin: -2px; } }
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_SCROLL = sheet('scroll', SHEET_RANK.scroll, FLOW_SCROLL_CSS);

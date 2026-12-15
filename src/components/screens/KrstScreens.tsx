@@ -3,15 +3,18 @@
 //     (Matej: *„kto je hektor už máme popup… ani prečo heroglyf, to predsa už máme vytvorené a schválené“*).
 //   · ČO SI ZÍSKAL `/heroglyph/ziskal`: po stene s číslom — večná stena, psie univerzum, staviame spolu + hodnosti.
 //     Nahrádza Dobrovoľné vstupné. 🔴 V appke sa NEKUPUJE (Apple 3.1.1): hodnosti len ako informácia, bez výzvy.
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_PANEL } from '@/components/screens/flowPanel';
+import { Sheets } from '@/lib/styleOnce';
 import { GATE_BEFORE_KRST } from '@/lib/packFlags';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
-import { FLOW_PALE_CSS } from './flowPaleSkin';
 import { B3_CSS } from '@/lib/papyrus3d';
-import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
+import { FlowMedallion } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { WhoIsHekthorModal } from './NameScreen';
 import { EgyptModal } from './OwnerScreen';
@@ -24,8 +27,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { appTarget } from '@/lib/appStores';
 import dogyptHead2026 from '@/assets/dogypt-hlava-2026.webp';
 import { PageTopBar } from '@/components/PageTopBar';
-import { FLOW_CARVE_CSS } from './flowPaleSkin';
-import { FLOW_PANEL_CSS } from './flowPanel';
 import { paidRank, type Rank } from '@/pages/appWeb/vstupne';
 // QR len na PC s appkou v obchodoch ⇒ lazy, nech sa knižnica neťahá pri každom kroku krstu (test 13. 12. 2026).
 const QRCodeSVG = lazy(() => import('qrcode.react').then((m) => ({ default: m.QRCodeSVG })));
@@ -34,7 +35,7 @@ const QRCodeSVG = lazy(() => import('qrcode.react').then((m) => ({ default: m.QR
  *  výber a tá istá platba ako Dobrovoľné vstupné (`FlowVstupneScreen` · edge `vstupne`); Stripe sa vráti na sumár. */
 const RanksLayer = lazy(() => import('./FlowVstupneScreen').then((m) => ({
   default: (p: { cancelled: boolean; onDone: (qs: string) => void }) => (
-    <><style>{FLOW_CARVE_CSS}{FLOW_PANEL_CSS}{m.VSTUPNE_CSS}</style><m.Ranks cancelled={p.cancelled} back="/heroglyph/ziskal" onDone={p.onDone} /></>
+    <><Sheets list={[SHEET_CARVE, SHEET_PANEL]} /><style>{m.VSTUPNE_CSS}</style><m.Ranks cancelled={p.cancelled} back="/heroglyph/ziskal" onDone={p.onDone} /></>
   ),
 })));
 
@@ -138,7 +139,7 @@ export function KrstIntroScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{KRST_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL]} /><style>{KRST_CSS}</style>
       <div className="hf-stage kr-stage kr-center">
         <motion.div className="kr-col" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           <FlowMedallion src={hekthorFace('name')} size={MEDAL} className="hf-medal"
@@ -325,7 +326,7 @@ export function KrstGainScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{B3_CSS}{KRST_CSS}{KL_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL]} /><style>{B3_CSS}{KRST_CSS}{KL_CSS}</style>
       <div className="hf-stage kr-stage kl-stage" style={{ overflowY: 'auto' }}>
         <motion.div className="kr-col" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           {/* Nadpis s logom a zlatou čiarou (Matej 13. 12.: *„nejak lepšie urobiť ten nadpis… čiara… skúsme tam dať to logo“*).

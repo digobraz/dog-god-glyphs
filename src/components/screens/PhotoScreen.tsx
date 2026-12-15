@@ -1,3 +1,6 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { Sheets } from '@/lib/styleOnce';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -14,8 +17,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { track } from '@/lib/analytics';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { NEW_HEROFLOW } from '@/lib/flowMode';
-import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
+import { FlowMedallion } from '@/components/screens/flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 
 /* ───── helpers ───── */
@@ -559,7 +561,7 @@ export function PhotoScreen() {
     const isCrop = sub === 1;
     return (
       <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-        <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{PH_CSS}</style>
+        <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE]} /><style>{PH_CSS}</style>
         <div className="hf-topbar flex-shrink-0">
           <PageTopBar brandBack onBack={() => (sub > 0 ? goTo(sub - 1) : navigate('/heroglyph/name'))} />
         </div>

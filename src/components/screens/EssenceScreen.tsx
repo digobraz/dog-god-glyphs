@@ -1,16 +1,21 @@
+import { SHEET_PALE, SHEET_GLYPH, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_DOG } from '@/components/screens/flowDogPicker';
+import { SHEET_TOPIC } from '@/components/screens/flowTopicChips';
+import { Sheets } from '@/lib/styleOnce';
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 // Riadok „koho opisujem" + zoznam psov sú od 25. 9. spoločné pre kroky 5–8.
-import { useFlowDogs, FlowDogHeader, FLOW_DOG_CSS } from '@/components/screens/flowDogPicker';
+import { useFlowDogs, FlowDogHeader } from '@/components/screens/flowDogPicker';
 import { useT } from '@/i18n/LanguageContext';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { PageTopBar } from '@/components/PageTopBar';
 import { HeroglyphFrame } from '@/components/HeroglyphFrame';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS, FLOW_GLYPH_CSS } from '@/components/screens/flowPaleSkin';
+import { FLOW_CARVE_CSS, FLOW_GLYPH_CSS } from '@/components/screens/flowPaleSkin';
 import { TopicChips, FLOW_TOPIC_CSS } from '@/components/screens/flowTopicChips';
-import { FlowMedallion, FLOW_MEDAL_CSS, useSpeakMedal } from '@/components/screens/flowMedallion';
+import { FlowMedallion, useSpeakMedal } from '@/components/screens/flowMedallion';
 import { LAPIS } from '@/components/pack/navGoldSkin';
 import { BRAND_GOLD_BTN, PACK_R } from '@/components/pack/packTheme';
 import { hekthorFace } from '@/lib/hekthorFaces';
@@ -238,7 +243,7 @@ export function EssenceScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_GLYPH_CSS}{FLOW_DOG_CSS}{FLOW_TOPIC_CSS}{ESSENCE_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE, SHEET_GLYPH, SHEET_DOG, SHEET_TOPIC]} /><style>{ESSENCE_CSS}</style>
 
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar brandBack onBack={back} />

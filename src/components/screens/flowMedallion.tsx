@@ -1,3 +1,4 @@
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { useEffect, useState } from 'react';
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -329,3 +330,6 @@ export const FLOW_MEDAL_CSS = `
               0 0 0 1px rgba(255,240,200,.30);
 }
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_MEDAL = sheet('medal', SHEET_RANK.medal, FLOW_MEDAL_CSS);

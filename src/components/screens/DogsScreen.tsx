@@ -1,3 +1,6 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, Reorder, useDragControls } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -12,8 +15,8 @@ import { CountryPick } from './CountryPick';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { track } from '@/lib/analytics';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from './flowPaleSkin';
-import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
+import { FLOW_CARVE_CSS } from './flowPaleSkin';
+import { FlowMedallion } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { intakePhoto, finishPhotoChoice, mainPhotoTarget, type PhotoTarget } from '@/lib/photoIntake';
 import { openPhotoConfirm } from '@/components/gods/photoConfirm';
@@ -379,7 +382,7 @@ export function DogsScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE]} /><style></style>
 
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar brandBack onBack={() => navigate(backToOwner ? '/heroglyph/owner-info?topic=order' : isKrst() ? '/heroglyph/krst' : '/heroglyph/name')} />

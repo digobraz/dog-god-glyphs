@@ -1,3 +1,8 @@
+import { SHEET_PALE, SHEET_GLYPH, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_INTRO } from '@/components/screens/flowIntro';
+import { SHEET_DOG } from '@/components/screens/flowDogPicker';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,10 +19,10 @@ import { useFlowKeyboardFix } from '@/hooks/useFlowKeyboardFix';
 import { PageTopBar } from '@/components/PageTopBar';
 import { HeroglyphFrame } from '@/components/HeroglyphFrame';
 import { VerticalHeroglyphFrame } from '@/components/VerticalHeroglyphFrame';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS, FLOW_GLYPH_CSS } from '@/components/screens/flowPaleSkin';
-import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
-import { LetterReveal, REVEAL_S, LETTER_S, FLOW_INTRO_CSS } from '@/components/screens/flowIntro';
-import { useFlowDogs, FlowDogHeader, FLOW_DOG_CSS } from '@/components/screens/flowDogPicker';
+import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
+import { FlowMedallion } from '@/components/screens/flowMedallion';
+import { LetterReveal, REVEAL_S, LETTER_S } from '@/components/screens/flowIntro';
+import { useFlowDogs, FlowDogHeader } from '@/components/screens/flowDogPicker';
 import { MessageModal, MESSAGE_MAX_CHARS } from '@/components/screens/MessageScreen';
 import { LAPIS } from '@/components/pack/navGoldSkin';
 import { PACK_R } from '@/components/pack/packTheme';
@@ -230,7 +235,7 @@ export function FlowRevealScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_INTRO_CSS}{FLOW_CARVE_CSS}{FLOW_GLYPH_CSS}{FLOW_DOG_CSS}{REVEAL_CSS}{REVEAL_P3D_CSS}{REVEAL_KB_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_INTRO, SHEET_CARVE, SHEET_GLYPH, SHEET_DOG]} /><style>{REVEAL_CSS}{REVEAL_P3D_CSS}{REVEAL_KB_CSS}</style>
       <input
         ref={hiddenInputRef}
         type="text"

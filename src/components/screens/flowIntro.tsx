@@ -5,6 +5,7 @@
 // krok 2 (meno psa) a ODHALENIE (`FlowRevealScreen`) — Matej 25. 9.: *„dal by
 // som animáciu ako v úvode"*. Dve kópie by sa rozišli pri prvej oprave.
 // ════════════════════════════════════════════════════════════════════════════
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 
 // ── PRÍCHOD: OTOČENIE FOTKY A POSTUPNÁ OTÁZKA (23. 9. 2026) ────────────────
 // Matej: *„pridal by som animáciu aj tej fotky a písmen — fotka sa pootočí
@@ -85,3 +86,6 @@ export const FLOW_INTRO_CSS = `
           .hf-medin, .hf-letter { animation: none; opacity: 1; transform: none; }
         }
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_INTRO = sheet('intro', SHEET_RANK.intro, FLOW_INTRO_CSS);

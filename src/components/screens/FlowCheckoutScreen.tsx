@@ -1,3 +1,6 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_PANEL } from '@/components/screens/flowPanel';
+import { Sheets } from '@/lib/styleOnce';
 import { createPortal } from 'react-dom';
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -18,7 +21,7 @@ import { getStoredRef } from '@/lib/refCapture';
 import { getAttribution } from '@/lib/attribution';
 import { suggestEmailFix } from '@/lib/emailTypo';
 import { saveCheckoutDraft } from '@/lib/checkoutDraft';
-import { FlowPanelShell, FlowModal, FLOW_PANEL_CSS } from '@/components/screens/flowPanel';
+import { FlowPanelShell, FlowModal } from '@/components/screens/flowPanel';
 import { FlowStayChoice } from '@/components/screens/FlowStayScreen';
 import { FlowMoreInfo } from '@/components/screens/flowMoreInfo';
 import {
@@ -229,7 +232,7 @@ export function FlowCheckoutScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_CARVE_CSS}{FLOW_PANEL_CSS}{CHECKOUT_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_CARVE, SHEET_PANEL]} /><style>{CHECKOUT_CSS}</style>
 
       {/* Hlavička BEZ loga a jazyka (Matej 25. 9. 2026: *„blok je malý — daj
           preč horné logo, jazyk, šípku dozadu do stredu"*). Punc nesie pečať

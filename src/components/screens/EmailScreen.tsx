@@ -1,3 +1,6 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { Sheets } from '@/lib/styleOnce';
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -10,9 +13,9 @@ import { useFlowKeyboardFix } from '@/hooks/useFlowKeyboardFix';
 import { suggestEmailFix } from '@/lib/emailTypo';
 import { saveCheckoutDraft, EMAIL_RE } from '@/lib/checkoutDraft';
 import { track, identifyUser } from '@/lib/analytics';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from './flowPaleSkin';
+import { FLOW_CARVE_CSS } from './flowPaleSkin';
 import { hekthorFace } from '@/lib/hekthorFaces';
-import { FlowMedallion, FLOW_MEDAL_CSS } from './flowMedallion';
+import { FlowMedallion } from './flowMedallion';
 
 // ── /heroglyph/email — nepovinný e-mail hneď za menom.
 //
@@ -118,7 +121,7 @@ export function EmailScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE]} /><style></style>
 
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar brandBack onBack={() => navigate('/heroglyph/dogs')} />

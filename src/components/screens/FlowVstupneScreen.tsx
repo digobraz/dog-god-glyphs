@@ -1,3 +1,6 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_PANEL } from '@/components/screens/flowPanel';
+import { Sheets } from '@/lib/styleOnce';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -7,8 +10,7 @@ import { useT, useLang } from '@/i18n/LanguageContext';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { useFlowKeyboardFix } from '@/hooks/useFlowKeyboardFix';
 import { PageTopBar } from '@/components/PageTopBar';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
-import { FlowModal, FLOW_PANEL_CSS } from '@/components/screens/flowPanel';
+import { FlowModal } from '@/components/screens/flowPanel';
 import { LAPIS, pickTintCSS, PICK_INK } from '@/components/pack/navGoldSkin';
 import { PACK_BOX, PACK_R, PACK_SPACE, PACK_TEXT } from '@/components/pack/packTheme';
 import { B3_CSS } from '@/lib/papyrus3d';
@@ -137,7 +139,7 @@ function Vstupne() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_CARVE_CSS}{FLOW_PANEL_CSS}{B3_CSS}{VSTUPNE_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_CARVE, SHEET_PANEL]} /><style>{B3_CSS}{VSTUPNE_CSS}</style>
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar brandBack onBack={back} />
       </div>

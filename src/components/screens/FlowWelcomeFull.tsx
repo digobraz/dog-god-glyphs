@@ -1,3 +1,7 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_INTRO } from '@/components/screens/flowIntro';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isKrst } from '@/lib/krst';
@@ -5,9 +9,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { clearFlowDraft } from '@/lib/flowDraft';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
-import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
-import { LetterReveal, REVEAL_S, LETTER_S, FLOW_INTRO_CSS } from '@/components/screens/flowIntro';
+import { FlowMedallion } from '@/components/screens/flowMedallion';
+import { LetterReveal, REVEAL_S, LETTER_S } from '@/components/screens/flowIntro';
 import { PACK_R, PACK_SPACE, PAGE_AIR } from '@/components/pack/packTheme';
 import { B3_CSS } from '@/lib/papyrus3d';
 import { LAPIS } from '@/components/pack/navGoldSkin';
@@ -395,7 +398,7 @@ export function FlowWelcomeFull() {
   if (view) {
     return (
       <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-        <style>{FLOW_PALE_CSS}{FLOW_CARVE_CSS}{FLOW_MEDAL_CSS}{B3_CSS}{WELCOME_CSS}</style>
+        <Sheets list={[SHEET_PALE, SHEET_CARVE, SHEET_MEDAL]} /><style>{B3_CSS}{WELCOME_CSS}</style>
         <div className="hf-stage wl-page">
           <div className="w-full max-w-xl flex flex-col items-center wl-state-wrap">
             <motion.div className="wl-state" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} aria-busy={view === 'loading'}>
@@ -429,7 +432,7 @@ export function FlowWelcomeFull() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_CARVE_CSS}{FLOW_MEDAL_CSS}{FLOW_INTRO_CSS}{B3_CSS}{WELCOME_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_CARVE, SHEET_MEDAL, SHEET_INTRO]} /><style>{B3_CSS}{WELCOME_CSS}</style>
       {/* BEZ LOGA HORE (Matej 26. 9.: *„posledná stránka nebude mať horné logo…
           tým je väčšia na obsah práve kvôli pečati"*). Punc nesie pečať nad mottom. */}
       <div className={`hf-stage wl-page wl-tight-${tight}`} ref={stageRef}>

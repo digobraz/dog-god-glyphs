@@ -1,3 +1,5 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -5,7 +7,7 @@ import { PageTopBar } from '@/components/PageTopBar';
 import { useT } from '@/i18n/LanguageContext';
 import { useFlowGuard } from '@/hooks/useFlowGuard';
 import { track } from '@/lib/analytics';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from './flowPaleSkin';
+import { FLOW_CARVE_CSS } from './flowPaleSkin';
 import cleopatraImg from '@/assets/cleopatra-cartouche.png';
 import alba43Foto from '@/assets/alba43-foto.jpg';
 import alba59Foto from '@/assets/alba59-foto.jpg';
@@ -71,7 +73,7 @@ export function WhyScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_CARVE_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_CARVE]} /><style></style>
 
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar onBack={() => navigate('/heroglyph/email')} />

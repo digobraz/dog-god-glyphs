@@ -1,3 +1,4 @@
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { useMemo } from 'react';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { useT } from '@/i18n/LanguageContext';
@@ -194,3 +195,6 @@ export const FLOW_DOG_CSS = `
     rgba(255, 252, 240, 0.72) 1px 2px);
 }
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_DOG = sheet('dog', SHEET_RANK.dog, FLOW_DOG_CSS);

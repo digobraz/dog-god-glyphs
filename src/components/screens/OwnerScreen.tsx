@@ -1,3 +1,9 @@
+import { SHEET_PALE, SHEET_GLYPH, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_PANEL } from '@/components/screens/flowPanel';
+import { SHEET_DOG } from '@/components/screens/flowDogPicker';
+import { SHEET_TOPIC } from '@/components/screens/flowTopicChips';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -11,11 +17,11 @@ import { PageTopBar } from '@/components/PageTopBar';
 //    vedľa poľa a slot v ráme boli dve rôzne sady toho istého.
 import { HeroglyphFrame, letterMap, zodiacMap, chineseMap, genderMap } from '@/components/HeroglyphFrame';
 import { FLOW_PALE_CSS, FLOW_CARVE_CSS, FLOW_GLYPH_CSS, HF_HIGHLIGHT, FLOW_TITLE } from '@/components/screens/flowPaleSkin';
-import { TopicChips, FLOW_TOPIC_CSS, type TopicState } from '@/components/screens/flowTopicChips';
+import { TopicChips, type TopicState } from '@/components/screens/flowTopicChips';
 import { DateDropdowns } from '@/components/DateDropdowns';
-import { FlowMedallion, FLOW_MEDAL_CSS, useSpeakMedal } from '@/components/screens/flowMedallion';
+import { FlowMedallion, useSpeakMedal } from '@/components/screens/flowMedallion';
 import { FlowTextModal } from '@/components/screens/flowTextModal';
-import { FlowModal, FLOW_PANEL_CSS } from '@/components/screens/flowPanel';
+import { FlowModal } from '@/components/screens/flowPanel';
 import cleopatraImg from '@/assets/cleopatra-cartouche.png';
 import { LAPIS } from '@/components/pack/navGoldSkin';
 import { PACK_R, PACK_THEME, BRAND_GOLD_BTN } from '@/components/pack/packTheme';
@@ -25,7 +31,7 @@ import { HEKTHOR_GLYPH } from '@/lib/hektor';
 import { initialLetter } from '@/lib/initialLetter';
 import { getChineseZodiac, getWesternZodiac } from '@/lib/zodiac';
 import { ZodiacSheet } from '@/components/screens/zodiacSheet';
-import { useFlowDogs, FlowDogHeader, FLOW_DOG_CSS } from '@/components/screens/flowDogPicker';
+import { useFlowDogs, FlowDogHeader } from '@/components/screens/flowDogPicker';
 import { isKrst } from '@/lib/krst';  // KRST: (?) Egypt je presunutý na úvod krstu (Matej 12. 12.)
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -342,7 +348,7 @@ export function OwnerScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_GLYPH_CSS}{FLOW_DOG_CSS}{FLOW_TOPIC_CSS}{FLOW_PANEL_CSS}{OWNER_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE, SHEET_GLYPH, SHEET_DOG, SHEET_TOPIC, SHEET_PANEL]} /><style>{OWNER_CSS}</style>
 
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar brandBack onBack={() => navigate('/heroglyph/dog-character')} />

@@ -1,3 +1,5 @@
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,7 +18,7 @@ import { HandCamera } from '@/components/pack/HandIcons';
 import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
 import { APP_NEW } from '@/lib/packFlags';
 import { PACK_R, PACK_SPACE } from '@/components/pack/packTheme';
-import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
+import { FlowMedallion } from '@/components/screens/flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import { cleanText, withFallback } from '@/components/screens/welcomeText';
 
@@ -377,7 +379,7 @@ export function WelcomeScreen() {
     const pct = packNumber ? Math.max(2, Math.min(100, (packNumber / 1000000) * 100)) : 0;
     return (
       <div className="wc-page">
-        <style>{FLOW_MEDAL_CSS}{WELCOME_P3D_CSS}</style>
+        <Sheets list={[SHEET_MEDAL]} /><style>{WELCOME_P3D_CSS}</style>
         <PageTopBar />
         <div className="wc-wrap">
           {view ? (

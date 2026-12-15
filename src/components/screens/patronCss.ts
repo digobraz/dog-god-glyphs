@@ -1,6 +1,7 @@
 // PATRON_CSS vytiahnuté z PatronScreen.tsx (15. 12. 2026): Vstup (OnboardFlow) potrebuje len tieto štýly,
 // ale importom z PatronScreen si ťahal celú obrazovku patróna (písmená, zverokruh, ruky, breeds.json) — ~250 kB JS navyše
 // na štarte onboardingu. Text CSS je nezmenený, PatronScreen ho re-exportuje.
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { FLOW_PICK_ON, FLOW_TITLE } from '@/components/screens/flowPaleSkin';
 import { LAPIS, pickTintCSS, PICK_INK } from '@/components/pack/navGoldSkin';
 import { PACK_R, BRAND_GOLD_BTN } from '@/components/pack/packTheme';
@@ -293,3 +294,6 @@ html.pt-kb .pt-breedpanel > .hf-cta { display: none; }
    obrazovke a zjednoť ich na také ako sú pri essence"*. Novší pokyn prebil
    „daj na 85 %" z 25. 9.; bloky majú odteraz rozmery PODSTATY. */
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_PATRON = sheet('patron', SHEET_RANK.patron, PATRON_CSS);

@@ -1,3 +1,4 @@
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { LAB } from '@/lib/labTheme';
 import { goldFrameCSS, LAPIS, LAPIS_BTN_SHADOW, pickTintCSS, PICK_INK } from '@/components/pack/navGoldSkin';
 import { PAGE_AIR, BRAND_GOLD_BTN, PACK_R } from '@/components/pack/packTheme';
@@ -1239,3 +1240,9 @@ export const FLOW_CARVE_CSS = `
 .hf-pick.is-pale:hover { border-color: rgba(179, 130, 45, 0.70); }
 .hf-pick.is-pale.on { ${FLOW_PICK_ON} }
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_STAGE = sheet('stage', SHEET_RANK.stage, FLOW_STAGE_CSS);
+export const SHEET_PALE = sheet('pale', SHEET_RANK.pale, FLOW_PALE_CSS);
+export const SHEET_GLYPH = sheet('glyph', SHEET_RANK.glyph, FLOW_GLYPH_CSS);
+export const SHEET_CARVE = sheet('carve', SHEET_RANK.carve, FLOW_CARVE_CSS);

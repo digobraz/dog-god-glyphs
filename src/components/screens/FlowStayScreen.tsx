@@ -1,3 +1,6 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { Sheets } from '@/lib/styleOnce';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -5,8 +8,8 @@ import { useT, useLang } from '@/i18n/LanguageContext';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { clearFlowDraft } from '@/lib/flowDraft';
 import { PageTopBar } from '@/components/PageTopBar';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS, HF } from '@/components/screens/flowPaleSkin';
-import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
+import { HF } from '@/components/screens/flowPaleSkin';
+import { FlowMedallion } from '@/components/screens/flowMedallion';
 import { LAPIS } from '@/components/pack/navGoldSkin';
 import { PACK_R, PACK_THEME } from '@/components/pack/packTheme';
 import { LAB } from '@/lib/labTheme';
@@ -209,7 +212,7 @@ export function FlowStayChoice({ done, onDone, onMember, onMore }: {
 
   return (
     <div className="st-wrap" ref={wrapRef}>
-      <style>{FLOW_MEDAL_CSS}{STAY_CSS}</style>
+      <Sheets list={[SHEET_MEDAL]} /><style>{STAY_CSS}</style>
       <div className="hf-speak st-speak" ref={speakRef}>
         {/* Hektor V STREDE a text pod ním, čo najväčší (Matej 26. 9.: *„tento popup
             musí byť čo najväčší — Hektor bude v strede a pod ním text"* a o kolo
@@ -330,7 +333,7 @@ export function FlowStayScreen() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{STAY_CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE]} /><style>{STAY_CSS}</style>
       <div className="hf-topbar flex-shrink-0">
         <PageTopBar />
       </div>

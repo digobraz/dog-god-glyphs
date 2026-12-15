@@ -1,3 +1,4 @@
+import { sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { BRAND_GOLD_BTN } from '@/components/pack/packTheme';
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -83,3 +84,6 @@ export const FLOW_TOPIC_CSS = `
 /* Kde stojím = prstenec okolo zlata (papyrusová medzera + lapisová obruč). */
 .ftc-chip.on { box-shadow: 0 0 0 2px #FBF5E6, 0 0 0 4px #16307A, ${BRAND_GOLD_BTN.glow}; }
 `;
+
+// Vložený RAZ do dokumentu (`lib/styleOnce.ts`), obrazovky si ho len zapnú cez `useSheets` / `<Sheets>`.
+export const SHEET_TOPIC = sheet('topic', SHEET_RANK.topic, FLOW_TOPIC_CSS);

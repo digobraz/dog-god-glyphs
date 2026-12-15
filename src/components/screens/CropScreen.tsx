@@ -1,3 +1,6 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { Sheets } from '@/lib/styleOnce';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -6,8 +9,7 @@ import { PageTopBar } from '@/components/PageTopBar';
 import { NEW_HEROFLOW } from '@/lib/flowMode';
 import { CropArea, canvasCropAndUpload, BackNextButtons } from '@/components/screens/photoCrop';
 import { PH_CSS } from '@/components/screens/PhotoScreen';
-import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
+import { FlowMedallion } from '@/components/screens/flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
 import hekthorImg from '@/assets/hekthor.png';
 import { useT } from '@/i18n/LanguageContext';
@@ -67,7 +69,7 @@ export function CropScreen() {
   if (NEW_HEROFLOW) {
     return (
       <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-        <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{PH_CSS}</style>
+        <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE]} /><style>{PH_CSS}</style>
         <div className="hf-topbar flex-shrink-0">
           <PageTopBar brandBack onBack={() => navigate('/heroglyph/dog-character')} />
         </div>

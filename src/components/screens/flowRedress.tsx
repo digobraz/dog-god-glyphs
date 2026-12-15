@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { Sheets, sheet, SHEET_RANK } from '@/lib/styleOnce';
 import { useLocation } from 'react-router-dom';
 import { LAB } from '@/lib/labTheme';
 import { goldFrameCSS, LAPIS, LAPIS_BTN_SHADOW, pickTintCSS, PICK_INK } from '@/components/pack/navGoldSkin';
@@ -420,6 +421,9 @@ html[data-flow-p3d] body .hf-pale.hf-pale .hf-stage:has(.hf-dogfit) .hf-speak:no
 html[data-flow-p3d] body .hf-pale.hf-pale .hf-stage:has(.hf-dogfit) .hf-speak:not(.st-speak) .say::after { left: -7px !important; top: 50% !important; margin: -7px 0 0 !important; border: 7px solid transparent !important; border-left: 0 !important; border-right: 8px solid var(--p3d-paper-hi, #FAF1DC) !important; }
 `;
 
+// Skin celého vstupu = jeden štýl vložený RAZ, vždy PRED zdieľanými štýlmi obrazoviek (rank 0), ako stál v strome doteraz.
+const SHEET_REDRESS = sheet('redress', SHEET_RANK.redress, REDRESS_CSS + FLOW_MEDAL_CSS + (FLOW_FULL ? FLOW_FULL_CSS + FLOW_P3D_CSS : ''));
+
 export function FlowRedress() {
   const { pathname } = useLocation();
   const skin = useFlowSkin();
@@ -458,7 +462,8 @@ export function FlowRedress() {
   if (!onFlow) return null;
   return (
     <>
-      <style>{REDRESS_CSS + FLOW_MEDAL_CSS + (FLOW_FULL ? FLOW_FULL_CSS + FLOW_P3D_CSS : '')}</style>
+      <Sheets list={[SHEET_REDRESS]} />
+      <style />
       {skin === 'pale' && <FlowProgress pathname={pathname} />}
       {isKrst() && KRST_ALIGN_PATHS.includes(pathname) && <style>{KRST_ALIGN_CSS}</style>}
     </>

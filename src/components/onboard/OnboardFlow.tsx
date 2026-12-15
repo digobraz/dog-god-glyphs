@@ -1,13 +1,14 @@
+import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_PATRON } from '@/components/screens/patronCss';
+import { SHEET_SCROLL } from '@/components/screens/flowScroller';
+import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useDogyptStore, newExtraDog, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { HandArrowLeftIcon as HandArrowLeft } from '@/components/pack/handArrowLeft';
 import { PaleSelect } from '@/components/DateDropdowns';
-import { PATRON_CSS } from '@/components/screens/patronCss';
-import { FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
 import { useLang, useT } from '@/i18n/LanguageContext';
-import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
-import { FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
 import { callLogin, readPending, registerFreeInApp, saveLead, savePending, sendLoginCode } from '@/lib/appRegister';
 import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
@@ -982,7 +983,7 @@ export function OnboardFlow() {
 
   return (
     <div className="hf-pale flex flex-col h-[100dvh] overflow-hidden">
-      <style>{FLOW_PALE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_SCROLL_CSS}{PATRON_CSS}{CSS}</style>
+      <Sheets list={[SHEET_PALE, SHEET_MEDAL, SHEET_CARVE, SHEET_SCROLL, SHEET_PATRON]} /><style>{CSS}</style>
       {/* HLAVIČKA VSTUPU (14. 12. 2026, Matej: *„preč logo zo stredu — v strede bude šípka dozadu“*): len šípka
           v strede, bez loga a bez vlajky (jazyk sa vyberá na bráne). `data-flow-topbar` = podľa jej spodnej hrany
           sa kladie progresbar (flowRedress), ten je až od 3. kroku. */}

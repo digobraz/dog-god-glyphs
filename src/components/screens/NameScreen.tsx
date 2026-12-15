@@ -1,3 +1,9 @@
+import { SHEET_STAGE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
+import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
+import { SHEET_PANEL } from '@/components/screens/flowPanel';
+import { SHEET_INTRO } from '@/components/screens/flowIntro';
+import { SHEET_TOPIC } from '@/components/screens/flowTopicChips';
+import { Sheets } from '@/lib/styleOnce';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -14,19 +20,19 @@ import { FlowTextModal } from '@/components/screens/flowTextModal';
 import { countryFlag } from '@/lib/countryGeo';
 import { NEW_HEROFLOW } from '@/lib/flowMode';
 import { hekthorFace } from '@/lib/hekthorFaces';
-import { LetterReveal, REVEAL_S, LETTER_S, FLOW_INTRO_CSS } from '@/components/screens/flowIntro';
+import { LetterReveal, REVEAL_S, LETTER_S } from '@/components/screens/flowIntro';
 // ⚠️ `FLOW_MEDAL_CSS` sa vkladá TU. Dosiaľ ho tejto obrazovke „požičiaval"
 //    `FlowRedress` — teda vrstva prezliekania, ktorú si môže Matej kedykoľvek
 //    prepnúť na starý šat. Medailón by tým prišiel o kresbu obruče a nikto by
 //    netušil prečo; obrazovka si svoj šat nosí sama.
 import { FlowMedallion, FLOW_MEDAL_CSS } from '@/components/screens/flowMedallion';
 import { FLOW_FULL } from '@/components/screens/flowFullSkin';
-import { FLOW_STAGE_CSS, FLOW_CARVE_CSS, HF, FLOW_TITLE } from '@/components/screens/flowPaleSkin';
-import { FlowModal, FLOW_PANEL_CSS } from '@/components/screens/flowPanel';
+import { FLOW_CARVE_CSS, HF, FLOW_TITLE } from '@/components/screens/flowPaleSkin';
+import { FlowModal } from '@/components/screens/flowPanel';
 import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
 import { PACK_R, PACK_THEME, BRAND_GOLD_BTN } from '@/components/pack/packTheme';
 import { LAB } from '@/lib/labTheme';
-import { TopicChips, FLOW_TOPIC_CSS, type TopicState } from '@/components/screens/flowTopicChips';
+import { TopicChips, type TopicState } from '@/components/screens/flowTopicChips';
 
 /** Premena príchodovej fázy na formulárovú — jeden prechod pre všetky prvky,
  *  aby sa blok, medailón a otázka hýbali ako jedna vec, nie ako tri. */
@@ -398,7 +404,7 @@ export function NameScreen() {
       {/* Javisko a jeho vzduch (`FLOW_AIR`) sú spoločné pre celý vstup. Táto
           obrazovka je v TMAVOM šate, takže `FLOW_PALE_CSS` nevkladá — pravidlo
           o rezerve nad a pod obsahom si preto donesie samostatne. */}
-      <style>{FLOW_STAGE_CSS}{FLOW_MEDAL_CSS}{FLOW_CARVE_CSS}{FLOW_PANEL_CSS}</style>
+      <Sheets list={[SHEET_STAGE, SHEET_MEDAL, SHEET_CARVE, SHEET_PANEL]} /><style></style>
       {/* Späť: v novom vstupe je za nami popup na stene, nie Intro (to je len
           redirect na fotku, takže by šípka skončila v kruhu). */}
       {/* 🔴 POČAS PRÍCHODU NIE JE HORNÁ LIŠTA — ani logo, ani šípka, ani vlajka
@@ -423,7 +429,7 @@ export function NameScreen() {
 
       {/* Príchod kroku 2 — otočenie medailónu a vypisovanie otázky.
           ⚠️ Bez spätných apostrofov: CSS vnútri template literalu. */}
-      <style>{FLOW_INTRO_CSS}</style>
+      <Sheets list={[SHEET_INTRO]} /><style></style>
 
       {/* 🔴 OBAL MUSÍ ROLOVAŤ (24. 9. 2026). Bez `overflow-y-auto` nemal nedostatok
           výšky kam ujsť: bublina (jediná so `flex-shrink`) ho absorbovala celý —
@@ -619,7 +625,7 @@ export function NameScreen() {
             <span className="hf-carved-rim" aria-hidden />
             {NEW_HEROFLOW ? (
             <div className="nm-plate">
-              <style>{FLOW_TOPIC_CSS}{NAME_TOPIC_CSS}</style>
+              <Sheets list={[SHEET_TOPIC]} /><style>{NAME_TOPIC_CSS}</style>
               <TopicChips
                 items={TOPICS.map((k, i) => ({ key: k, label: chipLabels[k], state: chipState(i) }))}
                 current={step}
