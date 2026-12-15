@@ -21,7 +21,7 @@ import { track } from '@/lib/analytics';
 import breedsData from '@/data/breeds.json';
 import { setKrst, KRST_START } from '@/lib/krst';
 import { snapshot, applyDraft } from '@/lib/flowDraft';
-import { NoDogStrip } from './NoDogStrip';
+import { NoDogStrip, preloadNoDogStrip } from './NoDogStrip';
 
 // ════════════════════════════════════════════════════════════════════════════
 // NOVÝ ONBOARDING (10. 12. 2026) — rýchla registrácia, heroglyf až v appke
@@ -517,6 +517,8 @@ export function OnboardFlow() {
   // Zápis psov bežiaci na pozadí (`register`) — hook MUSÍ byť hore, nad podmienenými návratmi.
   const regRef = useRef<Promise<boolean> | null>(null);
   const [noDog, setNoDog] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('nahlad') === 'nodog');
+  // Fotky pásu 3B sa stiahnu, kým človek číta Uvítanie (Matej 15. 12.: *„nech to neseká a nemusí načítavať“*).
+  useEffect(() => { if (step === 'hello') preloadNoDogStrip(); }, [step]);
   const tx = (k: string, f: string, v?: Record<string, string>) => {
     const out = t(`onboard.${k}`, v);
     return out === `onboard.${k}` ? f.replace(/\{(\w+)\}/g, (_, n) => v?.[n] ?? '') : out;
