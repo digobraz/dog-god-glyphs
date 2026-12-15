@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IS_APP } from '@/lib/isApp';
+import { isKrst } from '@/lib/krstFlag';
 
 // ── STRÁŽ CIEST V APPKE (19. 10. 2026) ──────────────────────────────────────────
 // Appka = len /pack (+ prihlásenie a právne texty). Čokoľvek iné je web: stena, DOGMA,
@@ -18,6 +19,9 @@ import { IS_APP } from '@/lib/isApp';
 const APP_PATHS = /^\/(pack|login|privacy|terms|lost|join)(\/|$|\?)/;
 const PURCHASE = /^\/(checkout|payment|entry|welcome)(\/|$)|^\/heroglyph(\/?$|\/(stay|welcome|vstupne)(\/|$))/;
 const FLOW = /^\/heroglyph\/[^/]+/;
+// 15. 12. 2026: KRST končí na `/heroglyph/welcome?free=1&krst=1` = kotúč Siene psov (`KrstReel`), nie pokladňa.
+// Stráž ho brala ako nákup a „Pokračovať“ pri odkaze vrátila človeka späť. Pustí len krst; `stay`/`vstupne` ostávajú zavreté.
+const KRST_WELCOME = /^\/heroglyph\/welcome\/?$/;
 
 function Guard() {
   const { pathname, search } = useLocation();
@@ -25,6 +29,7 @@ function Guard() {
 
   useEffect(() => {
     if (APP_PATHS.test(pathname) || (FLOW.test(pathname) && !PURCHASE.test(pathname))) return;
+    if (KRST_WELCOME.test(pathname) && isKrst()) return;
     if (!PURCHASE.test(pathname) && pathname !== '/') {
       const url = `https://dogypt.com${pathname}${search}`;
       void import('@capacitor/browser').then(({ Browser }) => Browser.open({ url }));
