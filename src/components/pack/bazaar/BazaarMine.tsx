@@ -27,7 +27,7 @@ const CSS = `
 .bzm-warn{color:${PICK_INK.red};font-weight:600;}
 .bzm-badge{padding:0 ${S.sm}px;min-height:24px;display:inline-flex;align-items:center;border-radius:${PACK_R.pill}px;border:1px solid ${T.cardEdge};font-weight:600;color:${T.inkStrong};}
 .bzm-badge--on{border-color:${LAPIS.edge};color:${LAPIS.edge};}
-.bzm-acts{display:flex;flex-wrap:wrap;gap:${S.md}px;}
+.bzm-acts{display:flex;flex-wrap:wrap;gap:0 ${S.md}px;}
 .bzm-btns{display:grid;gap:${S.sm}px;}
 html.papyrus3d .bzm h2{font-family:'LT Museum',serif;font-weight:400;letter-spacing:0;color:var(--p3d-ink);} /* písmo: nadpis */
 `;

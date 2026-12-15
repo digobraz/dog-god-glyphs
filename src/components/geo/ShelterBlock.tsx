@@ -13,6 +13,9 @@ import { PACK_BOX } from '@/components/pack/packTheme';
 import { SysIcon } from '@/components/pack/SysIcon';
 import { useToast } from '@/hooks/use-toast';
 
+// Ikonka v riadku textu: SysIcon má predvolene display:block (15. 12. 2026 sedela NAD textom).
+const INL = { display: 'inline-block', verticalAlign: '-3px', marginRight: 4 } as const;
+
 const sb = supabase as any; // tabuľka `shelters` ešte nie je v generovaných typoch
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string;
@@ -96,7 +99,7 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
 
       <div className="plc-btns plc-btns--row">
         <button type="button" className="plc-link" aria-pressed={!!follow?.mine} onClick={toggleFollow}>
-          {follow?.mine ? <><SysIcon name="zvoncek" size={16} /> {tx('pack.shelter.following')}</> : <><SysIcon name="zvoncek" size={16} off /> {tx('pack.shelter.follow')}</>}
+          {follow?.mine ? <><SysIcon name="zvoncek" size={16} style={INL} /> {tx('pack.shelter.following')}</> : <><SysIcon name="zvoncek" size={16} off style={INL} /> {tx('pack.shelter.follow')}</>}
         </button>
         {!!follow?.n && <span className="plc-empty">{tx('pack.shelter.followers', { n: follow.n })}</span>}
       </div>
@@ -108,13 +111,13 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
             {s.needs.map((n, i) => <span key={i} className="plc-chip">{n.u && <i><SysIcon name="pozor" size={16} /></i>}{n.t}</span>)}
           </div>
         ) : <p className="plc-empty">{tx('pack.shelter.needsEmpty')}</p>}
-        <p className="plc-about"><SysIcon name="komentar" size={16} /> {tx('pack.shelter.askFirst')}</p>
+        <p className="plc-about"><SysIcon name="komentar" size={16} style={INL} /> {tx('pack.shelter.askFirst')}</p>
       </section>
 
       {s.volunteers && (
         <section>
           <div className="plc-eb">{tx('pack.shelter.volunteerTitle')}</div>
-          {s.volunteer_hours && <p className="plc-about" style={{ whiteSpace: 'pre-line' }}><SysIcon name="caka" size={16} /> {s.volunteer_hours}</p>}
+          {s.volunteer_hours && <p className="plc-about" style={{ whiteSpace: 'pre-line' }}><SysIcon name="caka" size={16} style={INL} /> {s.volunteer_hours}</p>}
           {s.volunteer_note && <p className="plc-about">{s.volunteer_note}</p>}
           <p className="plc-about">{tx('pack.shelter.volunteerCall')}</p>
         </section>
