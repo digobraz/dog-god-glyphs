@@ -348,11 +348,11 @@ const PREDCITAJ: [RegExp, (() => Promise<unknown>)[]][] = [
   [/^\/join(\/|$)/, [
     () => import("@/components/screens/KrstScreens"),
     () => import("@/pages/Login.tsx"),
-    () => ensurePackDict(),
   ]],
+  // Texty appky (≈ 400 kB) až od krstu — na Vstupe by ich parse padol do ťukania.
   [/^\/heroglyph\/(krst|ziskal)(\/|$)/, [
-    () => import("@/pages/Login.tsx"),
     () => ensurePackDict(),
+    () => import("@/pages/Login.tsx"),
     () => import("./pages/Pack.tsx"),
   ]],
   [/^\/login(\/|$)/, [
