@@ -6542,7 +6542,7 @@ export const kor: Partial<Dict> = {
   "krst.list.hallT": "개들의 전당에 자리와 번호를 얻었어요.",
   "krst.list.hallLink": "개들의 전당 보기",
   "krst.list.rankT": "도깁트 등급: 신자 (무료 입장).",
-  "krst.list.rank": "중요한 건 다 갖췄어요. 더 높은 등급은 자발적 멤버십으로, 앱을 만들고 도움이 필요한 개들을 돕는 데 쓰여요.",
+  "krst.list.rank": "중요한 건 다 갖췄어요. 더 높은 등급은 자발적 시민권으로, 앱을 만들고 도움이 필요한 개들을 돕는 데 쓰여요.",
   "krst.list.rankLink": "등급 보기",
   "krst.list.appT": "마지막 단계: 앱을 받으세요.",
   "krst.list.appInT": "앱에 들어왔어요.",

@@ -6539,7 +6539,7 @@ export const chn: Partial<Dict> = {
   "krst.list.hallT": "你在狗狗殿堂里获得了一个位置和编号。",
   "krst.list.hallLink": "查看狗狗殿堂",
   "krst.list.rankT": "多吉普特等级：信徒（免费加入）。",
-  "krst.list.rank": "重要的你都有了。更高等级是自愿会员：帮助打造 App，也帮助有需要的狗狗。",
+  "krst.list.rank": "重要的你都有了。更高等级是自愿公民身份：帮助打造 App，也帮助有需要的狗狗。",
   "krst.list.rankLink": "查看等级",
   "krst.list.appT": "最后一步：下载 App。",
   "krst.list.appInT": "你已经在 App 里了。",

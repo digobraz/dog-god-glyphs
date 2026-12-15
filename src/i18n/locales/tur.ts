@@ -6542,7 +6542,7 @@ export const tur: Partial<Dict> = {
   "krst.list.hallT": "Köpekler Salonu'nda bir yer ve bir numara kazandın.",
   "krst.list.hallLink": "Köpekler Salonu'na bak",
   "krst.list.rankT": "Dogiptli rütbesi: Mümin (ücretsiz giriş).",
-  "krst.list.rank": "Önemli olan her şey sende var. Daha yüksek rütbeler gönüllü üyeliktir: uygulamanın gelişmesine ve zor durumdaki köpeklere yardım eder.",
+  "krst.list.rank": "Önemli olan her şey sende var. Daha yüksek rütbeler gönüllü vatandaşlıktır: uygulamanın gelişmesine ve zor durumdaki köpeklere yardım eder.",
   "krst.list.rankLink": "Rütbelere bak",
   "krst.list.appT": "Son adım: uygulamayı indir.",
   "krst.list.appInT": "Uygulamadasın.",

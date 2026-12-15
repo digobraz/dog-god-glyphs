@@ -6539,7 +6539,7 @@ export const jpn: Partial<Dict> = {
   "krst.list.hallT": "犬の殿堂に場所と番号を得ました。",
   "krst.list.hallLink": "犬の殿堂を見る",
   "krst.list.rankT": "ドギプトの階級：信者（無料で参加）。",
-  "krst.list.rank": "大切なものはすべてそろっています。上の階級は任意のメンバーシップで、アプリづくりと困っている犬たちを支えます。",
+  "krst.list.rank": "大切なものはすべてそろっています。上の階級は任意の市民権で、アプリづくりと困っている犬たちを支えます。",
   "krst.list.rankLink": "階級を見る",
   "krst.list.appT": "最後のステップ：アプリを入手。",
   "krst.list.appInT": "アプリに入りました。",
