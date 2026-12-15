@@ -6568,6 +6568,7 @@ export const kor: Partial<Dict> = {
   "krst.reel.saveErr": "메시지가 저장되지 않았어요. 다시 시도해 주세요.",
   "krst.reel.hint": "밀어서 당신보다 먼저 온 개들을 보세요.",
   "krst.reel.ask": "개를 좋아하는 친구가 있나요? 초대장을 보내 주세요. 한 번만 누르면 돼요!",
+  "krst.reel.goal": "우리의 목표: {n} / 100만 마리 ({pct})",
   "krst.gain.rankNow": "나의 등급",
   "krst.intro.cta": "세례 시작",
   "krst.reveal.a": "",

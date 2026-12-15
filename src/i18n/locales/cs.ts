@@ -9922,6 +9922,7 @@ export const cs: Partial<Dict> = {
   "krst.reel.saveErr": "Vzkaz se neuložil. Zkus to znovu.",
   "krst.reel.hint": "Potáhni a podívej se na psy, kteří přišli před tebou.",
   "krst.reel.ask": "Máš psího kamaráda? Prosím, pošli mu pozvánku. Je to jen jedno klepnutí!",
+  "krst.reel.goal": "Náš cíl: {n} / 1M psů ({pct})",
   "krst.gain.rankNow": "Tvoje hodnost",
   "krst.intro.cta": "Začít křest",
   "krst.reveal.a": "",

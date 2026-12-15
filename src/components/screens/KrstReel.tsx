@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useT } from '@/i18n/LanguageContext';
+import { useT, useLang } from '@/i18n/LanguageContext';
+import { intlLocale } from '@/i18n/bcp47';
 import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { useFlowDogs } from '@/components/screens/flowDogPicker';
 import { HeroglyphFrame } from '@/components/HeroglyphFrame';
@@ -39,13 +40,13 @@ const MSG_MAX = 150;
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 type CardProps = {
-  c: Card; cur: boolean; lit: boolean; sealing: boolean; done: boolean; editing: boolean; draft: string;
+  c: Card; cur: boolean; lit: boolean; sealing: boolean; done: boolean;
   msg: string; values?: Record<string, string>; labels: Labels;
-  onDraft: (v: string) => void; onEdit: (c: Card, msg: string) => void; onSave: (c: Card) => void;
+  onEdit: (c: Card, msg: string) => void;
 };
 
 /** Jedna karta kotúča. `memo`: pri posune prstom sa mení len `cur`, nie všetkých 7–12 kariet s heroglyfom. */
-const ReelCard = memo(function ReelCard({ c, cur, lit, sealing, done, editing, draft, msg, values, labels, onDraft, onEdit, onSave }: CardProps) {
+const ReelCard = memo(function ReelCard({ c, cur, lit, sealing, done, msg, values, labels, onEdit }: CardProps) {
   const isMine = !!c.mine;
   const iso = countryISO2(c.country);
   return (
@@ -55,24 +56,14 @@ const ReelCard = memo(function ReelCard({ c, cur, lit, sealing, done, editing, d
           {c.photo && <img src={reelPic(c.photo)} alt="" draggable={false} decoding="async" />}
           {c.n != null && <span className="kr2-n">#{c.n}</span>}
           {iso && <span className="kr2-fl"><FlagCircle iso2={iso} label={c.country} size={24} /></span>}
-          <span className="kr2-nm">{c.name}</span>
           {sealing && <span className="kr2-seal"><i />{labels.sealing}</span>}
         </div>
         <div className="kr2-body">
           {isMine
             ? <HeroglyphFrame showOwner dogValues={values} className="kr2-glyph" style={{ width: '100%' }} />
             : c.glyph ? <img className="kr2-glyph-img" src={c.glyph} alt="" decoding="async" /> : <span className="kr2-glyph-none" />}
-          {isMine && editing ? (
-            <>
-              <textarea className="kr2-ta" value={draft} maxLength={MSG_MAX} autoFocus onChange={(e) => onDraft(e.target.value)} />
-              <button type="button" className="kr2-edit" onClick={() => onSave(c)}><HandCheck size={14} />{labels.save}</button>
-            </>
-          ) : (
-            <>
-              {msg && <p className="kr2-msg">„{msg}“</p>}
-              {isMine && done && <button type="button" className="kr2-edit" onClick={() => onEdit(c, msg)}><HandPencil size={14} />{labels.edit}</button>}
-            </>
-          )}
+          {msg && <p className="kr2-msg">„{msg}“</p>}
+          {isMine && done && <button type="button" className="kr2-edit" onClick={() => onEdit(c, msg)}><HandPencil size={14} />{labels.edit}</button>}
         </div>
       </div>
     </div>
@@ -81,6 +72,7 @@ const ReelCard = memo(function ReelCard({ c, cur, lit, sealing, done, editing, d
 
 export function KrstReel({ dogs, onNext, onFail }: { dogs: ReelOwnDog[]; onNext: () => void; onFail?: () => void }) {
   const t = useT();
+  const loc = intlLocale(useLang().lang);
   const tx = (k: string, fb: string, v?: Record<string, string>) => {
     const out = t(k, v);
     return out === k ? fb.replace(/\{(\w+)\}/g, (_, x) => v?.[x] ?? '') : out;
@@ -245,7 +237,6 @@ export function KrstReel({ dogs, onNext, onFail }: { dogs: ReelOwnDog[]; onNext:
   // Stabilné obsluhy pre `memo` karty (vždy čerstvá verzia z posledného vykreslenia).
   const h = useRef({ saveMsg, tx });
   h.current = { saveMsg, tx };
-  const onDraft = useCallback((v: string) => setDraft(v), []);
   const onEdit = useCallback((c: Card, msg: string) => { setDraft(msg); setEditing(c.key); }, []);
   const onSave = useCallback((c: Card) => { void h.current.saveMsg(c); }, []);
   const labels = useMemo<Labels>(() => ({
@@ -269,6 +260,8 @@ export function KrstReel({ dogs, onNext, onFail }: { dogs: ReelOwnDog[]; onNext:
   };
 
   const total = Math.max(0, ...cards.map((c) => c.n ?? 0));
+  const goalPct = `${((total / 1_000_000) * 100).toLocaleString(loc, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} %`;
+  const editCard = editing ? cards.find((c) => c.key === editing) ?? null : null;
   const pct = Math.max(1, Math.min(100, (total / 1_000_000) * 100));
   const shown = mine[Math.max(0, Math.min(sealed, mine.length) - 1)];
   const title = !sealed
@@ -283,9 +276,10 @@ export function KrstReel({ dogs, onNext, onFail }: { dogs: ReelOwnDog[]; onNext:
       <div className="kr2-head">
         <div className="kr2-crest" aria-hidden><i /><b>{tx('krst.reel.eyebrow', 'HALL OF DOGS')}</b><i /></div>
         <h1 className="kr2-h1">{title}</h1>
+        {/* Matej 15. 12.: *„číslo 12/1M daj pod progres bar… s predtým vetu do kontextu. Náš cieľ: XY/ 1M Psov (0,001%)“* */}
         <div className={`kr2-goal${sealed ? ' on' : ''}`}>
           <div className="kr2-bar" role="progressbar" aria-valuemin={0} aria-valuemax={1000000} aria-valuenow={total}><span style={{ width: sealed ? `${pct}%` : 0 }} /></div>
-          <span className="kr2-goal-t">{total.toLocaleString('sk-SK')} / 1 000 000</span>
+          <span className="kr2-goal-t">{tx('krst.reel.goal', 'Our goal: {n} / 1M dogs ({pct})', { n: total.toLocaleString(loc), pct: goalPct })}</span>
         </div>
       </div>
 
@@ -296,18 +290,32 @@ export function KrstReel({ dogs, onNext, onFail }: { dogs: ReelOwnDog[]; onNext:
             {cards.map((c, i) => (
               <ReelCard
                 key={c.key} c={c} cur={i === cur} lit={i === lit} sealing={!!c.mine && i - firstMine >= sealed} done={done}
-                editing={!!c.mine && editing === c.key} draft={editing === c.key ? draft : ''}
                 msg={c.mine ? (info[c.mine.flowId]?.msg ?? c.msg) : c.msg} values={c.mine ? info[c.mine.flowId]?.values : undefined}
-                labels={labels} onDraft={onDraft} onEdit={onEdit} onSave={onSave}
+                labels={labels} onEdit={onEdit}
               />
             ))}
           </div>
         </div>
       </div>
 
+      {/* PREPÍSANIE ODKAZU = okno HORE nad závojom (Matej 15. 12.: *„po kliknutí na prepísať odkaz treba vymyslieť iný popup…
+          klávesnica tomu bráni“*). Klávesnica berie spodok obrazovky, okno preto stojí pod horným okrajom, nie v karte. */}
+      {editCard && (
+        <div className="kr2-veil" onClick={() => setEditing(null)}>
+          <div className="kr2-pop" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p className="kr2-pop-t">{labels.edit}</p>
+            <textarea className="kr2-ta" value={draft} maxLength={MSG_MAX} autoFocus onChange={(e) => setDraft(e.target.value)} />
+            <span className="kr2-pop-n">{draft.length} / {MSG_MAX}</span>
+            <div className="kr2-btns">
+              <button type="button" className="pk-b3 pk-b3--paper kr2-btn" onClick={() => setEditing(null)}>{tx('pack.msg.cancel', 'Cancel')}</button>
+              <button type="button" className="pk-b3 pk-b3--lapis kr2-btn" onClick={() => onSave(editCard)}><HandCheck size={16} />{labels.save}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="kr2-foot">
         {saveErr && <p role="alert" className="hf-alert">{saveErr}</p>}
-        <p className="kr2-hint">{done ? tx('krst.reel.hint', 'Swipe to see the dogs who came before you.') : ' '}</p>
         <div className={`kr2-ask${done ? ' on' : ''}`}>
           <p>{tx('krst.reel.ask', 'Do you have a dog-loving friend? Please send them an invitation. It is just one tap!')}</p>
           <div className="kr2-btns">
@@ -331,11 +339,11 @@ const REEL_CSS = `
 .kr2-crest i:last-child { background: linear-gradient(90deg, #C99A3F, rgba(201,154,63,0)); }
 .kr2-crest b { font: 600 10px/1 'Fira Sans', 'Space Grotesk', sans-serif; letter-spacing: .26em; color: #8A6A2B; text-transform: uppercase; }
 .kr2-h1 { margin: 0; text-align: center; font-family: 'LT Museum', 'Cinzel', serif; font-weight: 700; font-size: 24px; line-height: 1.15; color: #2B2013; min-height: 28px; }
-.kr2-goal { width: 100%; display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity .5s; }
+.kr2-goal { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 8px; opacity: 0; transition: opacity .5s; }
 .kr2-goal.on { opacity: 1; }
-.kr2-bar { flex: 1; height: 16px; box-sizing: border-box; border: 2.5px solid var(--p3d-ink, #2B2013); border-radius: 999px; background: var(--p3d-paper-hi, #FBF5E6); box-shadow: 0 3px 0 var(--p3d-gold-solid, #C99A3F); overflow: hidden; }
+.kr2-bar { width: 100%; height: 16px; box-sizing: border-box; border: 2.5px solid var(--p3d-ink, #2B2013); border-radius: 999px; background: var(--p3d-paper-hi, #FBF5E6); box-shadow: 0 3px 0 var(--p3d-gold-solid, #C99A3F); overflow: hidden; }
 .kr2-bar > span { display: block; height: 100%; min-width: 10px; background: linear-gradient(180deg, #FFE27A 0%, #F5C73D 50%, #E69E1A 100%); transition: width 1.2s ease-out; }
-.kr2-goal-t { flex: none; font: 600 14px/1 'Fira Sans', 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; color: #2B2013; }
+.kr2-goal-t { text-align: center; font: 600 14px/1.2 'Fira Sans', 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; color: #2B2013; }
 
 .kr2-reel { position: relative; width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; }
 .kr2-rays { position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px 0 0 -280px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .6s;
@@ -357,26 +365,25 @@ const REEL_CSS = `
 .kr2-card.lit::after { opacity: 1; }
 .kr2-ph { position: relative; height: var(--kr2-c); background: #000; }
 .kr2-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.kr2-n { position: absolute; left: 10px; top: 10px; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 3px 10px; font: 600 13px/1.3 'Fira Sans', 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+/* Číslo psa = LAPISOVÁ pilulka ako odznak #1 na fotke psa (HeroCard, Matej 15. 12.: „karta psa # dajme lapis pils“). */
+.kr2-n { position: absolute; left: 10px; top: 10px; background: linear-gradient(180deg,#16307A,#0A1A4A); color: #EFD79A; border: 1.5px solid #EFD79A; border-radius: 999px; padding: 3px 10px; font: 600 13px/1.3 'Fira Sans', 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
 .kr2-card.cur .kr2-n { animation: kr2-pop .45s cubic-bezier(.3,1.6,.5,1); }
 @keyframes kr2-pop { from { transform: scale(0); } }
 .kr2-fl { position: absolute; right: 10px; top: 10px; display: flex; }
-.kr2-nm { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 4px 14px;
-  font-family: 'LT Museum', 'Cinzel', serif; font-weight: 700; font-size: 14px; line-height: 1; letter-spacing: .08em; white-space: nowrap; }
 .kr2-card.sealing .kr2-ph::after { content: ''; position: absolute; inset: 0; background: rgba(242,226,189,.94); }
-.kr2-card.sealing :is(.kr2-n, .kr2-nm, .kr2-fl, .kr2-body > *) { visibility: hidden; }
+.kr2-card.sealing :is(.kr2-n, .kr2-fl, .kr2-body > *) { visibility: hidden; }
 .kr2-seal { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: 600 10px/1 'Fira Sans', sans-serif; letter-spacing: .22em; color: #8A6A2B; }
 .kr2-seal i { width: 44px; height: 44px; border-radius: 999px; border: 3px solid rgba(201,154,63,.3); border-top-color: #C99A3F; animation: kr2-spin .8s linear infinite; }
 @keyframes kr2-spin { to { transform: rotate(360deg); } }
-.kr2-body { height: 146px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; overflow: hidden; }
-.kr2-glyph-img { width: 100%; height: auto; display: block; background: #fff; border-radius: 5px; }
+/* Spodok karty s heroglyfom = bledý papyrus (PACK_THEME.panelGrad), nie biela (Matej 15. 12.). */
+.kr2-body { background: linear-gradient(135deg, #FBF5E6 0%, #F2E2BD 100%); height: 146px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; overflow: hidden; }
+.kr2-glyph-img { width: 100%; height: auto; display: block; border-radius: 5px; }
 .kr2-glyph-none { display: block; width: 100%; aspect-ratio: 3.75; }
 .kr2-msg { margin: 0; font-style: italic; font-size: 14px; line-height: 1.35; color: #4a3a22; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .kr2-edit { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #26619C; background: rgba(38,97,156,.10); color: #1E4E7E; border-radius: 999px; padding: 4px 12px; font: 600 12px 'Fira Sans', 'Space Grotesk', sans-serif; cursor: pointer; }
 .kr2-ta { width: 100%; height: 64px; border: 2px solid #26619C; border-radius: 12px; padding: 6px 8px; font: 14px/1.35 'Fira Sans', 'Space Grotesk', sans-serif; resize: none; background: #FFFDF7; color: #2B2013; }
 
 .kr2-foot { width: 100%; max-width: 420px; padding: 0 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
-.kr2-hint { margin: 0; font-size: 12px; color: #7a6440; text-align: center; }
 .kr2-ask { width: 100%; display: flex; flex-direction: column; gap: 12px; opacity: .4; transition: opacity .4s; }
 .kr2-ask.on { opacity: 1; }
 .kr2-ask p { margin: 0; text-align: center; font: 500 14px/1.4 'Fira Sans', 'Space Grotesk', sans-serif; color: #2B2013; }
@@ -386,4 +393,12 @@ const REEL_CSS = `
 html body .kr2-btns .pk-b3 { min-height: 56px; padding: 12px 8px !important; font-size: 17px !important; white-space: nowrap; }
 @media (max-height: 700px) { html body .kr2-btns .pk-b3 { min-height: 48px; font-size: 16px !important; } }
 html.kb-open .kr2-head, html.kb-open .kr2-foot { display: none; }
+/* Okno prepísania odkazu: závoj PACK_VEIL.modal, papyrusová karta (PACK_BOX.card) zakotvená HORE — klávesnica zaberá spodok. */
+.kr2-veil { position: fixed; inset: 0; z-index: 200; background: rgba(24,14,4,0.72); display: flex; justify-content: center; align-items: flex-start;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px 16px; }
+.kr2-pop { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  background: linear-gradient(160deg, #FBF5E6 0%, #F3E4C4 55%, #EAD6A6 100%); border: 1.5px solid #C99A3F; border-radius: 16px; box-shadow: 0 12px 32px rgba(24,14,4,.35); }
+html .kr2-pop-t { margin: 0; text-align: center; font-family: 'LT Museum', 'Cinzel', serif !important; font-weight: 700 !important; font-size: 20px; line-height: 1.15; color: #2B2013; }
+.kr2-pop .kr2-ta { height: 96px; font-size: 16px; }
+.kr2-pop-n { align-self: flex-end; margin-top: -8px; font: 500 12px/1 'Fira Sans', 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; color: #7a6440; }
 `;

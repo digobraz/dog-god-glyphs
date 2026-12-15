@@ -10093,6 +10093,7 @@ export const en = {
   'krst.reel.saveErr': "The message did not save. Try again.",
   'krst.reel.hint': "Swipe to see the dogs who came before you.",
   'krst.reel.ask': "Do you have a dog-loving friend? Please send them an invitation. It is just one tap!",
+  'krst.reel.goal': "Our goal: {n} / 1M dogs ({pct})",
   'krst.gain.rankNow': "Your rank",
   'krst.intro.cta': "Start the baptism",
   'krst.reveal.a': "The ",

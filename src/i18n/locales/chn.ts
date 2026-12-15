@@ -6565,6 +6565,7 @@ export const chn: Partial<Dict> = {
   "krst.reel.saveErr": "留言没有保存，请再试一次。",
   "krst.reel.hint": "滑动查看在你之前到来的狗狗。",
   "krst.reel.ask": "你有爱狗的朋友吗？请给他发一份邀请，只需轻点一下！",
+  "krst.reel.goal": "我们的目标：{n} / 100万只狗（{pct}）",
   "krst.gain.rankNow": "你的等级",
   "krst.intro.cta": "开始洗礼",
   "krst.reveal.a": "",

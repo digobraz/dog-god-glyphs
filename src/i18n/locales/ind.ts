@@ -6570,6 +6570,7 @@ export const ind: Partial<Dict> = {
   "krst.reel.saveErr": "संदेश सहेजा नहीं गया। फिर से कोशिश करें।",
   "krst.reel.hint": "स्वाइप करें और अपने से पहले आए कुत्तों को देखें।",
   "krst.reel.ask": "क्या आपका कोई कुत्ता-प्रेमी दोस्त है? कृपया उसे निमंत्रण भेजें। बस एक टैप!",
+  "krst.reel.goal": "हमारा लक्ष्य: {n} / 10 लाख कुत्ते ({pct})",
   "krst.gain.rankNow": "आपकी रैंक",
   "krst.intro.cta": "नामकरण शुरू करें",
   "krst.reveal.a": "",

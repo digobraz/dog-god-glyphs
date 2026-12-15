@@ -9113,6 +9113,7 @@ export const nld: Partial<Dict> = {
   "krst.reel.saveErr": "De boodschap is niet opgeslagen. Probeer het opnieuw.",
   "krst.reel.hint": "Veeg om de honden te zien die voor jou kwamen.",
   "krst.reel.ask": "Heb je een vriend met een hond? Stuur hem alsjeblieft een uitnodiging. Het is maar één tik!",
+  "krst.reel.goal": "Ons doel: {n} / 1M honden ({pct})",
   "krst.gain.rankNow": "Je rang",
   "krst.intro.cta": "Begin de doop",
   "krst.reveal.a": "De ",

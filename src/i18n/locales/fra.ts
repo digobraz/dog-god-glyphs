@@ -9276,6 +9276,7 @@ export const fra: Partial<Dict> = {
   "krst.reel.saveErr": "Le message n’a pas été enregistré. Réessaie.",
   "krst.reel.hint": "Fais glisser pour voir les chiens arrivés avant toi.",
   "krst.reel.ask": "Tu as un ami qui aime les chiens ? Envoie-lui une invitation. Un seul geste suffit !",
+  "krst.reel.goal": "Notre objectif : {n} / 1M de chiens ({pct})",
   "krst.gain.rankNow": "Ton rang",
   "krst.intro.cta": "Commencer le baptême",
   "krst.reveal.a": "Le ",

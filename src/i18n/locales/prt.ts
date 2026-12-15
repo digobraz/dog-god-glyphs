@@ -9279,6 +9279,7 @@ export const prt: Partial<Dict> = {
   "krst.reel.saveErr": "A mensagem não foi guardada. Tenta outra vez.",
   "krst.reel.hint": "Desliza para ver os cães que chegaram antes de ti.",
   "krst.reel.ask": "Tens um amigo que adora cães? Envia-lhe um convite, por favor. É só um toque!",
+  "krst.reel.goal": "Nossa meta: {n} / 1M de cães ({pct})",
   "krst.gain.rankNow": "A tua hierarquia",
   "krst.intro.cta": "Começar o batismo",
   "krst.reveal.a": "O ",

@@ -125,19 +125,23 @@ export default defineConfig(({ mode }) => ({
         const b = ctx.bundle ?? {};
         // ⚠️ /pack* BEZ prihlásenia (žiadny `sb-*-auth-token` v localStorage) ukáže prihlásenie ⇒
         //    predsťahuje sa Login, nie 30 súborov appky (merané: /pack LCP 5,9 → 7,1 s, keď sa ťahala appka).
-        const ROUTES: [string, RegExp, boolean][] = [
+        const ROUTES: [string, RegExp, boolean, boolean?][] = [
           // [regex cesty (beží v prehliadači), zdrojové moduly, treba preklady appky?]
           // FLIP 17. 11. 2026: `/` = nový web (AppWeb), film OnePage zanikol.
           ["^/(app)?/?$", /\/src\/pages\/AppWeb\.tsx$/, false],
           ["^/terms/?$", /\/src\/pages\/Terms\.tsx$/, false],
           ["^/privacy/?$", /\/src\/pages\/Privacy\.tsx$/, false],
-          ["^/login/?$", /\/src\/pages\/Login\.tsx$/, true],
+          ["^/login/?$", /\/src\/(pages\/Login|components\/app\/AppEntry)\.tsx$/, true], // Login + brána appky AppEntry (lazy v Login — bez toho by sa ťahala až po Login)
+          // Vstup a krst nového človeka (appka, 15. 12. 2026): OnboardFlow + jeho statické závislosti sa sťahujú SÚČASNE s hlavným balíkom,
+          // nie až po jeho vykonaní. Štvrtý prvok = voliteľné (bez VITE_ONBOARD_V2 modul nemusí v balíku byť — build nespadne).
+          ["^/join(/.*)?$", /\/src\/components\/onboard\/OnboardFlow\.tsx$/, false, true],
+          ["^/heroglyph/(krst|ziskal)/?$", /\/src\/components\/screens\/KrstScreens\.tsx$/, true, true],
           ["^/pack/?$", /\/src\/pages\/Pack\.tsx$/, true],
           ["^/pack/map(/triplist)?/?$", /\/src\/(pages\/PackMap|components\/pack\/MapGate)\.tsx$/, true],
           ["^/pack/dogs/?$", /\/src\/pages\/PackDogs\.tsx$/, true],
           ["^/(dog|d)/[^/]+/?$", /\/src\/pages\/DogShare\.tsx$/, false],
         ];
-        const table = ROUTES.map(([rx, mod, pk]) => {
+        const table = ROUTES.flatMap(([rx, mod, pk, optional]) => {
           const files: string[] = [];
           const add = (f: string) => {
             const c = b[f];
@@ -146,8 +150,11 @@ export default defineConfig(({ mode }) => ({
             (c.imports ?? []).forEach(add);
           };
           Object.values(b).forEach((c) => { if (c.type === "chunk" && c.facadeModuleId && mod.test(c.facadeModuleId)) add(c.fileName); });
-          if (!files.length) throw new Error(`start-app-after-curtain: pre ${rx} som nenašiel balík ${mod} — premenovaný súbor?`);
-          return [rx, files, pk ? 1 : 0];
+          if (!files.length) {
+            if (optional) return [];
+            throw new Error(`start-app-after-curtain: pre ${rx} som nenašiel balík ${mod} — premenovaný súbor?`);
+          }
+          return [[rx, files, pk ? 1 : 0]];
         });
         // Preklady (`virtual:i18n/<jazyk>/core|pack`) sa tiež pýtali až po vykonaní indexu (+1 s
         // na 4G). Jazyk sa háda ako LanguageContext.tsx: `dogypt_lang`, inak prehliadač —

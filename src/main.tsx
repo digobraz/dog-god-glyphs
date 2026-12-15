@@ -13,6 +13,7 @@ import { scrubSecrets } from "./lib/packAnalytics";
 import { startAppUpdate } from "./lib/appUpdate";
 import { startAppKeyboard } from "./lib/appKeyboard";
 import { startAppLinks } from "./lib/appLinks";
+import { afterLoad } from "./lib/afterLoad";
 // Testovacie dáta z dielne vstupu (`/lab/heroflow`) musia byť v store SKÔR, než
 // sa vykreslí prvá obrazovka — obrazovky flow si store kopírujú do lokálneho
 // stavu pri prvom renderi. Telo modulu je celé za `import.meta.env.DEV`.
@@ -37,10 +38,12 @@ startAppKeyboard();
 startAppLinks();
 
 // Push: po prihlásení uloží token zariadenia (lib/appPush.ts), ak člen povolil upozornenia. Na webe nič.
-if (IS_APP) void import("./lib/appPush").then((m) => m.startAppPush());
+// 15. 12. 2026 (štart appky): obe ťahali Supabase klienta (200 kB) hneď pri štarte, pred prvým obrazom Vstupu. Bez prihlásenia
+// nemajú čo robiť, s prihlásením sa zapnú po `afterLoad` (onAuthStateChange pošle INITIAL_SESSION aj neskoršiemu odberateľovi).
+if (IS_APP) void afterLoad().then(() => import("./lib/appPush")).then((m) => m.startAppPush());
 
 // Dohľad: obrazovky a ťuky (názov tlačidla) dávkovo do app_events, každému členovi (lib/appActivity.ts). Na webe nič.
-if (IS_APP) void import("./lib/appActivity").then((m) => m.startAppActivity());
+if (IS_APP) void afterLoad().then(() => import("./lib/appActivity")).then((m) => m.startAppActivity());
 
 // ── STARÁ ZÁLOŽKA PO DEPLOYI (5. 10. 2026, test po FLIPe) ─────────────────────
 // Každý deploy zmení hashe chunkov. Záložka otvorená pred deployom pri lazy navigácii

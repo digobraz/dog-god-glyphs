@@ -6565,6 +6565,7 @@ export const ara: Partial<Dict> = {
   "krst.reel.saveErr": "لم تُحفظ الرسالة. حاول مرة أخرى.",
   "krst.reel.hint": "اسحب لترى الكلاب التي جاءت قبلك.",
   "krst.reel.ask": "هل لديك صديق يحب الكلاب؟ أرسل له دعوة من فضلك. إنها لمسة واحدة فقط!",
+  "krst.reel.goal": "هدفنا: {n} / مليون كلب ({pct})",
   "krst.gain.rankNow": "رتبتك",
   "krst.intro.cta": "ابدأ طقس الترحيب",
   "krst.reveal.a": "تمّ ",

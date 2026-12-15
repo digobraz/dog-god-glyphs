@@ -336,7 +336,8 @@ function LateAinubis() {
 function PodFullHostLate() {
   const { pathname } = useLocation();
   const [on, setOn] = useState(false);
-  useEffect(() => { if (/^\/pack(\/|$)/.test(pathname)) setOn(true); }, [pathname]);
+  // Bez session /pack hneď presmeruje na prihlásenie (PackGate) — vtedy prehrávač nenačítaj.
+  useEffect(() => { if (/^\/pack(\/|$)/.test(pathname) && (NOAUTH_DEV || hasStoredSessionOrAuthReturn())) setOn(true); }, [pathname]);
   return on ? <Suspense fallback={null}><PodFullHost /></Suspense> : null;
 }
 
@@ -344,27 +345,36 @@ function PodFullHostLate() {
  *  Prechod potom nečaká na načítanie a parsovanie JS (z disku telefónu je prekážka CPU, nie sieť). Beží až v idle okne,
  *  po jednom balíku, aby nič nepadlo na ťuk. Len appka — na webe by to zbytočne ťahalo dáta. Moduly sa len načítajú, nič
  *  sa nevykresľuje ani nepresmerúva. */
+// Kľúč pravidla sa testuje proti `pathname + search` (brána `/login` vs. `/login?app=1&joined=1` po vstupe).
 const PREDCITAJ: [RegExp, (() => Promise<unknown>)[]][] = [
+  // Po vstupe (pravidlá → povolenia → FEED): FEED a texty appky.
+  [/^\/login\?.*joined=1/, [
+    () => ensurePackDict(),
+    () => import("./pages/Pack.tsx"),
+  ]],
+  // Brána appky („Vytvoriť / Mám účet“): Vstup sa načíta, kým človek číta bránu.
+  [/^\/login(\/|\?|$)/, [
+    () => import("@/components/onboard/OnboardFlow"),
+    () => import("@/components/screens/KrstScreens"),
+  ]],
   [/^\/join(\/|$)/, [
     () => import("@/components/screens/KrstScreens"),
     () => import("@/pages/Login.tsx"),
+    () => import("@/components/app/AppEntry"),
   ]],
   // Texty appky (≈ 400 kB) až od krstu — na Vstupe by ich parse padol do ťukania.
   [/^\/heroglyph\/(krst|ziskal)(\/|$)/, [
     () => ensurePackDict(),
     () => import("@/pages/Login.tsx"),
-    () => import("./pages/Pack.tsx"),
-  ]],
-  [/^\/login(\/|$)/, [
-    () => ensurePackDict(),
+    () => import("@/components/app/AppEntry"),
     () => import("./pages/Pack.tsx"),
   ]],
 ];
 function PredcitajDalsiKrok() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     if (!IS_APP) return;
-    const rule = PREDCITAJ.find(([rx]) => rx.test(pathname));
+    const rule = PREDCITAJ.find(([rx]) => rx.test(pathname + search));
     if (!rule) return;
     let off = false;
     const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
@@ -377,7 +387,7 @@ function PredcitajDalsiKrok() {
     // Prvý obraz kroku dostane pokoj: predčítanie začne až po afterLoad (LCP + ticho), nie hneď po prechode.
     void afterLoad().then(() => run(0));
     return () => { off = true; if (h) { if (w.cancelIdleCallback) w.cancelIdleCallback(h); else window.clearTimeout(h); } };
-  }, [pathname]);
+  }, [pathname, search]);
   return null;
 }
 

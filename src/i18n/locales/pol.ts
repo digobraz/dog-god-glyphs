@@ -9259,6 +9259,7 @@ export const pol: Partial<Dict> = {
   "krst.reel.saveErr": "Wiadomość się nie zapisała. Spróbuj ponownie.",
   "krst.reel.hint": "Przesuń i zobacz psy, które przyszły przed tobą.",
   "krst.reel.ask": "Masz psiego kumpla? Proszę, wyślij mu zaproszenie. To tylko jedno kliknięcie!",
+  "krst.reel.goal": "Nasz cel: {n} / 1 mln psów ({pct})",
   "krst.gain.rankNow": "Twoja ranga",
   "krst.intro.cta": "Rozpocznij chrzest",
   "krst.reveal.a": "",

@@ -9275,6 +9275,7 @@ export const ukr: Partial<Dict> = {
   "krst.reel.saveErr": "Послання не збереглося. Спробуй ще раз.",
   "krst.reel.hint": "Гортай і дивись псів, які прийшли раніше за тебе.",
   "krst.reel.ask": "Маєш друга-собачника? Будь ласка, надішли йому запрошення. Це лише один дотик!",
+  "krst.reel.goal": "Наша мета: {n} / 1 млн собак ({pct})",
   "krst.gain.rankNow": "Твій ранг",
   "krst.intro.cta": "Почати хрестини",
   "krst.reveal.a": "",

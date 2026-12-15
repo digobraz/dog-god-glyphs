@@ -9786,6 +9786,7 @@ export const sk: Partial<Dict> = {
   'krst.reel.saveErr': "Odkaz sa neuložil. Skús to znova.",
   'krst.reel.hint': "Potiahni a pozri si psov, ktorí prišli pred tebou.",
   'krst.reel.ask': "Máš psieho kamoša? Prosím, pošli mu pozvánku. Je to iba jeden klik!",
+  'krst.reel.goal': "Náš cieľ: {n} / 1M psov ({pct})",
   'krst.gain.rankNow': "Tvoja hodnosť",
   'krst.intro.cta': "Začať krst",
   'krst.reveal.a': "",

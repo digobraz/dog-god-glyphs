@@ -9276,6 +9276,7 @@ export const esp: Partial<Dict> = {
   "krst.reel.saveErr": "El mensaje no se guardó. Inténtalo de nuevo.",
   "krst.reel.hint": "Desliza para ver los perros que llegaron antes que tú.",
   "krst.reel.ask": "¿Tienes un amigo perruno? Por favor, mándale una invitación. ¡Es solo un toque!",
+  "krst.reel.goal": "Nuestra meta: {n} / 1M de perros ({pct})",
   "krst.gain.rankNow": "Tu rango",
   "krst.intro.cta": "Empezar el bautizo",
   "krst.reveal.a": "El ",

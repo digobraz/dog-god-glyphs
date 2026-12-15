@@ -6565,6 +6565,7 @@ export const jpn: Partial<Dict> = {
   "krst.reel.saveErr": "メッセージを保存できませんでした。もう一度お試しください。",
   "krst.reel.hint": "スワイプして、あなたより前に来た犬たちを見てください。",
   "krst.reel.ask": "犬好きの友だちはいますか？招待を送ってください。ワンタップだけです！",
+  "krst.reel.goal": "私たちの目標：{n} / 100万匹の犬（{pct}）",
   "krst.gain.rankNow": "あなたの階級",
   "krst.intro.cta": "洗礼を始める",
   "krst.reveal.a": "",

@@ -6568,6 +6568,7 @@ export const tur: Partial<Dict> = {
   "krst.reel.saveErr": "Mesaj kaydedilmedi. Tekrar dene.",
   "krst.reel.hint": "Senden önce gelen köpekleri görmek için kaydır.",
   "krst.reel.ask": "Köpeksever bir arkadaşın var mı? Lütfen ona bir davet gönder. Sadece tek dokunuş!",
+  "krst.reel.goal": "Hedefimiz: {n} / 1M köpek ({pct})",
   "krst.gain.rankNow": "Rütben",
   "krst.intro.cta": "Törene başla",
   "krst.reveal.a": "",
