@@ -1506,8 +1506,8 @@ export const tur: Partial<Dict> = {
   "heroglyph.flow.listSep": ", ",
 
   // ── /pack a zvyšok appky — preklad 4. 10. 2026 (plany/preklad-pack-2026-10-04) ──
-  "dogPage.bonesForDog": "Bu sayfadan katıl, hem sen hem {dog} BONES kazansın.",
-  "dogPage.bonesNote": "BONES, DOGYPT'in para birimidir — sahibinin hesabına geçer.",
+  "dogPage.bonesForDog": "Bu sayfadan katıl, {dog} adlı köpeğin sahibi BONES kazansın.",
+  "dogPage.bonesNote": "BONES, DOGYPT'in para birimidir. Sahibinin hesabına geçer.",
   "dogPage.invitedBy": "{name} seni DOGYPT'e davet ediyor",
   "dogPage.invitedByFallback": "DOGYPT'e davetlisin",
   "heroglyph.flow.photo.skip": "Fotoğrafı sonra eklerim",

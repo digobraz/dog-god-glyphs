@@ -439,7 +439,7 @@ export default function DogShare() {
                 <a href="/heroglyph/name" className="ds-cta" onClick={handleJoin}>
                   {t('dogPage.joinUs')}
                 </a>
-                {/* ── +20 KOSTÍ — LEN pri členovi (hosť nemá profil). ⚠️ Druhý riadok je povinný:
+                {/* ── BONES pozývajúcemu (BONES v2, sadzby sa nezverejňujú; 15. 12. 2026) — LEN pri členovi (hosť nemá profil). ⚠️ Druhý riadok je povinný:
                     kosti pristanú na účte MAJITEĽA (BONES = interná mena, bez € hodnoty), transparentnosť je pilier misie. */}
                 {!isGuest && (
                   <div className="dogshare-bones">

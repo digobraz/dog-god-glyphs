@@ -6558,8 +6558,8 @@ export const cs: Partial<Dict> = {
   'onepage.most.q': '„Dělám pro něj dost?“',
   'dogPage.invitedBy': '{name} tě zve do DOGYPTU',
   'dogPage.invitedByFallback': 'Zveme tě do DOGYPTU',
-  'dogPage.bonesForDog': "Přidej se přes tuto stránku a ty i {dog} dostanete BONES.",
-  'dogPage.bonesNote': 'BONES jsou měna DOGYPTU — připíšou se na účet majitele.',
+  'dogPage.bonesForDog': "Přidej se přes tuto stránku a člověk psa {dog} dostane BONES.",
+  'dogPage.bonesNote': 'BONES jsou měna DOGYPTU. Připíšou se na účet majitele.',
   // ── onepage guľa/stena: nadpis a CTA (6. 10. 2026) ──
   'wall.hero.l1': "Tvůj *pes* tu",
   'wall.hero.l2': "je *bohem*.",

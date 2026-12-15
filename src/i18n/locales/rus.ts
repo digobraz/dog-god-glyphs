@@ -1651,7 +1651,7 @@ export const rus: Partial<Dict> = {
   "heroglyph.flow.listSep": ", ",
 
   // ── /pack a zvyšok appky — preklad 4. 10. 2026 (plany/preklad-pack-2026-10-04) ──
-  "dogPage.bonesForDog": "Присоединяйся через эту страницу — и ты, и {dog} получите BONES.",
+  "dogPage.bonesForDog": "Присоединяйся через эту страницу, и хозяин {dog} получит BONES.",
   "dogPage.bonesNote": "BONES — это валюта DOGYPT, они поступают на счёт хозяина.",
   "dogPage.invitedBy": "{name} приглашает тебя в DOGYPT",
   "dogPage.invitedByFallback": "Тебя приглашают в DOGYPT",

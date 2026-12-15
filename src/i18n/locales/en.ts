@@ -1805,8 +1805,8 @@ export const en = {
   // spoken by the OWNER (first name only — that is all the public feed exposes).
   'dogPage.invitedBy': '{name} invites you to DOGYPT',
   'dogPage.invitedByFallback': 'You are invited to DOGYPT',
-  'dogPage.bonesForDog': "Join through this page and both you and {dog} get BONES.",
-  'dogPage.bonesNote': 'Bones are the currency of DOGYPT — they land in the owner\'s account.',
+  'dogPage.bonesForDog': "Join through this page and {dog}'s human gets BONES.",
+  'dogPage.bonesNote': 'Bones are the currency of DOGYPT. They land in the owner\'s account.',
   'dogPage.backToWall': 'Back to WALL →',
   'dogPage.daysCount': '{days} days',
   'dogPage.notFoundTitle': "This dog isn't in the pack yet.",
