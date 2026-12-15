@@ -4012,7 +4012,7 @@ export const pol: Partial<Dict> = {
   "pack.network.inLine": "Twoja linia",
   "pack.network.info.bones.body": "BONES to wewnętrzna waluta stada. <b>Zdobywasz</b> je aktywnością dla stada, na przykład przyprowadzając miłośników psów. Nie można ich kupić ani wypłacić. Później będzie można coś za nie dostać, na przykład gadżety.",
   "pack.network.info.bones.cap": "Co to są BONES?",
-  "pack.network.info.why.body": "Ruch tej wielkości nie można kupić — żaden budżet nie dosięgnie nieznajomego tak, jak jeden Dogiptianin dosięga przyjaciela. Więc sfora stawia nagrodę tam, gdzie jest zasięg — u ciebie. Gdy ktoś przyłączy się przez twój link, dostajesz <b>{l1} BONES</b>; gdy przyprowadzi kolejnego, dostajesz jeszcze <b>{l2}</b>. Każdy Dogiptianin, który szerzy słowo, nie jest sprzedawcą — jest misjonarzem, i szanujemy tę pracę.",
+  "pack.network.info.why.body": "Ruch tej wielkości nie można kupić — żaden budżet nie dosięgnie nieznajomego tak, jak jeden Dogiptianin dosięga przyjaciela. Więc sfora stawia nagrodę tam, gdzie jest zasięg — u ciebie. Gdy ktoś przyłączy się przez twój link, dostajesz <b>BONES</b>; gdy przyprowadzi kolejnego, dostajesz jeszcze więcej. Każdy Dogiptianin, który szerzy słowo, nie jest sprzedawcą — jest misjonarzem, i szanujemy tę pracę.",
   "pack.network.info.why.cap": "Czemu cię prosimy",
   "pack.network.intro": "Ruch rośnie tylko wtedy, gdy jego członkowie niosą przesłanie i przyprowadzają nowych ludzi. Więc prosimy cię wprost: <strong style=\"color:#2a1608;font-weight:600\">zaproś miłośników psów, których znasz</strong>. Oto dokładnie, jak to działa.",
   "pack.network.inviteLinkHeader": "Twój link zapraszający",

@@ -4028,7 +4028,7 @@ export const ita: Partial<Dict> = {
   "pack.network.inLine": "La tua linea",
   "pack.network.info.bones.body": "BONES è la valuta interna del branco. La <b>guadagni</b> con l’attività per il branco, per esempio portando altri amanti dei cani. Non si può comprare né incassare. Più avanti potrai ottenere qualcosa in cambio, per esempio del merch.",
   "pack.network.info.bones.cap": "Cosa sono i BONES?",
-  "pack.network.info.why.body": "Un movimento di questa dimensione non si può comprare — nessun budget raggiunge un estraneo come un Dogizio raggiunge un amico. Quindi il branco mette la ricompensa dove è la portata: con te. Quando qualcuno si unisce tramite il tuo link ricevi <b>{l1} BONES</b>; quando porta qualcuno a sua volta, ricevi altri <b>{l2}</b>. Ogni Dogizio che diffonde la parola non è un venditore — è un missionario, e onoriamo questo lavoro.",
+  "pack.network.info.why.body": "Un movimento di questa dimensione non si può comprare — nessun budget raggiunge un estraneo come un Dogizio raggiunge un amico. Quindi il branco mette la ricompensa dove è la portata: con te. Quando qualcuno si unisce tramite il tuo link ricevi <b>BONES</b>; quando porta qualcuno a sua volta, ne ricevi altri. Ogni Dogizio che diffonde la parola non è un venditore — è un missionario, e onoriamo questo lavoro.",
   "pack.network.info.why.cap": "Perché te lo chiediamo",
   "pack.network.intro": "Un movimento cresce solo quando i suoi membri portano il messaggio e portano nuove persone. Quindi te lo chiediamo direttamente: <strong style=\"color:#2a1608;font-weight:600\">invita gli amanti dei cani che conosci</strong>. Ecco esattamente come funziona.",
   "pack.network.inviteLinkHeader": "Il tuo link di invito",

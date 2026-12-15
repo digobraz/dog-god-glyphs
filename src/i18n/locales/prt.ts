@@ -4032,7 +4032,7 @@ export const prt: Partial<Dict> = {
   "pack.network.inLine": "Na tua linha",
   "pack.network.info.bones.body": "BONES é a moeda interna da matilha. <b>Ganhas</b> BONES com atividade pela matilha, por exemplo ao trazer amantes de cães. Não se podem comprar nem levantar. Mais tarde vais poder trocá-los por algo, por exemplo merch.",
   "pack.network.info.bones.cap": "O que é o BONES?",
-  "pack.network.info.why.body": "Um movimento deste tamanho não se pode comprar — nenhum orçamento chega a um estranho como um dogípcio chega a um amigo. Por isso a matilha põe a recompensa onde está o alcance: em ti. Quando alguém se junta através do teu link, ganhas <b>{l1} BONES</b>; quando essa pessoa trouxer outra, ganhas mais <b>{l2}</b>. Cada dogípcio que espalha a palavra não é um vendedor — é um missionário, e honramos esse trabalho.",
+  "pack.network.info.why.body": "Um movimento deste tamanho não se pode comprar — nenhum orçamento chega a um estranho como um dogípcio chega a um amigo. Por isso a matilha põe a recompensa onde está o alcance: em ti. Quando alguém se junta através do teu link, ganhas <b>BONES</b>; quando essa pessoa trouxer outra, ganhas mais. Cada dogípcio que espalha a palavra não é um vendedor — é um missionário, e honramos esse trabalho.",
   "pack.network.info.why.cap": "Porque te pedimos isto",
   "pack.network.intro": "Um movimento só cresce quando os seus membros levam a mensagem e trazem gente nova. Por isso pedimos-te diretamente: <strong style=\"color:#2a1608;font-weight:600\">convida os amantes de cães que conheces</strong>. Aqui está exatamente como funciona.",
   "pack.network.inviteLinkHeader": "O teu link de convite",

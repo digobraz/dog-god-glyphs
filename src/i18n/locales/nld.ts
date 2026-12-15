@@ -3865,7 +3865,7 @@ export const nld: Partial<Dict> = {
   "pack.network.inLine": "In jouw lijn",
   "pack.network.info.bones.body": "BONES is de interne munt van de roedel. Je <b>verdient</b> ze met activiteit voor de roedel, bijvoorbeeld door hondenmensen binnen te halen. Je kunt ze niet kopen of laten uitbetalen. Later kun je er iets voor krijgen, bijvoorbeeld merch.",
   "pack.network.info.bones.cap": "Wat is BONES?",
-  "pack.network.info.why.body": "Een beweging van deze omvang kan niet worden gekocht — geen budget bereikt een vreemde zoals een Dogyptiër een vriend bereikt. Dus legt de roedel de beloning waar het bereik is: bij jou. Als iemand via jouw link toetreedt, krijg jij <b>{l1} BONES</b>; als die iemand meebrengt, krijg jij nog <b>{l2}</b> erbij. Elke Dogyptiër die het woord verspreidt, is geen verkoper — hij is een missionaris, en dat werk eren we.",
+  "pack.network.info.why.body": "Een beweging van deze omvang kan niet worden gekocht — geen budget bereikt een vreemde zoals een Dogyptiër een vriend bereikt. Dus legt de roedel de beloning waar het bereik is: bij jou. Als iemand via jouw link toetreedt, krijg jij <b>BONES</b>; als die iemand meebrengt, krijg jij er nog meer bij. Elke Dogyptiër die het woord verspreidt, is geen verkoper — hij is een missionaris, en dat werk eren we.",
   "pack.network.info.why.cap": "Waarom we jou vragen",
   "pack.network.intro": "Een beweging groeit alleen als haar leden de boodschap dragen en nieuwe mensen meebrengen. Daarom vragen we het je rechtstreeks: <strong style=\"color:#2a1608;font-weight:600\">nodig de hondenliefhebbers uit die je kent</strong>. Hier is precies hoe het werkt.",
   "pack.network.inviteLinkHeader": "Jouw uitnodigingslink",

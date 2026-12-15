@@ -3858,7 +3858,7 @@ export const ind: Partial<Dict> = {
   "pack.network.inLine": "आपकी लाइन में",
   "pack.network.info.bones.body": "BONES adalah mata uang internal kawanan. Kamu <b>mendapatkannya</b> lewat aktivitas untuk kawanan, misalnya mengajak pecinta anjing. Tidak bisa dibeli maupun dicairkan. Nanti kamu bisa mendapatkan sesuatu dengannya, misalnya merchandise.",
   "pack.network.info.bones.cap": "BONES क्या हैं?",
-  "pack.network.info.why.body": "इस आकार का आंदोलन ख़रीदा नहीं जा सकता — कोई बजट किसी अजनबी तक वैसे नहीं पहुंचता जैसे एक डॉगिप्तवासी किसी दोस्त तक पहुंचता है। इसलिए झुंड इनाम वहां रखता है जहां पहुंच है — आप तक। जब कोई आपके लिंक से जुड़ता है तो आपको <b>{l1} BONES</b> मिलते हैं; जब वह किसी को लाता है, तो आपको <b>{l2}</b> और मिलते हैं। जो भी डॉगिप्तवासी बात फैलाता है वह सेल्सपर्सन नहीं है — वह एक मिशनरी है, और हम इस काम का सम्मान करते हैं।",
+  "pack.network.info.why.body": "इस आकार का आंदोलन ख़रीदा नहीं जा सकता — कोई बजट किसी अजनबी तक वैसे नहीं पहुंचता जैसे एक डॉगिप्तवासी किसी दोस्त तक पहुंचता है। इसलिए झुंड इनाम वहां रखता है जहां पहुंच है — आप तक। जब कोई आपके लिंक से जुड़ता है तो आपको <b>BONES</b> मिलते हैं; जब वह किसी को लाता है, तो आपको और मिलते हैं। जो भी डॉगिप्तवासी बात फैलाता है वह सेल्सपर्सन नहीं है — वह एक मिशनरी है, और हम इस काम का सम्मान करते हैं।",
   "pack.network.info.why.cap": "हम आपसे क्यों पूछते हैं",
   "pack.network.intro": "एक आंदोलन तभी बढ़ता है जब उसके सदस्य संदेश ले जाते हैं और नए लोगों को लाते हैं। इसलिए हम आपसे सीधे पूछते हैं: <strong style=\"color:#2a1608;font-weight:600\">अपने जाने-पहचाने कुत्ता प्रेमियों को आमंत्रित करें</strong>। यह ठीक-ठीक काम करने का तरीक़ा है।",
   "pack.network.inviteLinkHeader": "आपका आमंत्रण लिंक",

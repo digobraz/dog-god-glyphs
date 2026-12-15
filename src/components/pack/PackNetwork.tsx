@@ -1678,7 +1678,7 @@ const INFO = {
     bodyFallback:
       'A movement this size can’t be bought — no budget reaches a stranger the way one Dogyptian '
       + 'reaches a friend. So the pack puts the reward where the reach is: with you. When someone joins '
-      + 'through your link you get <b>{l1} BONES</b>; when they bring someone, you get <b>{l2}</b> more. '
+      + 'through your link you get <b>BONES</b>, and more when they bring someone. ' // bez sadzieb (Matej 15. 12. 2026: BONES v2, sadzby sa nezverejňujú)
       + 'Every Dogyptian who spreads the word is not a salesperson — they are a missionary, and we honour that work.',
   },
   bones: {

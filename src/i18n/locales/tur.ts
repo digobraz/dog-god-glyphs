@@ -3865,7 +3865,7 @@ export const tur: Partial<Dict> = {
   "pack.network.inLine": "Soyağacında",
   "pack.network.info.bones.body": "BONES sürünün dahili para birimidir. Sürü için yaptığın etkinlikle, örneğin köpek sevenleri sürüye getirerek <b>kazanırsın</b>. Satın alınamaz ve nakde çevrilemez. İleride karşılığında bir şey edinebileceksin, örneğin merch.",
   "pack.network.info.bones.cap": "BONES nedir?",
-  "pack.network.info.why.body": "Bu büyüklükte bir hareket satın alınamaz — hiçbir bütçe bir yabancıya, bir Dogiptlinin bir arkadaşa ulaştığı gibi ulaşamaz. Bu yüzden sürü ödülü ulaşımın olduğu yere koyar — sana. Biri senin bağlantın üzerinden katıldığında <b>{l1} BONES</b> alırsın; birini daha getirdiğinde <b>{l2}</b> daha alırsın. Haberi yayan her Dogiptli bir satıcı değil — bir misyoner, ve bu işi onurlandırıyoruz.",
+  "pack.network.info.why.body": "Bu büyüklükte bir hareket satın alınamaz — hiçbir bütçe bir yabancıya, bir Dogiptlinin bir arkadaşa ulaştığı gibi ulaşamaz. Bu yüzden sürü ödülü ulaşımın olduğu yere koyar — sana. Biri senin bağlantın üzerinden katıldığında <b>BONES</b> alırsın; birini daha getirdiğinde daha fazla alırsın. Haberi yayan her Dogiptli bir satıcı değil — bir misyoner, ve bu işi onurlandırıyoruz.",
   "pack.network.info.why.cap": "Neden senden istiyoruz",
   "pack.network.intro": "Bir hareket sadece üyeleri mesajı taşıyıp yeni insanlar getirdiğinde büyür. Bu yüzden sana doğrudan soruyoruz: <strong style=\"color:#2a1608;font-weight:600\">tanıdığın köpek severleri davet et</strong>. İşte tam olarak nasıl çalıştığı.",
   "pack.network.inviteLinkHeader": "Davet bağlantın",

@@ -6215,7 +6215,7 @@ export const en = {
   'pack.network.inLine': "In your line",
   'pack.network.info.bones.body': "BONES are the pack’s internal currency. You <b>earn</b> them through activity for the pack, such as bringing dog people in. They can’t be bought or paid out. Later you will be able to get something for them, for example merch.",
   'pack.network.info.bones.cap': "What is BONES?",
-  'pack.network.info.why.body': "A movement this size can’t be bought — no budget reaches a stranger the way one Dogyptian reaches a friend. So the pack puts the reward where the reach is: with you. When someone joins through your link you get <b>{l1} BONES</b>; when they bring someone, you get <b>{l2}</b> more. Every Dogyptian who spreads the word is not a salesperson — they are a missionary, and we honour that work.",
+  'pack.network.info.why.body': "A movement this size can’t be bought — no budget reaches a stranger the way one Dogyptian reaches a friend. So the pack puts the reward where the reach is: with you. When someone joins through your link you get <b>BONES</b>, and more when they bring someone. Every Dogyptian who spreads the word is not a salesperson — they are a missionary, and we honour that work.",
   'pack.network.info.why.cap': "Why we ask you",
   'pack.network.intro': "A movement only grows when its members carry the message and bring new people in. So we’re asking you directly: <strong style=\"color:#2a1608;font-weight:600\">invite the dog people you know</strong>. Here is exactly how it works.",
   'pack.network.inviteLinkHeader': "Your invite link",

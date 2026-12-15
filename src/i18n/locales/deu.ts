@@ -4038,7 +4038,7 @@ export const deu: Partial<Dict> = {
   "pack.network.inLine": "Deine Linie",
   "pack.network.info.bones.body": "BONES sind die interne Währung des Rudels. Du <b>verdienst</b> sie durch Aktivität für das Rudel, etwa indem du Hundefreunde ins Rudel holst. Sie lassen sich weder kaufen noch auszahlen. Später kannst du dafür etwas bekommen, zum Beispiel Merch.",
   "pack.network.info.bones.cap": "Was ist BONES?",
-  "pack.network.info.why.body": "Eine Bewegung dieser Größe kann man nicht kaufen — kein Budget erreicht einen Fremden so, wie ein Dogyptier einen Freund erreicht. Also legt das Rudel die Belohnung dorthin, wo die Reichweite ist: zu dir. Wenn jemand über deinen Link beitritt, bekommst du <b>{l1} BONES</b>; bringt er jemanden mit, bekommst du <b>{l2}</b> mehr. Jeder Dogyptier, der das Wort verbreitet, ist kein Verkäufer — er ist ein Missionar, und diese Arbeit ehren wir.",
+  "pack.network.info.why.body": "Eine Bewegung dieser Größe kann man nicht kaufen — kein Budget erreicht einen Fremden so, wie ein Dogyptier einen Freund erreicht. Also legt das Rudel die Belohnung dorthin, wo die Reichweite ist: zu dir. Wenn jemand über deinen Link beitritt, bekommst du <b>BONES</b>; bringt er jemanden mit, bekommst du noch mehr. Jeder Dogyptier, der das Wort verbreitet, ist kein Verkäufer — er ist ein Missionar, und diese Arbeit ehren wir.",
   "pack.network.info.why.cap": "Warum wir dich bitten",
   "pack.network.intro": "Eine Bewegung wächst nur, wenn ihre Mitglieder die Botschaft tragen und neue Leute mitbringen. Deshalb bitten wir dich direkt: <strong style=\"color:#2a1608;font-weight:600\">lade die Hundeliebhaber ein, die du kennst</strong>. Hier ist genau, wie es funktioniert.",
   "pack.network.inviteLinkHeader": "Dein Einladungslink",
