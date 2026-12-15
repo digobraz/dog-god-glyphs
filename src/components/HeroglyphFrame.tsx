@@ -230,7 +230,11 @@ interface HeroglyphFrameProps {
 }
 
 export function HeroglyphFrame({ showOwner = false, className = '', pulseSlot, pulseAllEmpty = false, style, dogValues, ghostValues }: HeroglyphFrameProps) {
-  const { selections, ownerName, patronSvg } = useDogyptStore();
+  // Selektory, nie celý store: rám sa inak prekresloval (30 SVG obrázkov) pri KAŽDEJ zmene čohokoľvek v store
+  // (písanie mena, fotka, e-mail…) — krst test 15. 12. 2026.
+  const selections = useDogyptStore((s) => s.selections);
+  const ownerName = useDogyptStore((s) => s.ownerName);
+  const patronSvg = useDogyptStore((s) => s.patronSvg);
   /** Psie sloty: buď podstata vybraného psa, alebo (bez nej) store. */
   const dog = dogValues ?? selections;
 

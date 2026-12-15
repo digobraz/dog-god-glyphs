@@ -77,7 +77,9 @@ window.addEventListener("vite:preloadError", (event) => {
     const idle = () => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(start, { timeout: 2000 }) : start());
     const t = window.setTimeout(idle, 2500);
     const first = () => { window.clearTimeout(t); start(); };
-    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, first, { once: true, passive: true });
+    // Appka (15. 12. 2026): prvý ťuk NESPÚŠŤA 211 kB PostHogu — parse by padol presne na prvé ťuknutie Vstupu a bolo by ho cítiť.
+    // Eventy čakajú vo fronte, takže stačí idle okno po 2,5 s od `load`.
+    if (!IS_APP) for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, first, { once: true, passive: true });
   };
   if (document.readyState === 'complete') arm();
   else window.addEventListener('load', arm, { once: true });

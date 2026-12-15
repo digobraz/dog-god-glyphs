@@ -17,6 +17,7 @@ import { maskPath, trackPackRoute } from "@/lib/packAnalytics";
 import { captureAttribution } from "@/lib/attribution";
 import { NEW_HEROFLOW, ONBOARD_V2 } from "@/lib/flowMode";
 import { PawTrail } from "@/components/PawTrail";
+import { IS_APP } from "@/lib/isApp";
 
 // Route-level code-split (P0 2026-07 perf pass). NotFound je od 7. 10. 2026 tiež lazy; od FLIPu
 // 17. 11. 2026 je homepage NOVÝ WEB (AppWeb), /wall = jeho sekcia join; everything else behind /heroglyph, /pack, /admin, legacy /spiral, etc.
@@ -39,7 +40,9 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 // ukázať smie (dev, localhost, *.lovable.app). Rovnaká podmienka ako vnútri DevNav.tsx.
 const NOAUTH_DEV = import.meta.env.DEV && import.meta.env.VITE_PACK_NOAUTH === "1";
 const DevNav = lazy(() => import("@/components/DevNav").then((m) => ({ default: m.DevNav })));
-const SHOW_DEVNAV = import.meta.env.DEV || (typeof window !== "undefined" && /(^localhost$|^127\.0\.0\.1$|lovable\.app$)/.test(window.location.hostname));
+// V natívnej appke je hostiteľ `localhost` (capacitor://localhost), takže regex trafil aj ju a 69 kB DevNavu sa
+// sťahovalo, hoci `DevNav` v appke vracia null (perf štart appky 15. 12. 2026).
+const SHOW_DEVNAV = !IS_APP && (import.meta.env.DEV || (typeof window !== "undefined" && /(^localhost$|^127\.0\.0\.1$|lovable\.app$)/.test(window.location.hostname)));
 // React Query (QueryClientProvider) a TooltipProvider (Radix + floating-ui) zanikli 7. 10. 2026 —
 // v appke ich nevolal nikto (0× useQuery, Tooltip len v nepoužitom ui/sidebar.tsx).
 const AinubisWidget = lazy(() =>
@@ -320,8 +323,62 @@ const RouteFallback = () => {
  *  a na pomalom mobile mu bral linku (perf 7. 10. 2026). */
 function LateAinubis() {
   const [on, setOn] = useState(false);
-  useEffect(() => { void afterLoad().then(() => setOn(true)); }, []);
+  const { pathname } = useLocation();
+  // Vstup, krst a prihlásenie widget aj tak skrývajú (`isAinubisHidden`: mimo /pack a verejných ciest) — chunk (48 kB + Supabase)
+  // sa tam netiahne, kým sa človek nedostane na cestu, kde bublina môže byť (perf štart appky 15. 12. 2026).
+  const skryty = /^\/(join|heroglyph|login|welcome|checkout|payment)(\/|$)/.test(pathname);
+  useEffect(() => { if (skryty) return; void afterLoad().then(() => setOn(true)); }, [skryty]);
   return on ? <AinubisWidget /> : null;
+}
+
+/** Hostiteľ prehrávača podcastov (PodPlayer + zvitky ≈ 60 kB) až keď človek vstúpi do /pack — na Vstupe a pri krste
+ *  nemá čo hrať. Raz zapnutý ostáva (hrá aj po odchode z /pack). */
+function PodFullHostLate() {
+  const { pathname } = useLocation();
+  const [on, setOn] = useState(false);
+  useEffect(() => { if (/^\/pack(\/|$)/.test(pathname)) setOn(true); }, [pathname]);
+  return on ? <Suspense fallback={null}><PodFullHost /></Suspense> : null;
+}
+
+/** NA POZADÍ SI PREDČÍTA ĎALŠÍ KROK CESTY NOVÉHO ČLOVEKA (appka, perf 15. 12. 2026): Vstup → krst → prihlásenie → FEED.
+ *  Prechod potom nečaká na načítanie a parsovanie JS (z disku telefónu je prekážka CPU, nie sieť). Beží až v idle okne,
+ *  po jednom balíku, aby nič nepadlo na ťuk. Len appka — na webe by to zbytočne ťahalo dáta. Moduly sa len načítajú, nič
+ *  sa nevykresľuje ani nepresmerúva. */
+const PREDCITAJ: [RegExp, (() => Promise<unknown>)[]][] = [
+  [/^\/join(\/|$)/, [
+    () => import("@/components/screens/KrstScreens"),
+    () => import("@/pages/Login.tsx"),
+    () => ensurePackDict(),
+  ]],
+  [/^\/heroglyph\/(krst|ziskal)(\/|$)/, [
+    () => import("@/pages/Login.tsx"),
+    () => ensurePackDict(),
+    () => import("./pages/Pack.tsx"),
+  ]],
+  [/^\/login(\/|$)/, [
+    () => ensurePackDict(),
+    () => import("./pages/Pack.tsx"),
+  ]],
+];
+function PredcitajDalsiKrok() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!IS_APP) return;
+    const rule = PREDCITAJ.find(([rx]) => rx.test(pathname));
+    if (!rule) return;
+    let off = false;
+    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+    let h = 0;
+    const schedule = (f: () => void) => { h = w.requestIdleCallback ? w.requestIdleCallback(f, { timeout: 4000 }) : window.setTimeout(f, 800); };
+    const run = (i: number) => {
+      if (off || i >= rule[1].length) return;
+      schedule(() => { if (off) return; void Promise.resolve().then(rule[1][i]).catch(() => null).then(() => run(i + 1)); });
+    };
+    // Prvý obraz kroku dostane pokoj: predčítanie začne až po afterLoad (LCP + ticho), nie hneď po prechode.
+    void afterLoad().then(() => run(0));
+    return () => { off = true; if (h) { if (w.cancelIdleCallback) w.cancelIdleCallback(h); else window.clearTimeout(h); } };
+  }, [pathname]);
+  return null;
 }
 
 /** Toastery (~35 kB: sonner, radix, toast) až po vykreslení stránky — na /dog sa ťahali pred
@@ -486,11 +543,8 @@ const App = () => (
             <DevSeedBoot />
           </Suspense>
         )}
-        {POD_PLAYER_ON && (
-          <Suspense fallback={null}>
-            <PodFullHost />
-          </Suspense>
-        )}
+        {POD_PLAYER_ON && <PodFullHostLate />}
+        <PredcitajDalsiKrok />
         <ErrorBoundary>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
