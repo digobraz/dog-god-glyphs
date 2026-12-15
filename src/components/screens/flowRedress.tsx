@@ -565,8 +565,7 @@ function FlowProgress({ pathname }: { pathname: string }) {
       });
       measure();
     };
-    attach();
-    measure();
+    attach(); // `attach` si lištu zmeria sám; druhé `measure()` navyše bol zbytočný vynútený layout pri každom kroku (15. 12. 2026)
     const mo = new MutationObserver(() => {
       if (raf) return;
       raf = requestAnimationFrame(() => { raf = 0; attach(); });

@@ -28,7 +28,7 @@ export function startKrstSeal(lang: string): Promise<SealResult> {
     .catch((): SealResult => ({ ok: false, error: 'save' }))
     .then((res) => {
       last = res; inflight = null;
-      if (!res.ok) failedWith = res.error;
+      if (res.ok === false) failedWith = res.error;
       return res;
     });
   inflight = p;
