@@ -39,6 +39,7 @@ import { loadLang, WEB_LANGS } from './appWeb/langs';
 import { flagUrl } from '@/lib/flagUrl';
 import { intlLocale } from '@/i18n/bcp47';
 import { IgMock, IgIcon } from './appWeb/IgMock';
+import { BAZAAR_ON } from '@/lib/packFlags';
 import { AlbaCount, AlbaTrio, GlyphZones } from './appWeb/AlbaGlyph';
 import { BadgeDock } from './appWeb/BadgeDock';
 import { Stores } from './appWeb/Stores';
@@ -91,11 +92,15 @@ const VISION_HREF = '/story#vision';
  *  zdroj plany/nakresy/banka-ikon-2026-11-08/rez/*-kartusa.webp). Odrážky `li` sa zatiaľ nekreslia — doladíme ich neskôr. */
 /** Texty funkcií sú v `appWeb/copy.ts` (kľúče `fx_<ikona>_h`, `fx_<ikona>_<n>`, `sx_<ikona>_h|p`), upravuje sa v balíku webu. */
 type B = [string, boolean?];
-const FEATS: { p: string; cls?: string; ic: string; li: B[] }[] = [
+const FEATS: { p: string; cls?: string; ic: string; isNew?: boolean; li: B[] }[] = [
   { p: 'f1', cls: 'trip', ic: 'vylety',
     li: [['fx_vylety_1'], ['fx_vylety_2'], ['fx_vylety_3'], ['fx_vylety_4'], ['fx_vylety_5']] },
   { p: 'f8', ic: 'mapa',
     li: [['fx_mapa_1'], ['fx_mapa_2'], ['fx_mapa_3'], ['fx_mapa_4']] },
+  /* MARKET (Matej 15. 12. 2026: „dať ju medzi funkcie“) — tretí za Mapou, mriežka 3 × 3 na PC, na mobile 2 × 4 + deviata v strede.
+     Na webe len spolu s Marketom v appke: rovnaký príznak BAZAAR_ON (dnes DEV/appdev), bez neho ostáva 8 kariet po 4. */
+  ...(BAZAAR_ON ? [{ p: 'f9', ic: 'market', isNew: true,
+    li: [['fx_market_1'], ['fx_market_2'], ['fx_market_3'], ['fx_market_4'], ['fx_market_5']] as B[] }] : []),
   { p: 'f2', ic: 'dogid',
     li: [['fx_dogid_1'], ['fx_dogid_2'], ['fx_dogid_3'], ['fx_dogid_4']] },
   { p: 'f3', ic: 'zapis',
@@ -113,6 +118,8 @@ const FEATS: { p: string; cls?: string; ic: string; li: B[] }[] = [
  *  pri FLIPe je hotová (Matej 21. 11.); zbierky, útulky a týranie ostávajú „čoskoro“ ako v appke. */
 /* 22. 11. (Matej): každý riadok na jeden riadok; nahlásenie týrania je hotové, „čoskoro“ ostáva len pri zbierkach a útulkoch */
 const SOS_LI_V2: [string, boolean?][] = [['fx_sos_4'], ['sos_vet'], ['sos_lost2'], ['fx_sos_2'], ['sos_danger2'], ['sos_abuse'], ['sos_fund2', true]];
+/** stĺpce mriežky funkcií na PC: 9 kariet = 3 × 3, inak 4 (CSS `.fgrid.g9`) */
+const FCOLS_PC = FEATS.length % 3 === 0 && FEATS.length % 4 !== 0 ? 3 : 4;
 const SOON: { ic: string }[] = [
   { ic: 'merch' },
   { ic: 'gps' },
@@ -408,11 +415,11 @@ export default function AppWeb() {
   const [bg, setBg] = useState(() => (/^[1-4]$/.test(qs.get('bg') ?? '') ? qs.get('bg')! : '1'));
   /* dlaždica pod ikonkami funkcií — skúšame lapis aj papyrus (Matej 6. 11.) */
   const [openFeat, setOpenFeat] = useState<number | null>(null);
-  /* stĺpce mriežky funkcií (CSS: 4 od 900 px, inak 2) — posun radu pri otvorenej karte */
-  const [fcols, setFcols] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches ? 4 : 2));
+  /* stĺpce mriežky funkcií (CSS: FCOLS_PC od 900 px, inak 2) — posun radu pri otvorenej karte */
+  const [fcols, setFcols] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches ? FCOLS_PC : 2));
   useEffect(() => {
     const m = window.matchMedia('(min-width: 900px)');
-    const f = () => { setFcols(m.matches ? 4 : 2); setOpenFeat(null); };
+    const f = () => { setFcols(m.matches ? FCOLS_PC : 2); setOpenFeat(null); };
     m.addEventListener('change', f);
     return () => m.removeEventListener('change', f);
   }, []);
@@ -685,13 +692,14 @@ export default function AppWeb() {
           {/* odrážky = hover (PC) / ťuk (mobil): otvorená karta STOJÍ, ostatné karty v jej rade sa odsunú o jednu kartu
               (aj mimo obraz) a do uvoľneného miesta sa vysunie stĺpec — nič sa neprekrýva (Matej 6. 11.). Posledná karta
               v rade vysúva doľava. Ikonka sa pootočí. */}
-          <div className="fgrid" data-tile={tile} onPointerLeave={e => { if (e.pointerType === 'mouse') setOpenFeat(null); }}>
+          <div className={`fgrid${FCOLS_PC === 3 ? ' g9' : ''}`} data-tile={tile} onPointerLeave={e => { if (e.pointerType === 'mouse') setOpenFeat(null); }}>
             {FEATS.map((f, i) => (
               <Rv key={f.p} d={i % 4} className={`fcard pk-stage ${f.cls ?? ''}${openFeat === i ? ' open' : ''}${featSide(i) === 'l' ? ' side-l' : ''}${featShift(i)}`}>
                 <button type="button" className="fhit" aria-expanded={openFeat === i}
                   onPointerEnter={e => { if (e.pointerType === 'mouse') setOpenFeat(i); }}
                   onClick={() => setOpenFeat(openFeat === i ? null : i)}>
                   <span className="fti"><img loading="lazy" src={`${A}/ikony/${f.ic}.webp`} alt="" /></span>
+                  {f.isNew && <span className="fnew">{c('f_new')}</span>}
                   <h3>{c(`fx_${f.ic}_h`)}</h3><p>{c(f.p)}</p>
                 </button>
                 <ul className={`fmore${V2 && f.ic === 'sos' ? ' dense' : ''}`}>{(V2 && f.ic === 'sos' ? SOS_LI_V2 : f.li).map(([tx, soon], k) => <li key={k} className={soon ? 'soon' : ''}>{c(tx)}{soon && <em>{c('soon')}</em>}</li>)}</ul>

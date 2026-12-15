@@ -688,6 +688,13 @@ body:has(.aw){overflow:auto!important;overflow-x:hidden!important}
 .aw .fcard p{margin:0;font-size:var(--t-body);color:var(--ink-soft);line-height:1.45}
 .aw .fcard.soon{border:1.5px dashed var(--card-edge);border-radius:var(--r-card);background:color-mix(in srgb,var(--paper) 35%,transparent)}
 .aw .fcard.soon .pk-pill--locked{font:600 var(--t-micro)/1 var(--font-ui);letter-spacing:.14em;padding:4px 10px;margin-top:var(--s-xs)}
+/* 9 funkcií (s Marketom, 15. 12. 2026): PC 3 × 3 na celú šírku stĺpca — rovnaká šírka ako rad Čoskoro pod ním;
+   mobil 2 × 4 a deviata karta v strede v šírke jednej karty */
+@media(min-width:900px){.aw .fgrid.g9{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:899px){.aw .fgrid.g9>.fcard:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc((100% - var(--fgap))/2)}
+  .aw .fgrid.g9>.fcard:last-child:nth-child(odd) .fmore{left:0;right:auto;transform:translateY(12px)}}
+/* štítok NOVINKA v rohu karty */
+.aw .fnew{position:absolute;top:var(--s-sm);right:var(--s-sm);font:600 var(--t-micro)/1 var(--font-ui);letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:linear-gradient(160deg,#1E3C90 0%,#0A1A4A 100%);color:#F5EBD3}
 @media(max-width:767px){.aw .fgrid{gap:56px var(--s-md);padding-top:44px}.aw .fcard{padding:64px var(--s-md) var(--s-lg)}.aw .fti{width:96px;height:96px;top:-40px}.aw .fcard h3{font-size:var(--t-h2)}.aw .fcard p{font-size:var(--t-label)}}
 
 /* slučka appiek nad funkciami (APPS_TYPE_CSS z /onepage) */
