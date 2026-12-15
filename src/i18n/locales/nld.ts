@@ -9211,7 +9211,7 @@ export const nld: Partial<Dict> = {
   "onboard.hello.back": "Wacht, ik heb wél een hond",
   "onboard.hello.wall": "Bekijk de Hal der Honden",
   "onboard.hello.noDog": "Regel is regel. Op de dag dat er een hond in je leven komt, gaat de poort open. Tot die tijd kun je een kijkje nemen in de Hal der Honden.",
-  "onboard.hello.noDogTitle": "Het spijt me.",
+  "onboard.hello.noDogTitle": "Only paws.",
   "onboard.hello.noDogSub": "Zonder hond kom je er niet in. Op de dag dat er een hond in je leven komt, open ik de poort voor je! Bekijk alle honden die al bij ons zijn.",
   "onboard.hello.nope": "Ik heb geen hond",
   "onboard.hello.yes": "Ik heb een hond",

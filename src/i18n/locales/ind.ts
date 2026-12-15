@@ -6668,7 +6668,7 @@ export const ind: Partial<Dict> = {
   "onboard.hello.back": "रुकिए, मेरे पास कुत्ता है",
   "onboard.hello.wall": "कुत्तों का हॉल देखें",
   "onboard.hello.noDog": "नियम तो नियम है। जिस दिन आपकी ज़िंदगी में कुत्ता आएगा, दरवाज़ा खुल जाएगा। तब तक कुत्तों का हॉल देख लें।",
-  "onboard.hello.noDogTitle": "माफ़ कीजिए।",
+  "onboard.hello.noDogTitle": "Only paws.",
   "onboard.hello.noDogSub": "बिना कुत्ते के आप अंदर नहीं आ सकते। जिस दिन आपकी ज़िंदगी में कुत्ता आएगा, मैं आपके लिए दरवाज़ा खोल दूँगा! हमारे साथ जो सभी कुत्ते हैं, उन्हें देख लें।",
   "onboard.hello.nope": "मेरे पास कुत्ता नहीं है",
   "onboard.hello.yes": "मेरे पास कुत्ता है",

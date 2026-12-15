@@ -9357,7 +9357,7 @@ export const pol: Partial<Dict> = {
   "onboard.hello.back": "Chwila, jednak mam psa",
   "onboard.hello.wall": "Zobacz Salę Psów",
   "onboard.hello.noDog": "Zasada to zasada. W dniu, w którym w twoim życiu pojawi się pies, brama się otworzy. Do tego czasu możesz zajrzeć do Sali Psów.",
-  "onboard.hello.noDogTitle": "Przykro mi.",
+  "onboard.hello.noDogTitle": "Only paws.",
   "onboard.hello.noDogSub": "Bez psa nie wejdziesz. W dniu, w którym w twoim życiu pojawi się pies, otworzę ci bramę! Zobacz wszystkie psy, które już są z nami.",
   "onboard.hello.nope": "Nie mam psa",
   "onboard.hello.yes": "Mam psa",

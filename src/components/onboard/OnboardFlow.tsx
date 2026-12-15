@@ -21,6 +21,7 @@ import { track } from '@/lib/analytics';
 import breedsData from '@/data/breeds.json';
 import { setKrst, KRST_START } from '@/lib/krst';
 import { snapshot, applyDraft } from '@/lib/flowDraft';
+import { NoDogStrip } from './NoDogStrip';
 
 // ════════════════════════════════════════════════════════════════════════════
 // NOVÝ ONBOARDING (10. 12. 2026) — rýchla registrácia, heroglyf až v appke
@@ -730,14 +731,16 @@ export function OnboardFlow() {
       <div className={`ob-hello${noDog ? '' : ' is-rule'}`}>
         {/* Po „Nemám psa“ sa vymení aj nadpis, nie len tlačidlá (Matej 13. 12. 2026: *„prečo tam zostane ten text z prvej obrazovky?“*). */}
         {noDog
-          ? head('hello', "I'm sorry", 'Without a dog you cannot get in. The day a dog comes into your life, I will open the gate for you! Have a look at all the dogs who are already with us.', {}, 'hello.noDogTitle', 'hello.noDogSub')
+          ? head('hello', 'Only paws.', 'Without a dog you cannot get in. The day a dog comes into your life, I will open the gate for you! Have a look at all the dogs who are already with us.', {}, 'hello.noDogTitle', 'hello.noDogSub')
           : head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>')}
-        {noDog ? (
+        {noDog ? (<>
+          {/* Pás psov steny medzi textom a CTA (Matej 15. 12.: *„dajme ten pás psov, niečo ľahšie“*). */}
+          <NoDogStrip />
           <div className="ob-nodog">
             <button type="button" className="hf-cta" onClick={() => navigate('/hall')}>{tx('hello.wall', 'See the Hall of Dogs')}</button>
             <button type="button" className="hf-skip" onClick={() => setNoDog(false)}>{tx('hello.back', 'Wait, I do have a dog')}</button>
           </div>
-        ) : (
+        </>) : (
           // Matej 11. 12.: *„obrázky by mali byť v jednotlivých CTA = klikateľné bloky obrázok + popis"* —
           // dlaždica `.hf-pick` (materiál voľby z heroflowu), značka = dopravná (biely kruh, zelený/červený lem).
           <div className="ob-choice">

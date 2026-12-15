@@ -6663,7 +6663,7 @@ export const jpn: Partial<Dict> = {
   "onboard.hello.back": "待って、犬はいます",
   "onboard.hello.wall": "犬の殿堂を見る",
   "onboard.hello.noDog": "ルールはルールです。犬が人生にやって来た日、門は開きます。それまでは犬の殿堂をのぞいてみてください。",
-  "onboard.hello.noDogTitle": "ごめんなさい。",
+  "onboard.hello.noDogTitle": "Only paws.",
   "onboard.hello.noDogSub": "犬がいないと入れません。犬があなたの人生にやって来た日、私が門を開けます！今ここにいる犬たちを見てみてください。",
   "onboard.hello.nope": "犬はいません",
   "onboard.hello.yes": "犬がいます",

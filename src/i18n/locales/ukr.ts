@@ -9373,7 +9373,7 @@ export const ukr: Partial<Dict> = {
   "onboard.hello.back": "Стоп, пес у мене є",
   "onboard.hello.wall": "Переглянути Залу псів",
   "onboard.hello.noDog": "Правило є правило. Того дня, коли у твоє життя прийде пес, брама відчиниться. А поки можна зазирнути в Залу псів.",
-  "onboard.hello.noDogTitle": "Мені шкода.",
+  "onboard.hello.noDogTitle": "Only paws.",
   "onboard.hello.noDogSub": "Без пса до нас не потрапити. Того дня, коли у твоє життя прийде пес, я відчиню тобі браму! Подивися на всіх псів, які вже з нами.",
   "onboard.hello.nope": "У мене немає пса",
   "onboard.hello.yes": "У мене є пес",

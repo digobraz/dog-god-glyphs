@@ -9355,7 +9355,7 @@ export const rus: Partial<Dict> = {
   "onboard.hello.back": "Стоп, собака у меня есть",
   "onboard.hello.wall": "Посмотреть Зал собак",
   "onboard.hello.noDog": "Правило есть правило. В тот день, когда в твою жизнь придёт собака, врата откроются. А пока можно заглянуть в Зал собак.",
-  "onboard.hello.noDogTitle": "Мне жаль.",
+  "onboard.hello.noDogTitle": "Only paws.",
   "onboard.hello.noDogSub": "Без собаки к нам не попасть. В тот день, когда в твою жизнь придёт собака, я открою тебе врата! Посмотри на всех собак, которые уже с нами.",
   "onboard.hello.nope": "У меня нет собаки",
   "onboard.hello.yes": "У меня есть собака",

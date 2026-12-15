@@ -9374,7 +9374,7 @@ export const deu: Partial<Dict> = {
   "onboard.hello.back": "Moment, ich hab doch einen Hund",
   "onboard.hello.wall": "Halle der Hunde ansehen",
   "onboard.hello.noDog": "Regel ist Regel. An dem Tag, an dem ein Hund in dein Leben kommt, öffnet sich das Tor. Bis dahin kannst du dir die Halle der Hunde ansehen.",
-  "onboard.hello.noDogTitle": "Es tut mir leid.",
+  "onboard.hello.noDogTitle": "Only paws.",
   "onboard.hello.noDogSub": "Ohne Hund kommst du nicht zu uns. An dem Tag, an dem ein Hund in dein Leben kommt, öffne ich dir das Tor! Schau dir alle Hunde an, die schon bei uns sind.",
   "onboard.hello.nope": "Ich habe keinen Hund",
   "onboard.hello.yes": "Ich habe einen Hund",
