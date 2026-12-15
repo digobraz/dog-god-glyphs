@@ -18,7 +18,6 @@ import { B3_CSS } from '@/lib/papyrus3d';
 import { haptika } from '@/lib/momenty';
 import { EMAIL_RE } from '@/lib/checkoutDraft';
 import { track } from '@/lib/analytics';
-import breedsData from '@/data/breeds.json';
 import { setKrst, KRST_START } from '@/lib/krst';
 import { snapshot, applyDraft } from '@/lib/flowDraft';
 import { NoDogStrip, preloadNoDogStrip } from './NoDogStrip';
@@ -74,6 +73,25 @@ function mailSuggest(value: string, lang: string): string[] {
   return all.includes(dom) ? [] : hit.slice(0, 3).map((d) => `${local}@${d}`);
 }
 
+/** Ikonky krokov — preload ďalšieho kroku (`preloadStepImages`). */
+const STEP_IMAGES: Record<string, string[]> = {
+  pack: ['/icons/sys/zivuca-legenda.webp', '/icons/sys/psi-anjel.webp'],
+  count: ['/icons/sys/zivuca-legenda.webp', '/icons/sys/psi-anjel.webp', '/icons/pack/rank/servant-0.webp'],
+  bond: ['/icons/sys/onb-spolubyvajuci.webp', '/icons/sys/onb-rodina.webp', '/icons/sys/onb-dusa.webp', '/icons/sys/onb-bez-rodiny.webp'],
+  needs: ['/icons/sys/pridaj-vylet.webp', '/onboard/ic/svorka.webp', '/icons/sys/den-spa.webp', '/icons/sys/zdravie.webp', '/icons/sys/sos-vet.webp',
+    '/icons/sys/den-training.webp', '/icons/sys/den-contest.webp', '/icons/sys/misia-help.webp', '/icons/sys/den-play.webp', '/icons/sys/ceruzka.webp'],
+  badge: [],
+};
+const warmed = new Set<string>();
+function preloadStepImages(step: string) {
+  for (const src of ['/onboard/ic/ainubis-pes.webp', ...(STEP_IMAGES[step] || [])]) {
+    if (warmed.has(src)) continue;
+    warmed.add(src);
+    const i = new Image(); i.decoding = 'async'; i.src = src;
+    i.decode?.().catch(() => null);
+  }
+}
+
 const STEPS = ['hello', 'pack', 'count', 'bond', 'needs', 'code', 'badge'] as const;
 /** Staré adresy krokov (záložky, rozpísaný zápis) → nová obrazovka. */
 const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
@@ -110,7 +128,7 @@ const STRAY_PCT = 71;
 // Matej 12. 12. 2026: desať tém v jeho znení — názov + podtitul; „Iné" otvorí políčko na vlastné slová (`human.needsOther`).
 export const NEEDS = [
   { id: 'trips', icon: '/icons/sys/pridaj-vylet.webp' },
-  { id: 'social', icon: '/icons/sys/svorka.webp' },
+  { id: 'social', icon: '/onboard/ic/svorka.webp' },
   { id: 'care', icon: '/icons/sys/den-spa.webp' },
   { id: 'health', icon: '/icons/sys/zdravie.webp' },
   { id: 'sos', icon: '/icons/sys/sos-vet.webp' },
@@ -135,9 +153,6 @@ const MAX_EXTRA = 12;
 const CHECK = (
   <span className="box"><svg viewBox="0 0 24 24" fill="none" stroke="#16307A" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12.5 L9.5 18 L20 6" /></svg></span>
 );
-
-type Breed = { id: number; en: string; sk: string; patron: string; group: string };
-const BREEDS = (breedsData as { breeds: Breed[] }).breeds;
 
 /** Jeden pes v onboardingu — hlavný (store polia) alebo ďalší (`extraDogs`). */
 type Card = { key: string; name: string; photo: string | null; birthday: string; death: string; life: 'alive' | 'deceased'; breed: string; patron: string; cat: string; mix: boolean };
@@ -213,9 +228,9 @@ const REVEAL_CSS = `
 .ob-rev-sun { position:absolute; inset:-60px; border-radius:999px; pointer-events:none;
   background:repeating-conic-gradient(rgba(239,215,154,.42) 0 7deg, transparent 7deg 18deg);
   -webkit-mask:radial-gradient(circle, #000 18%, transparent 68%); mask:radial-gradient(circle, #000 18%, transparent 68%);
-  animation:obSunIn 1s ease-out .3s both, obSpin 40s linear 1.3s infinite; }
+  animation:obSunIn 1s ease-out .3s both, obSpin 40s linear 1.3s infinite; will-change:transform; }
 .ob-rev-glow { position:absolute; inset:20px; border-radius:999px; background:radial-gradient(circle, rgba(255,214,120,.75), rgba(230,158,26,.25) 45%, transparent 70%);
-  animation:pkmFade .8s ease-out .6s both, obPulse 3.2s ease-in-out 1.6s infinite; }
+  animation:pkmFade .8s ease-out .6s both, obPulse 3.2s ease-in-out 1.6s infinite; will-change:transform,opacity; }
 .ob-rev-shield { position:relative; width:190px; height:190px; object-fit:contain; opacity:0; animation:pkmRastie .8s cubic-bezier(.3,1.5,.5,1) .5s both; }
 html .ob-rev-name { margin:4px 0 0; font-family:'LT Museum','Cinzel',serif !important; font-weight:700; font-size:32px; line-height:1.1; letter-spacing:.06em; text-transform:uppercase; color:#F9F2E3; animation:pkmRise .5s ease-out 1.1s both; }
 .ob-rev-name span { color:#EFD79A; }
@@ -519,6 +534,14 @@ export function OnboardFlow() {
   const [noDog, setNoDog] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('nahlad') === 'nodog');
   // Fotky pásu 3B sa stiahnu, kým človek číta Uvítanie (Matej 15. 12.: *„nech to neseká a nemusí načítavať“*).
   useEffect(() => { if (step === 'hello') preloadNoDogStrip(); }, [step]);
+  // Obrázky ĎALŠIEHO kroku sa stiahnu a dekódujú vopred, kým človek vypĺňa tento (Matej 15. 12.: *„extrémne to seká“*) —
+  // po „Pokračovať“ sú ikonky hneď hotové, nie až po prechode.
+  useEffect(() => {
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback;
+    const run = () => preloadStepImages(step === 'hello' ? 'pack' : (STEPS[STEPS.indexOf(step as Step) + 1] || ''));
+    const h = idle ? idle(run) : window.setTimeout(run, 200);
+    return () => { if (!idle) window.clearTimeout(h); };
+  }, [step]);
   const tx = (k: string, f: string, v?: Record<string, string>) => {
     const out = t(`onboard.${k}`, v);
     return out === `onboard.${k}` ? f.replace(/\{(\w+)\}/g, (_, n) => v?.[n] ?? '') : out;
@@ -715,7 +738,7 @@ export function OnboardFlow() {
   const head = (key: string, title: string, sub: string, vars: Record<string, string> = {}, titleKey = `${key}.title`, subKey = `${key}.sub`) => (
     <div className="ob-top">
       {/* Holá ikonka AINUBISA bez krúžku, ako na bráne E (Matej 13. 12.: „zrušil krúžok nech je holá ikonka ako v prvom kroku“). */}
-      <img className="ob-ainubis" src="/icons/ainubis-pes.webp" alt="" draggable={false} style={{ width: MEDAL + 16, height: MEDAL + 16 }} />
+      <img className="ob-ainubis" src="/onboard/ic/ainubis-pes.webp" alt="" draggable={false} style={{ width: MEDAL + 16, height: MEDAL + 16 }} />
       <h1 className="ob-h1">{tx(titleKey, title, { dog: dogName, ...vars })}</h1>
       {/* 🔒 Premenné (meno psa, e-mail) idú do HTML ESCAPOVANÉ — meno `<img onerror>` by sa inak vykonalo (test 13. 12. 2026). */}
       <p className="ob-sub" dangerouslySetInnerHTML={{ __html: tx(subKey, sub, escVars({ dog: dogName, ...vars })) }} />
@@ -747,11 +770,11 @@ export function OnboardFlow() {
           // dlaždica `.hf-pick` (materiál voľby z heroflowu), značka = dopravná (biely kruh, zelený/červený lem).
           <div className="ob-choice">
             <button type="button" className="hf-pick is-pale ob-door ok" onClick={() => { track('onboard_hello', { dog: true }); go('pack'); }}>
-              <img src="/icons/sys/brana-so-psom.webp" alt="" />
+              <img src="/onboard/ic/brana-so-psom.webp" alt="" />
               <span className="tx"><b>{tx('hello.yes', 'I have a dog')}</b><small>{tx('hello.ok', 'Entry allowed')}</small></span>
             </button>
             <button type="button" className="hf-pick is-pale ob-door no" onClick={() => { track('onboard_hello', { dog: false }); setNoDog(true); }}>
-              <img src="/icons/sys/brana-bez-psa.webp" alt="" />
+              <img src="/onboard/ic/brana-bez-psa.webp" alt="" />
               <span className="tx"><b>{tx('hello.nope', 'I have no dog')}</b><small>{tx('hello.no', 'No entry')}</small></span>
             </button>
           </div>
