@@ -322,7 +322,7 @@ export function MisiaBody() {
 
   // V appke bez cenníka (Apple 3.1.1, Matej 25. 10. 2026) — riadok bez sumy ukáže „—“.
   const NODE_TXT: Record<NodeKey, [string, string]> = {
-    rank: [tx('pack.misia.rank', 'Membership (ranks)'), '—'],
+    rank: [tx('pack.misia.rank', 'Citizenship (ranks)'), '—'],
     gift: [tx('pack.misia.gift', 'Gifts'), '—'],
     merch: [tx('pack.misia.merch', 'Merch'), tx('pack.misia.soon', 'coming')],
     more: [tx('pack.misia.more', 'More sources'), tx('pack.misia.soon', 'coming')],
@@ -424,10 +424,10 @@ export function MisiaBody() {
             <img className="mi-badge" src={`/web-app/odznaky/dogyptan-${{ akolyta: 1, knaz: 2, vezir: 3, farao: 4 }[seal as 'akolyta' | 'knaz' | 'vezir' | 'farao']}.webp`} alt="" />
             {/* Matej 19. 11.: hore malým „členstvo“, potom hodnosť a suma; text „podieľaš sa na prevádzke“. Suma len na webe:
                 v appke by cena členstva kúpeného mimo Apple pôsobila ako odkaz na platbu (3.1.1) — vráti sa s IAP po flipe. */}
-            <small className="mi-eye">{tx('pack.misia.member.eye', 'Membership')}</small>
+            <small className="mi-eye">{tx('pack.misia.member.eye', 'Citizenship')}</small>
             <b>{sealLabel(seal, tx)}</b>
             {!IS_APP && <span className="mi-price">{seal === 'farao' ? tx('pack.misia.member.once', 'one-off') : tx('pack.misia.member.price', '{p} a month').replace('{p}', { akolyta: '3,99 €', knaz: '7,99 €', vezir: '11,99 €' }[seal as 'akolyta' | 'knaz' | 'vezir'])}</span>}
-            <p>{tx('pack.misia.member.p', 'You help run DOGYPT! Your membership keeps the servers, AINUBIS and the app in your hand running. Thank you.')}</p>
+            <p>{tx('pack.misia.member.p', 'You help run DOGYPT! Your citizenship keeps the servers, AINUBIS and the app in your hand running. Thank you.')}</p>
           </>
         ) : (
           <>
@@ -531,8 +531,8 @@ function AllBody({ sec, tx, eur, ins, rozvoj, pomoc, NODE_TXT, onGive }: {
   useEffect(() => { if (sec !== 'in') refs[sec].current?.scrollIntoView({ block: 'start' }); }, [sec]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = prevadzkaMesacne();
   const P: Record<NodeKey, string> = {
-    rank: IS_APP ? '' : tx('pack.misia.rank.p', 'Voluntary membership: Believer, Preacher, Apostle, Prophet, Vizier. A Believer is free, higher ranks carry the pack monthly.'),
-    gift: IS_APP ? '' : tx('pack.misia.gift.p', 'A voluntary gift, monthly or once. It unlocks nothing — that is why it is a gift, not a membership. After the Stripe fee all of it goes to growing DOGYPT.'),
+    rank: IS_APP ? '' : tx('pack.misia.rank.p', 'Voluntary citizenship: Believer, Preacher, Apostle, Prophet, Vizier. A Believer is free, higher ranks support DOGYPT monthly.'),
+    gift: IS_APP ? '' : tx('pack.misia.gift.p', 'A voluntary gift, monthly or once. It unlocks nothing, that is why it is a gift, not citizenship. After the Stripe fee all of it goes to growing DOGYPT.'),
     merch: tx('pack.misia.merch.p', 'Shirts, patches and things for dogs. What they earn goes to the treasury.'),
     more: tx('pack.misia.more.p', 'We will only add sources that need no ads and no investors.'),
     run: tx('pack.misia.run.p', 'So that DOGYPT runs at all: servers, AI, mail, app licences. This is paid first.'),
@@ -650,7 +650,7 @@ function GiftForm({ tx, gl, loc, onManage }: { tx: Tx; gl: string; loc: string; 
       <button type="button" className="mi-cta wide" disabled={!valid || busy} onClick={give}>
         {(monthly ? tx('carry.cta.month', 'Give {a} a month') : tx('carry.cta.once', 'Give {a}')).replace('{a}', valid ? e2(value) : '')}
       </button>
-      <p className="mi-hint">{tx('carry.hint', 'nothing in return · cancel any time · not a membership')}</p>
+      <p className="mi-hint">{tx('carry.hint', 'nothing in return · cancel any time · not citizenship')}</p>
       {err && <p className="mi-err">{err}</p>}
       {/* Zmena / zrušenie mesačného daru — patrí k daru, nie na hlavnú plochu (tam ho nepotrebuje 99 % ľudí). */}
       <button type="button" className="mi-link" style={{ display: 'block', margin: `${S.lg}px auto 0` }} onClick={onManage}>{tx('carry.manage.q', 'Already giving monthly? Change or cancel')}</button>
