@@ -131,7 +131,8 @@ export const NEEDS = [
   { id: 'social', icon: '/onboard/ic/svorka.webp' },
   { id: 'care', icon: '/icons/sys/den-spa.webp' },
   { id: 'health', icon: '/icons/sys/zdravie.webp' },
-  { id: 'sos', icon: '/icons/sys/sos-vet.webp' },
+  // Matej 15. 12.: *„liečba a zdravie… nie je to to isté? nechajme len zdravie a dajme namiesto liečby… market“* — nový kľúč, nie premenovaný `sos`.
+  { id: 'market', icon: '/icons/sys/market.webp' },
   { id: 'training', icon: '/icons/sys/den-training.webp' },
   { id: 'compete', icon: '/icons/sys/den-contest.webp' },
   { id: 'help', icon: '/icons/sys/misia-help.webp' },

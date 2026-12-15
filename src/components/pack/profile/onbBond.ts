@@ -11,7 +11,7 @@ export const NEED_OPTIONS = [
   { value: 'social', fallback: 'Socializing' },
   { value: 'care', fallback: 'Care' },
   { value: 'health', fallback: 'Health' },
-  { value: 'sos', fallback: 'Treatment' },
+  { value: 'market', fallback: 'Market' }, // 15. 12.: Liečba (sos) → Market, ako vo Vstupe
   { value: 'training', fallback: 'Behaviour' },
   { value: 'compete', fallback: 'Competitions' },
   { value: 'help', fallback: 'Helping' },
