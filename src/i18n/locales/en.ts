@@ -10039,7 +10039,7 @@ export const en = {
   'krst.list.servantTxt': "Caring for dogs earned you the Servant badge. You are a professional dog person, and the badge grows with every year!",
   'krst.list.dogsHas': "{names} has a heroglyph!",
   'krst.list.dogsHasN': "{names} have heroglyphs!",
-  'krst.list.dogsTxt': "It is a one-of-a-kind symbol, a bit like a QR code and a fingerprint at once. And a beautiful design you will soon be able to buy, for example as personalised merch.",
+  'krst.list.dogsTxt': "It is a one-of-a-kind symbol, a bit like a QR code and a fingerprint at once. A beautiful design you will soon be able to buy, for example as personalised merch.",
   'krst.list.hallTxt': "Every dog in DOGYPT has an eternal place in the Hall of Dogs on our website, with your message too.",
   'krst.list.free': "Free",
   'krst.list.rankTxt': "Every member can contribute voluntarily. The money goes to growing and running the project and to helping dogs in need. 100% transparent: members see all the accounts.",

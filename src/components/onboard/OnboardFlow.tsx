@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useDogyptStore, newExtraDog, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { HandArrowLeftIcon as HandArrowLeft } from '@/components/pack/handArrowLeft';
 import { PaleSelect } from '@/components/DateDropdowns';
-import { PATRON_CSS } from '@/components/screens/PatronScreen';
+import { PATRON_CSS } from '@/components/screens/patronCss';
 import { FLOW_SCROLL_CSS } from '@/components/screens/flowScroller';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { FLOW_PALE_CSS, FLOW_CARVE_CSS } from '@/components/screens/flowPaleSkin';
