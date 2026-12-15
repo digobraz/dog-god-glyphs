@@ -6,10 +6,14 @@
  * druhý raz v `sk.ts`. Súbory `src/i18n/locales/*.ts` sa NEMENIA (píšu ich ľudia aj generátory);
  * delí ich až tento plugin pri načítaní:
  *
- *   virtual:i18n/<jazyk>/core  — všetko, čo nie je `pack.*`, + `pack.*` kľúče, ktoré čítajú
+ *   virtual:i18n/<jazyk>/boot  — (15. 12. 2026, štart appky) len kľúče brány appky, Vstupu a krstu
+ *                                (`BOOT_PREFIXES`); EN verzia je statická v hlavnom balíku, takže
+ *                                brána nečaká na 380 kB slovník appky ani na 180 kB jadro
+ *   virtual:i18n/<jazyk>/core  — zvyšok jadra: všetko, čo nie je `pack.*`, + `pack.*` kľúče, ktoré čítajú
  *                                súbory MIMO appky (sken nižšie; inak by na verejnej stránke
  *                                prebleskol holý kľúč)
  *   virtual:i18n/<jazyk>/pack  — zvyšok `pack.*`; LanguageContext ho dotiahne pred obrazovkou appky
+ * Kusy sú navzájom disjunktné (kľúč je v práve jednom) — `LanguageContext` ich spája.
  *
  * Sken „mimo appky": každý reťazec `pack.xxx` v src/ mimo components/pack a pages/Pack* sa berie
  * ako PREDPONA (pokryje aj `t(\`pack.ladder.${k}\`)`). Radšej kľúč navyše v jadre než holý kľúč.
@@ -17,6 +21,7 @@
 import fs from 'fs';
 import path from 'path';
 import { transformWithEsbuild, type Plugin } from 'vite';
+import { isBootKey } from './src/i18n/bootPrefixes';
 
 const PREFIX = 'virtual:i18n/';
 const RESOLVED = '\0' + PREFIX;
@@ -66,7 +71,10 @@ export function i18nSplit(): Plugin {
       const pub = pubCache.p;
       const inCore = (k: string) => !k.startsWith('pack.') || pub.some((p) => k.startsWith(p));
       const out: Record<string, string> = {};
-      for (const [k, v] of Object.entries(dict)) if ((part === 'core') === inCore(k)) out[k] = v;
+      for (const [k, v] of Object.entries(dict)) {
+        const kus = isBootKey(k) ? 'boot' : inCore(k) ? 'core' : 'pack';
+        if (kus === part) out[k] = v;
+      }
       return `export default ${JSON.stringify(out)};`;
     },
   };

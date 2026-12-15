@@ -8,7 +8,7 @@ import { AID_ON, DANGER_ON, FOUND_ON, SOS_ON, VET_ER_ON, VIZIA_ON } from "@/lib/
 // Papyrusový podklad + zoznam prezlečených ciest — jeden zdroj, viď RouteFallback nižšie.
 import { PAPER_BG, usePaperRoute } from "@/components/pack/packTheme";
 import { PackLoader } from "@/components/pack/PackLoader";
-import { LanguageProvider, useLang, ensurePackDict } from "@/i18n/LanguageContext";
+import { LanguageProvider, useLang, ensurePackDict, isBootOnly } from "@/i18n/LanguageContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { QuietSuspense } from "@/components/QuietSuspense";
 import { captureRefFromSearch } from "@/lib/refCapture";
@@ -251,7 +251,9 @@ const NaHall = () => { const { search, hash } = useLocation(); return <Navigate 
 const AppNaKoren = () => { const { search, hash } = useLocation(); return <Navigate to={`/${search}${hash}`} replace />; };
 const NatureRoute = () => { const [q] = useSearchParams(); return q.get('view') === 'result' ? <PackNatureQuiz /> : <PackDogIdFlow mode="nature" />; };
 const PackNatureQuiz = lazyPack(() => import("./pages/PackNatureQuiz.tsx")); // osobnostný kvíz element+úloha (zadanie-osobnostny-kviz-2026-08-06)
-const Login = lazyPack(() => import("./pages/Login.tsx"));
+// Brána appky (/login) texty appky nepotrebuje (kľúče `login.*`, `appEntry.*` sú v kuse `boot`) — v boot-only režime ich nečaká,
+// prídu v idle po vykreslení brány (LanguageContext). Inde (web, appka po štarte inde) ako každá obrazovka s `pack.*` textami.
+const Login = lazy(() => Promise.all([import("./pages/Login.tsx"), isBootOnly() ? null : ensurePackDict()]).then(([m]) => m));
 const Admin = lazyPack(() => import("./pages/Admin.tsx"));
 // DEV-only dielňa hero radu — pyramída svorky pri 1–20 psoch (route nižšie za import.meta.env.DEV)
 const HeroLab = lazy(() => import("./pages/HeroLab.tsx"));

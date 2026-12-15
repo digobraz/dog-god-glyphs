@@ -159,17 +159,18 @@ export default defineConfig(({ mode }) => ({
         // Preklady (`virtual:i18n/<jazyk>/core|pack`) sa tiež pýtali až po vykonaní indexu (+1 s
         // na 4G). Jazyk sa háda ako LanguageContext.tsx: `dogypt_lang`, inak prehliadač —
         // tabuľka L je kópia BROWSER_LANG_MAP (pri zmene meň obe). Zlý odhad = 40 kB navyše, nič viac.
-        const core: Record<string, string> = {}, packD: Record<string, string> = {};
+        // `boot` (brána/Vstup/krst, pár kB) · `core` (zvyšok webu) · `pack` (texty appky); EN `boot` je v hlavnom balíku.
+        const bootD: Record<string, string> = {}, core: Record<string, string> = {}, packD: Record<string, string> = {};
         Object.values(b).forEach((c) => {
-          const mm = c.type === "chunk" && c.facadeModuleId?.match(/^\0virtual:i18n\/([a-z]+)\/(core|pack)$/);
-          if (mm) (mm[2] === "core" ? core : packD)[mm[1]] = "/" + c.fileName;
+          const mm = c.type === "chunk" && c.facadeModuleId?.match(/^\0virtual:i18n\/([a-z]+)\/(boot|core|pack)$/);
+          if (mm) (mm[2] === "boot" ? bootD : mm[2] === "core" ? core : packD)[mm[1]] = "/" + c.fileName;
         });
         const L = { en: "en", sk: "sk", cs: "cs", pl: "pol", uk: "ukr", de: "deu", es: "esp", fr: "fra", pt: "prt", ru: "rus", it: "ita", zh: "chn", ja: "jpn", hi: "ind", ar: "ara", ko: "kor", nl: "nld", tr: "tur" };
         // Vlastné písma (/fonts/g/) sa zapnú už tu — logo opony je vtedy na obrazovke, takže mu
         // nezoberú linku. Predtým čakali na vykonanie celého JS (main.tsx) a guľa na ne ďalších
         // až 1,5 s (DogPlanetLab: fonts.ready). Google (Inter, JetBrains) ostáva na main.tsx.
         const fonts = `document.querySelectorAll('link[data-late-fonts][href^="/fonts/"]').forEach(function(l){l.media='all'});`;
-        const pre = `var R=${JSON.stringify(table)},C=${JSON.stringify(core)},P=${JSON.stringify(packD)},L=${JSON.stringify(L)},F=[],pk=0,g=null,i;var pth=location.pathname,sess=0;try{for(i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i)))sess=1}catch(e){}if(/^\\/pack/.test(pth)&&!sess)pth='/login';for(i=0;i<R.length;i++)if(new RegExp(R[i][0]).test(pth)){F=R[i][1].slice();pk=R[i][2];break}try{g=localStorage.getItem('dogypt_lang')}catch(e){}if(!g){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];for(i=0;i<n.length&&!g;i++)g=n[i]&&L[n[i].toLowerCase().split('-')[0]]||null}g=g||'en';if(C[g])F.push(C[g]);if(pk&&P[g])F.push(P[g]);if(pk&&P.en&&g!=='en')F.push(P.en);F.forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.crossOrigin='';l.href=h;document.head.appendChild(l);});`;
+        const pre = `var R=${JSON.stringify(table)},B=${JSON.stringify(bootD)},C=${JSON.stringify(core)},P=${JSON.stringify(packD)},L=${JSON.stringify(L)},F=[],pk=0,g=null,i;var pth=location.pathname,sess=0;try{for(i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i)))sess=1}catch(e){}if(/^\\/pack/.test(pth)&&!sess)pth='/login';for(i=0;i<R.length;i++)if(new RegExp(R[i][0]).test(pth)){F=R[i][1].slice();pk=R[i][2];break}try{g=localStorage.getItem('dogypt_lang')}catch(e){}if(!g){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];for(i=0;i<n.length&&!g;i++)g=n[i]&&L[n[i].toLowerCase().split('-')[0]]||null}g=g||'en';var bm=0;try{var cp=window.Capacitor;bm=!!(cp&&cp.isNativePlatform&&cp.isNativePlatform())&&(/^\\/(login|join|heroglyph\\/(krst|ziskal))(\\/|$)/.test(location.pathname)||(/^\\/pack\\/?$/.test(location.pathname)&&!sess))}catch(e){}if(g!=='en'&&B[g])F.push(B[g]);if(!bm){if(C[g])F.push(C[g]);if(g!=='en'&&C.en)F.push(C.en);if(pk&&P[g])F.push(P[g]);if(pk&&P.en&&g!=='en')F.push(P.en);}F.forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.crossOrigin='';l.href=h;document.head.appendChild(l);});`;
         const boot = `<script>(function(){var go=function(){if(window.__appGo)return;window.__appGo=1;var s=document.createElement('script');s.type='module';s.crossOrigin='';s.src=${JSON.stringify(m[1])};document.head.appendChild(s);${pre}${fonts}};window.__startApp=go;setTimeout(go,1200);})();</script>`;
         return html.replace(re, boot);
       },

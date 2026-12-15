@@ -5,7 +5,7 @@ import { APP_NEW } from './lib/packFlags';
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import { preloadActiveLang, ensurePackDict } from "./i18n/LanguageContext";
+import { preloadActiveLang, ensurePackDict, isBootOnly } from "./i18n/LanguageContext";
 import { initAnalytics } from "./lib/analytics";
 import { IS_APP } from "./lib/isApp";
 import { startEarlyGridDogs } from "./lib/earlyFetch";
@@ -116,7 +116,8 @@ if (APP_NEW) zapniPapyrus3d();
 // Aktívny jazyk (SK/CS/…) sa dotiahne pred prvým renderom, aby neblikla angličtina.
 // Pád chunku nesmie zhodiť appku — vtedy ide render hneď a `t()` padne na EN.
 // Texty appky (pack.*) sú vlastný kus — v appke ich treba hneď, nech sa ťahajú súbežne s kódom.
-if (/^\/(pack|login|admin)(\/|$)/.test(location.pathname)) void ensurePackDict();
+// Výnimka (15. 12. 2026): brána/Vstup/krst v appke (boot-only) dostanú len `boot` — texty appky prídu v idle (LanguageContext).
+if (!isBootOnly() && /^\/(pack|login|admin)(\/|$)/.test(location.pathname)) void ensurePackDict();
 // V appke sa session z natívneho úložiska vráti do localStorage PRED renderom (lib/appSession.ts); na webe hneď.
 // NÁKRES (23. 10. 2026): `?nakres=1` na dev serveri otvorí editor nákresu (src/lib/nakres/) —
 // appka v ňom beží v iframe a Matej v nej ťahá a prepisuje prvky; zapíše sa len záznam, nie kód.
