@@ -6666,7 +6666,7 @@ export const kor: Partial<Dict> = {
   "onboard.hello.back": "잠깐, 개 있어요",
   "onboard.hello.wall": "개들의 전당 보기",
   "onboard.hello.noDog": "규칙은 규칙이에요. 개가 삶에 들어오는 날, 문이 열려요. 그때까지는 개들의 전당을 둘러보세요.",
-  "onboard.hello.noDogTitle": "Only paws.",
+  "onboard.hello.noDogTitle": "ONLY PAWS.",
   "onboard.hello.noDogSub": "개 없이는 들어올 수 없어요. 개가 삶에 들어오는 날, 제가 문을 열어 줄게요! 지금 함께하는 개들을 모두 둘러보세요.",
   "onboard.hello.nope": "개가 없어요",
   "onboard.hello.yes": "개가 있어요",

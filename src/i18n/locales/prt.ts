@@ -9377,7 +9377,7 @@ export const prt: Partial<Dict> = {
   "onboard.hello.back": "Espera, eu tenho cão",
   "onboard.hello.wall": "Ver a Galeria dos Cães",
   "onboard.hello.noDog": "Regras são regras. No dia em que um cão entrar na tua vida, o portão abre-se. Até lá, espreita a Galeria dos Cães.",
-  "onboard.hello.noDogTitle": "Only paws.",
+  "onboard.hello.noDogTitle": "ONLY PAWS.",
   "onboard.hello.noDogSub": "Sem cão não podes entrar. No dia em que um cão entrar na tua vida, abro-te o portão! Espreita todos os cães que já estão connosco.",
   "onboard.hello.nope": "Não tenho cão",
   "onboard.hello.yes": "Tenho cão",

@@ -731,7 +731,7 @@ export function OnboardFlow() {
       <div className={`ob-hello${noDog ? '' : ' is-rule'}`}>
         {/* Po „Nemám psa“ sa vymení aj nadpis, nie len tlačidlá (Matej 13. 12. 2026: *„prečo tam zostane ten text z prvej obrazovky?“*). */}
         {noDog
-          ? head('hello', 'Only paws.', 'Without a dog you cannot get in. The day a dog comes into your life, I will open the gate for you! Have a look at all the dogs who are already with us.', {}, 'hello.noDogTitle', 'hello.noDogSub')
+          ? head('hello', 'ONLY PAWS.', 'Without a dog you cannot get in. The day a dog comes into your life, I will open the gate for you! Have a look at all the dogs who are already with us.', {}, 'hello.noDogTitle', 'hello.noDogSub')
           : head('hello', 'Hello, human.', 'I am <b>AINUBIS</b>, the digital guide and guardian of DOGYPT. The first rule of entry: <b>no entry without a dog.</b>')}
         {noDog ? (<>
           {/* Pás psov steny medzi textom a CTA (Matej 15. 12.: *„dajme ten pás psov, niečo ľahšie“*). */}

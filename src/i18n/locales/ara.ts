@@ -6663,7 +6663,7 @@ export const ara: Partial<Dict> = {
   "onboard.hello.back": "انتظر، لديّ كلب",
   "onboard.hello.wall": "شاهد قاعة الكلاب",
   "onboard.hello.noDog": "القاعدة قاعدة. يوم يدخل كلب حياتك تُفتح البوابة. وحتى ذلك الحين يمكنك أن تلقي نظرة على قاعة الكلاب.",
-  "onboard.hello.noDogTitle": "Only paws.",
+  "onboard.hello.noDogTitle": "ONLY PAWS.",
   "onboard.hello.noDogSub": "بلا كلب لا يمكنك الدخول. في اليوم الذي يدخل فيه كلب حياتك سأفتح لك البوابة! ألقِ نظرة على كل الكلاب الموجودة معنا.",
   "onboard.hello.nope": "ليس لديّ كلب",
   "onboard.hello.yes": "لديّ كلب",

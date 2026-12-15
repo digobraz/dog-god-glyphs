@@ -10194,7 +10194,7 @@ export const en = {
   'onboard.hello.back': "Wait, I do have a dog",
   'onboard.hello.wall': "See the Hall of Dogs",
   'onboard.hello.noDog': "A rule is a rule. The day a dog comes into your life, the gate opens. Until then, have a look at the Hall of Dogs.",
-  'onboard.hello.noDogTitle': "Only paws.",
+  'onboard.hello.noDogTitle': "ONLY PAWS.",
   'onboard.hello.noDogSub': "Without a dog, you can't get in. The day a dog comes into your life, I'll open the gate for you! Have a look at all the dogs who are already with us.",
   'onboard.hello.nope': "I have no dog",
   'onboard.hello.yes': "I have a dog",

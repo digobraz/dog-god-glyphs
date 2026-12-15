@@ -6666,7 +6666,7 @@ export const tur: Partial<Dict> = {
   "onboard.hello.back": "Dur, köpeğim var",
   "onboard.hello.wall": "Köpekler Salonu'na bak",
   "onboard.hello.noDog": "Kural kuraldır. Hayatına bir köpek girdiği gün kapı açılır. O zamana kadar Köpekler Salonu'na göz atabilirsin.",
-  "onboard.hello.noDogTitle": "Only paws.",
+  "onboard.hello.noDogTitle": "ONLY PAWS.",
   "onboard.hello.noDogSub": "Köpeksiz içeri giremezsin. Hayatına bir köpek girdiği gün kapıyı sana ben açacağım! Şimdiden bizimle olan tüm köpeklere göz at.",
   "onboard.hello.nope": "Köpeğim yok",
   "onboard.hello.yes": "Köpeğim var",
