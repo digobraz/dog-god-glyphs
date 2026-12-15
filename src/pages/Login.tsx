@@ -339,7 +339,7 @@ function WebLogin() {
   //    Rozlíšenie by z prihlasovacieho poľa spravilo enumerátor členov svorky.
   function oznamZiadneKonto(email: string) {
     void supabase.functions
-      .invoke("auth-no-account", { body: { email, lang: lang === "sk" ? "sk" : "en" } })
+      .invoke("auth-no-account", { body: { email, lang: lang === "sk" || lang === "cs" ? lang : "en" } })
       .catch(() => {});
   }
 
