@@ -26,6 +26,7 @@ import { uploadAvatarPhoto, uploadCoverPhoto, sizedUrl } from '@/services/cloudi
 import { compressFile } from '@/lib/photoIntake';
 import { coverAlbumOf, coverOfDay, changeDogMainPhoto, fetchMyPosts, isMoment, isLive } from '@/components/pack/profile/mePosts';
 import { CoverSheet } from '@/components/pack/profile/CoverSheet';
+import { AvatarCropSheet } from '@/components/pack/profile/AvatarCropSheet';
 import { DevotionSheet } from '@/components/pack/profile/DevotionSheet';
 import { useToast } from '@/hooks/use-toast';
 import { useT, useLang } from '@/i18n/LanguageContext';
@@ -370,6 +371,7 @@ export default function PackProfile() {
   const [nameDirty, setNameDirty] = useState(false);
   const [nameSaving, setNameSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [avatarCropSrc, setAvatarCropSrc] = useState<string | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
   const [coverSheet, setCoverSheet] = useState(false);
   const [aboutDev, setAboutDev] = useState(false);
@@ -482,14 +484,33 @@ export default function PackProfile() {
     return <Navigate to={`/login?return=${encodeURIComponent('/pack/profile/edit')}`} replace />;
   }
 
+  // Výber fotky → najprv VÝREZ (`AvatarCropSheet`), nahráva sa až orezaný štvorec (17. 12. 2026,
+  // predtým krúžok ukázal len stred fotky a hlava mohla skončiť mimo).
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !session?.user) return;
-    setUploading(true);
     try {
       // Zmenšiť pred nahraním ako titulka v CoverSheet a príspevky — fotka z mobilu má 10+ MB (audit 26. 10.).
       const { blob } = await compressFile(file);
+      setAvatarCropSrc(URL.createObjectURL(blob));
+    } catch (err) {
+      toast({
+        title: tx('pack.profile.toastUploadFailed', 'Upload failed'),
+        description: err instanceof Error ? err.message : tx('pack.profile.toastUnknownError', 'Unknown error'),
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const closeAvatarCrop = () => {
+    setAvatarCropSrc((src) => { if (src) URL.revokeObjectURL(src); return null; });
+  };
+
+  const saveAvatarCrop = async (blob: Blob) => {
+    if (!session?.user) return;
+    setUploading(true);
+    try {
       const result = await uploadAvatarPhoto(blob, session.user.id);
       const { error: upErr } = await supabase.auth.updateUser({
         data: { avatar_url: result.secureUrl },
@@ -498,6 +519,7 @@ export default function PackProfile() {
       // Aj do `pack_profiles` — do `user_metadata` CUDZIEHO účtu sa iný člen nedostane (2026-08-26).
       await saveAvatarUrl(result.secureUrl);
       setAvatarUrl(result.secureUrl);
+      closeAvatarCrop();
       toast({ title: tx('pack.profile.toastPhotoUpdated', 'Photo updated') });
     } catch (err) {
       toast({
@@ -581,6 +603,7 @@ export default function PackProfile() {
       {APP_NEW && <style>{GRP_FLAT_CSS}</style>}
       <style>{EDIT_CSS}</style>
       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarChange} style={{ display: 'none' }} />
+      {avatarCropSrc && <AvatarCropSheet src={avatarCropSrc} onSave={saveAvatarCrop} onClose={closeAvatarCrop} />}
       <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverChange} style={{ display: 'none' }} />
       <input ref={dogFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
         const f = e.target.files?.[0]; e.target.value = '';
