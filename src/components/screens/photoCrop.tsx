@@ -19,6 +19,17 @@ export async function canvasCropAndUpload(
   crop: { x: number; y: number; zoom: number },
   sessionId: string,
 ): Promise<{ publicId: string; secureUrl: string }> {
+  const blob = await canvasCropToBlob(photoUrl, crop);
+  // Use main_crop public_id to avoid conflict with the original main upload
+  return uploadCroppedPhoto(blob, sessionId);
+}
+
+// Samotný výrez bez nahrania — profilovka v /pack ho nahráva vlastnou cestou (`uploadAvatarPhoto`).
+export async function canvasCropToBlob(
+  photoUrl: string,
+  crop: { x: number; y: number; zoom: number },
+  out = 800,
+): Promise<Blob> {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.src = photoUrl;
@@ -28,7 +39,7 @@ export async function canvasCropAndUpload(
   });
 
   const REF = 260; // matches CropArea container CSS size
-  const OUT = 800; // saved image resolution
+  const OUT = out; // saved image resolution
   const canvas = document.createElement('canvas');
   canvas.width = OUT;
   canvas.height = OUT;
@@ -53,12 +64,9 @@ export async function canvasCropAndUpload(
 
   ctx.drawImage(img, srcX, srcY, srcW, srcW, 0, 0, OUT, OUT);
 
-  const blob = await new Promise<Blob>((resolve, reject) =>
+  return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob'))), 'image/webp', 0.92),
   );
-
-  // Use main_crop public_id to avoid conflict with the original main upload
-  return uploadCroppedPhoto(blob, sessionId);
 }
 
 /* ───── Crop component ───── */
