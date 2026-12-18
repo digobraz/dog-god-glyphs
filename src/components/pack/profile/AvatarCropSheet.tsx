@@ -6,7 +6,6 @@
 // sú tie isté ako pri registrácii psa (`photoCrop.tsx`), nahráva volajúci (`uploadAvatarPhoto`).
 // ⚠️ Kým sa ukladá, popup sa nezavrie — inak by nahranie dobehlo do zavretého okna bez hlásenia.
 import { useCallback, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { PackPopup } from '@/components/pack/PackPopup';
 import { CropArea, canvasCropToBlob } from '@/components/screens/photoCrop';
 import { PACK_THEME, PACK_R, PACK_SPACE, PACK_TEXT, FONT_UI } from '@/components/pack/packTheme';
@@ -54,8 +53,7 @@ export function AvatarCropSheet({ src, onSave, onClose }: {
         <div className="ac-btns">
           <button type="button" className="ac-no" onClick={close} disabled={busy}>{tx('pack.avatarCrop.cancel', 'Cancel')}</button>
           <button type="button" className="ac-ok" onClick={save} disabled={busy}>
-            {busy && <Loader2 size={14} className="animate-spin" />}
-            {tx('pack.avatarCrop.save', 'Save')}
+            {busy ? tx('pack.diary.saving', 'Saving…') : tx('pack.avatarCrop.save', 'Save')}
           </button>
         </div>
       </div>
