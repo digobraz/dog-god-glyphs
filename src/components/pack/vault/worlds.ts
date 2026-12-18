@@ -44,10 +44,11 @@ const WORLDS_BASE: readonly Omit<VaultWorld, 'circles' | 'scrolls'>[] = [
     tease: 'The bowl, from ship’s biscuit to extruder. A hundred years of decisions in which the dog never had a single line.' },
   { key: 'prevention', ic: 'vet', en: 'Prevention',
     tease: 'What you can do today so it isn’t a diagnosis five years from now.' },
-  { key: 'training', ic: 'bolt', en: 'Training',
-    tease: 'Learning without a broken dog — and without a broken human.' },
   { key: 'problems', ic: 'alert', en: 'Problems',
     tease: 'When something goes wrong: what is urgent, what can wait and what the forums made up.' },
+  // Tréning na koniec (Matej 18. 12. 2026: „trening bude posledný lebo teraz to vyzerá blbo“).
+  { key: 'training', ic: 'bolt', en: 'Training',
+    tease: 'Learning without a broken dog — and without a broken human.' },
 ];
 
 /** Počty prilepí register — v zozname vyššie zámerne NIE SÚ, aby sa nedali
