@@ -110,7 +110,7 @@ export const VAULT_FAMILIES: BadgeFamily[] = [
 ];
 
 // ── SVETY ───────────────────────────────────────────────────────────────────
-export const WORLD_KEYS = ['dogsPath', 'understanding', 'anatomy', 'nutrition', 'prevention', 'training', 'problems'] as const;
+export const WORLD_KEYS = ['dogsPath', 'understanding', 'anatomy', 'nutrition', 'prevention', 'problems', 'training'] as const;
 export const WORLD_STEPS = [25, 50, 75, 100];
 
 // ── ZA 100 % ────────────────────────────────────────────────────────────────
