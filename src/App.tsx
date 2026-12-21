@@ -6,7 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useSe
 import { APP_NEW, DEV_FULL, BAZAAR_ON, BUDDY_LIVE, POD_PLAYER_ON, hasStoredSessionOrAuthReturn } from "@/lib/packFlags";
 import { AID_ON, DANGER_ON, FOUND_ON, SOS_ON, VET_ER_ON, VIZIA_ON } from "@/lib/env";
 // Papyrusový podklad + zoznam prezlečených ciest — jeden zdroj, viď RouteFallback nižšie.
-import { PAPER_BG, usePaperRoute } from "@/components/pack/packTheme";
+import { PAPER_BG, usePaperRoute } from "@/components/pack/packPaperRoute";
 import { PackLoader } from "@/components/pack/PackLoader";
 import { LanguageProvider, useLang, ensurePackDict, isBootOnly } from "@/i18n/LanguageContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
