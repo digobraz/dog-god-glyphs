@@ -49,7 +49,7 @@ export const AID_TUR: AidCard[] = [
     ],
     spoznas: ["kan fışkırıyor veya hızlı akıyor", "soluk diş etleri, hızlı nefes, soğuk patiler = şok"],
     kroky: ["Yaranın üzerine temiz bir bez (tişört, eşarp) bastır ve tut. Sert, avucunun tamamıyla.", "Mümkünse bacağı kalp seviyesinin üzerine kaldır.", "Bezin üzerinden sıkıca sar.", "Tamamen ıslandı mı? Hiçbir şeyi çıkarma. Bir kat daha ekle ve basmaya devam et.", "Veterinere git, yol boyunca basıncı sürdür."],
-    posledne: { img: "/prva-pomoc/krvaca-skrtidlo.webp", h: "Yalnızca başka hiçbir şey işe yaramazsa: turnike", t: "yaranın ÜSTÜNE sıkıca bağlanmış geniş bir bez şerit. Saati not et ve asla gevşetme." },
+    posledne: { img: "/prva-pomoc/krvaca-skrtidlo.webp", h: "Yalnızca başka hiçbir şey işe yaramazsa: turnike", t: "yaranın ÜST tarafına (kalbe doğru) sıkıca bağlanmış geniş bir bez şerit. Saati not et ve asla gevşetme." },
     extra: [
       { h: "Yarada saplanmış nesne (dal, cam)", t: "çıkarma. Çevresini sar." },
       { h: "Pençe, kulak, pati", t: "çok kanar ve olduğundan kötü görünür. 5 ila 10 dakika bakmadan bastır. 15 dakikada durmazsa acil veteriner." },
@@ -179,7 +179,7 @@ export const AID_TUR: AidCard[] = [
       { src: "/prva-pomoc/pes-zabaleny-v-deke.webp", cap: "battaniyeye sarılmış köpek (CC0)" },
     ],
     spoznas: ["titriyor, kaskatı, yavaş", "titremeyi bırakıp zayıfladığında durum daha kötüdür, daha iyi değil"],
-    kroky: ["Rüzgârdan koru, kuru bir yere al. Islak tasmayı çıkar.", "Onu kurula ve yalıtan bir şeyin (mat, sırt çantası) üzerine yatır.", "Altı dahil sar. Vücuduna yaslayıp tut.", "Bir şişe ılık suyu beze sar ve göğsüne ve karnına koy.", "İçiyorsa ılık su ver.", "Kendine gelse bile veterinere."],
+    kroky: ["Rüzgârdan koru, kuru bir yere al. Islak koşum takımını çıkar.", "Onu kurula ve yalıtan bir şeyin (mat, sırt çantası) üzerine yatır.", "Altı dahil sar. Vücuduna yaslayıp tut.", "Bir şişe ılık suyu beze sar ve göğsüne ve karnına koy.", "İçiyorsa ılık su ver.", "Kendine gelse bile veterinere."],
     extra: [
       { h: "Donma (kulaklar, kuyruk, patiler soluk ve sert)", t: "ovma. Yalnızca tekrar donmayacakları yerde, elini içinde tutabileceğin sıcaklıkta suyla ısıt." },
     ],
@@ -321,7 +321,7 @@ export const AID_TUR: AidCard[] = [
       { img: "/prva-pomoc/tep-stehno.webp", h: "Uyluğun iç tarafında nabız", t: "işaret ve orta parmağın uçlarıyla, kasığa yakın yüksekte." },
     ],
     fakty: [
-      { h: "Diş etleri", t: "pembe ve nemli. Soluk = kanama, şok. Mavi = boğulma. Kiremit kırmızısı = aşırı ısınma. Sarı = karaciğer, kan." },
+      { h: "Diş etleri", t: "pembe ve nemli. Soluk = kanama, şok. Mavi = tıkanma. Kiremit kırmızısı = aşırı ısınma. Sarı = karaciğer, kan." },
       { h: "Diş etine bastır", t: "pembe 2 saniye içinde geri gelmeli. Koyu diş etlerinde pembe bir noktaya bastır." },
       { h: "Dinlenirken nefes", t: "dakikada 10 ila 35." },
       { h: "Nabız (sol taraf dirseğin arkasında veya uyluğun içinde)", t: "işaret ve orta parmakla hisset, başparmakla değil. Büyük köpek 60 ila 100, küçük 90 ila 140." },

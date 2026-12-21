@@ -1,4 +1,4 @@
-// 응급 처치 · KO — aidEn.ts 번역 (기준 원문: aidSk.ts), 2026. 12. 22. 형태, 순서, id, group, img, src는 EN과 동일 (검사: aidData.test.ts).
+// 응급 처치 · KO: aidEn.ts 번역 (기준 원문: aidSk.ts), 2026. 12. 22. 형태, 순서, id, group, img, src는 EN과 동일 (검사: aidData.test.ts).
 import type { AidCard, AidLinks } from './aidTypes';
 
 export const AID_KOR: AidCard[] = [

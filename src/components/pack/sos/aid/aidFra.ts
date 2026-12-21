@@ -414,8 +414,8 @@ export const AID_FRA: AidCard[] = [
   {
     id: 'labka',
     group: 'C',
-    tile: 'Coussinet',
-    title: 'Coussinet blessé',
+    tile: 'Patte',
+    title: 'Patte blessée',
     img: '/prva-pomoc/labka-obvaz.webp',
     imgCap: 'bandage depuis les orteils vers le haut, deux doigts passent sous le bandage',
     vet: { h: 'Direct chez le vétérinaire si', items: [
@@ -492,7 +492,7 @@ export const AID_FRA: AidCard[] = [
       'Ne le laisse pas se gratter l\'œil.',
       'Ne retire pas un objet planté.',
       'Œil sorti (chiens à museau plat) : ne le repousse pas. Couvre-le d\'un linge propre et mouillé, garde-le humide et pars tout de suite.',
-      'Chez le vétérinaire le jour même, même s\'il ne fait que cligner.',
+      'Chez le vétérinaire le jour même, même s\'il ne fait que plisser l\'œil.',
     ],
     nikdy: ['n\'appuie pas sur l\'œil', 'pas de collyre pour humains'],
   },

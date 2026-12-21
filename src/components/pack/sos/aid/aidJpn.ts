@@ -1,4 +1,4 @@
-// 応急処置 · JP — aidEn.ts の翻訳（真実の源は aidSk.ts）、2026年12月22日。形、順序、id、group、img、src は EN と同一（ガード: aidData.test.ts）。
+// 応急処置 · JP: aidEn.ts の翻訳（真実の源は aidSk.ts）、2026年12月22日。形、順序、id、group、img、src は EN と同一（ガード: aidData.test.ts）。
 import type { AidCard, AidLinks } from './aidTypes';
 
 export const AID_JPN: AidCard[] = [

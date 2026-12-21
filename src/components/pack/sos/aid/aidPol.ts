@@ -1,4 +1,4 @@
-// PIERWSZA POMOC · PL — przekład aidEn.ts (źródło prawdy: aidSk.ts), 22. 12. 2026. Kształt, kolejność, id, group, img i src jak w EN (strażnik: aidData.test.ts).
+// PIERWSZA POMOC · PL: przekład aidEn.ts (źródło prawdy: aidSk.ts), 22. 12. 2026. Kształt, kolejność, id, group, img i src jak w EN (strażnik: aidData.test.ts).
 import type { AidCard, AidLinks } from './aidTypes';
 
 export const AID_POL: AidCard[] = [

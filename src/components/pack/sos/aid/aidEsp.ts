@@ -406,7 +406,7 @@ export const AID_ESP: AidCard[] = [
   {
     id: 'labka',
     group: 'C',
-    tile: 'Almohadilla',
+    tile: 'Pata',
     title: 'Almohadilla o pata herida',
     img: '/prva-pomoc/labka-obvaz.webp',
     imgCap: 'vendaje desde los dedos hacia arriba, dos dedos caben bajo el vendaje',

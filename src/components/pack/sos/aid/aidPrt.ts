@@ -1,4 +1,4 @@
-// PRIMEIROS SOCORROS · PT (europeu) — tradução de aidEn.ts (fonte de verdade: aidSk.ts), 22. 12. 2026. Forma, ordem, id, group, img e src iguais ao EN (guarda: aidData.test.ts).
+// PRIMEIROS SOCORROS · PT (europeu): tradução de aidEn.ts (fonte de verdade: aidSk.ts), 22. 12. 2026. Forma, ordem, id, group, img e src iguais ao EN (guarda: aidData.test.ts).
 import type { AidCard, AidLinks } from './aidTypes';
 
 export const AID_PRT: AidCard[] = [
