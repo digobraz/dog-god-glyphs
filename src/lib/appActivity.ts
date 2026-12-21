@@ -5,7 +5,7 @@
 //
 // Čo sa zapisuje: otvorenie appky, obrazovka (cesta bez query) a ťuk = NÁZOV tlačidla.
 // Čo NIE: miesto prsta, text z polí, obsah príspevkov (odkaz nesie cestu, nie text).
-// Dávkovo (á 30 s, pri odchode do pozadia) cez RPC `log_app_events` — žiadny zápis na ťuk.
+// Dávkovo (á 2 min, pri odchode do pozadia) cez RPC `log_app_events` — žiadny zápis na ťuk.
 // Tabuľku číta len /admin (záložka Members), migrácia 20270111_clenovia_dohlad.sql.
 
 import { supabase } from '@/integrations/supabase/client';
@@ -13,7 +13,7 @@ import { IS_APP, APP_PLATFORM } from '@/lib/isApp';
 
 type Ev = { kind: 'open' | 'screen' | 'tap'; screen?: string; action?: string; at: string };
 
-const FLUSH_MS = 30_000;
+const FLUSH_MS = 120_000; // 30 s → 2 min (audit spotreby 22. 12. 2026); odchod do pozadia vyprázdni hneď
 const MAX_QUEUE = 200;
 let queue: Ev[] = [];
 let started = false;

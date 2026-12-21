@@ -97,7 +97,10 @@ async function callOps<T>(
   return { data: data as T, error: null };
 }
 
-const POLL_MS = 5000;
+// Spotreba (audit 22. 12. 2026): 5 s na zoznam aj vlákno = 24 volaní/min na otvorený panel.
+// `ainubis-ops` `thread` nemá parameter `after` (vracia vždy celé vlákno + podpisuje URL), preto len redšie.
+const LIST_POLL_MS = 45_000;
+const THREAD_POLL_MS = 15_000;
 
 export default function AinubisPanel({ initialConversationId }: { initialConversationId: string | null }) {
   const isMobile = useIsMobile();
@@ -121,7 +124,7 @@ export default function AinubisPanel({ initialConversationId }: { initialConvers
     if (initialConversationId) setSelectedId(initialConversationId);
   }, [initialConversationId]);
 
-  // ── zoznam konverzácií (ľavý stĺpec), auto-refresh 5 s, stop keď je tab skrytý ──
+  // ── zoznam konverzácií (ľavý stĺpec), auto-refresh 45 s, stop keď je tab skrytý ──
   const loadList = useCallback(async () => {
     if (document.hidden) return;
     const { data, error } = await callOps<{ conversations: AinubisConversationRow[] }>('list');
@@ -133,11 +136,11 @@ export default function AinubisPanel({ initialConversationId }: { initialConvers
   useEffect(() => {
     let cancelled = false;
     (async () => { setListLoading(true); await loadList(); if (!cancelled) setListLoading(false); })();
-    const id = window.setInterval(loadList, POLL_MS);
+    const id = window.setInterval(loadList, LIST_POLL_MS);
     return () => { cancelled = true; window.clearInterval(id); };
   }, [loadList]);
 
-  // ── vlákno (pravý stĺpec), auto-refresh 5 s kým je konverzácia otvorená ──────
+  // ── vlákno (pravý stĺpec), auto-refresh 15 s kým je konverzácia otvorená ──────
   const loadThread = useCallback(async (convId: string) => {
     if (document.hidden) return;
     const { data, error } = await callOps<ThreadData>('thread', { conversation_id: convId });
@@ -150,7 +153,7 @@ export default function AinubisPanel({ initialConversationId }: { initialConvers
     if (!selectedId) { setThread(null); return; }
     let cancelled = false;
     (async () => { setThreadLoading(true); await loadThread(selectedId); if (!cancelled) setThreadLoading(false); })();
-    const id = window.setInterval(() => loadThread(selectedId), POLL_MS);
+    const id = window.setInterval(() => loadThread(selectedId), THREAD_POLL_MS);
     return () => { cancelled = true; window.clearInterval(id); };
   }, [selectedId, loadThread]);
 
