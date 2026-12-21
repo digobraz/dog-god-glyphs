@@ -9732,7 +9732,7 @@ export const fra: Partial<Dict> = {
   "pack.bazaar.new.priceEur": "Prix (EUR)",
   "pack.bazaar.new.priceFrom": "Prix à partir de (EUR)",
   "pack.bazaar.new.priceMax": "Prix maximum (EUR)",
-  "pack.bazaar.new.publish": "Prêt à le montrer à la meute ?",
+  "pack.bazaar.new.publish": "Tout est prêt pour le montrer à la meute ?",
   "pack.bazaar.new.title": "Titre",
   "pack.bazaar.new.titlePh": "p. ex. Harnais M, à peine utilisé",
   "pack.bazaar.new.town": "Ville ou zone",

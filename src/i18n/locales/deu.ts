@@ -2436,7 +2436,7 @@ export const deu: Partial<Dict> = {
   "pack.cal.life.tipsSub": "Sechs Dinge, die mehr zählen als die Rasse. Keines kostet Geld, alle kosten Aufmerksamkeit.",
   "pack.cal.life.protoTitle": "Longevity-Protokoll",
   "pack.cal.life.protoBody": "Der ganze Ablauf, auf dem diese paar Tipps beruhen — Ernährung, Belastung, Ruhe und was gemessen werden sollte. Er wird in einer Datenbank leben, die ",
-  "pack.cal.life.protoSoon": "bewacht",
+  "pack.cal.life.protoSoon": "Demnächst verfügbar",
   "pack.cal.life.srcRefShort": "Quelle: Rasseclub (AKC / The Kennel Club)",
   "pack.cal.life.srcRefShortW": "Quelle: UK VetCompass / RVC life tables",
   "pack.cal.life.weekEmpty": "Diese Woche hast du nichts eingetragen. Ihr habt sie erlebt, wir wissen nur nichts darüber.",
