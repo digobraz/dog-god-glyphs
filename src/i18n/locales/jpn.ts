@@ -9460,7 +9460,7 @@ export const jpn: Partial<Dict> = {
   "pack.sos.er.onsite": "24時間・獣医が常駐",
   "pack.sos.er.nonstop": "24時間",
   "pack.sos.er.call": "24時間・先に電話を",
-  "pack.sos.er.clientsOnly": "通常のお客様のみ",
+  "pack.sos.er.clientsOnly": "かかりつけの方のみ",
   "pack.sos.er.home": "往診あり",
   "pack.sos.er.until": "{time}まで",
   "pack.sos.er.from": "{time}から",

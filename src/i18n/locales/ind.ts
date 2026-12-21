@@ -377,7 +377,7 @@ export const ind: Partial<Dict> = {
   "welcome.password.altLink": "लिंक पसंद करते हैं? यह आपके ईमेल में है।",
 
   // ── Share card ──
-  "sharecard.shareTitle": "{name} को Pack के साथ शेयर करें",
+  "sharecard.shareTitle": "{name} को झुंड के साथ शेयर करें",
   "sharecard.shareButton": "शेयर करें",
   "sharecard.download": "डाउनलोड करें",
   "sharecard.shareText": "{name} DOGYPT के पहले 1,000,000 कुत्तों में से एक है। अपना dogypt.com पर खोजें",
@@ -1485,7 +1485,7 @@ export const ind: Partial<Dict> = {
   "heroglyph.flow.welcomeNew.l3": "हो गया! सब कुछ आपके इनबॉक्स में है!",
   "heroglyph.flow.welcomeNew.l4": "शुक्रिया! हम अपने लक्ष्य के एक बाल भर और क़रीब हैं!",
   "heroglyph.flow.welcomeNew.mail": "ऐप का प्रवेश लिंक आपके ईमेल में है",
-  "heroglyph.flow.welcomeNew.mailBtn": "बटन “Buka profil saya”",
+  "heroglyph.flow.welcomeNew.mailBtn": "बटन “मेरी प्रोफ़ाइल खोलें”",
   "heroglyph.flow.listSep": ", ",
 
   // ── /pack a zvyšok appky — preklad 4. 10. 2026 (plany/preklad-pack-2026-10-04) ──
@@ -7479,7 +7479,7 @@ export const ind: Partial<Dict> = {
   "pack.misia.soon": "जल्द",
   "pack.misia.rank": "नागरिकता (दर्जे)",
   "pack.misia.rank.s": "स्वैच्छिक, मासिक",
-  "pack.misia.rank.p": "स्वैच्छिक नागरिकता: विश्वासी, उपदेशक, प्रेषित, पैग़ंबर, वज़ीर। विश्वासी मुफ़्त है, ऊंचे दर्जे हर महीने DOGYPT का साथ देते हैं।",
+  "pack.misia.rank.p": "स्वैच्छिक नागरिकता: आस्थावान, उपदेशक, प्रेरित, पैग़म्बर, वज़ीर। आस्थावान मुफ़्त है, ऊंचे दर्जे हर महीने DOGYPT का साथ देते हैं।",
   "pack.misia.st.dogs": "कुत्ते",
   "pack.misia.st.people": "लोग",
   "pack.misia.st.supporters": "सदस्य",
