@@ -7485,7 +7485,7 @@ export const kor: Partial<Dict> = {
   "pack.dogs2.basisMix": "믹스견",
   "pack.dogs2.lgLived": "지금까지",
   "pack.dogs2.lgBreed": "견종 평균 수명",
-  "pack.dogs2.lgGoal": "우리의 목표",
+  "pack.dogs2.lgGoal": "당신의 목표",
   "pack.dogs2.lgMay": "아직 가능해요 · 기록 30",
   "pack.dogs2.note": "눈금은 30세까지예요. 역대 최고령 개(Bluey, 29년 5개월)의 나이예요. 견종 평균 수명은 현실이고, 그 위는 좋은 돌봄으로 닿을 수 있어요.",
   "pack.dogs2.whereBefore": "함께 얼마나 오래 사는지는 당신에게 달렸어요.",

@@ -8231,7 +8231,7 @@ export const tur: Partial<Dict> = {
   "pack.flow.b_moc.o.water_deficiency_frequent_urination": "Sık idrara çıkma",
   "pack.flow.b_moc.o.metal_deficiency_bladder_weak": "Zayıf mesane",
   "pack.flow.b_moc.o.fire_excess_cystitis": "Mesane enfeksiyonu",
-  "pack.flow.b_moc.o.water_excess_stones": "Taşlar",
+  "pack.flow.b_moc.o.water_excess_stones": "İdrar taşları",
   "pack.flow.b_moc.o.fire_excess_dehydration": "Susuzluk belirtileri",
   "pack.flow.b_moc.o.wood_deficiency_dry_eyes": "Kuru gözler",
   "pack.flow.b_moc.o.water_deficiency_senses": "Kötüleşen görme ve işitme",
