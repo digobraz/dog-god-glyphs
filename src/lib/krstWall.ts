@@ -5,7 +5,7 @@
 // krst začne (úvod / odhalenie), z nej sa nechá len chvost, ktorý kotúč ukáže, a jeho fotky a heroglyfy sa
 // predhrejú do cache prehliadača — kotúč sa potom otvorí bez čakania.
 // Server sa nemení (`get-grid-dogs` nemá `limit`): orezanie robí klient. Nápad na server: `?last=10`.
-import { EDGE_BASE } from '@/lib/env';
+import { getWallFeedDirect } from '@/lib/sharedFetch';
 import { fillUrl } from '@/services/cloudinaryService';
 
 export type WallRow = {
@@ -53,8 +53,8 @@ function warm(w: KrstWall) {
 export function loadKrstWall(): Promise<KrstWall> {
   if (cache && Date.now() - at < TTL) return cache;
   at = Date.now();
-  const p: Promise<KrstWall> = fetch(`${EDGE_BASE}/get-grid-dogs?tiers=all`)
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+  // Ten istý sľub ako ďakovačka (`FlowWelcomeFull`) — stena sa za krst a ďakovačku stiahne raz.
+  const p: Promise<KrstWall> = getWallFeedDirect<WallRow>(TTL)
     .then((rows: unknown) => {
       const w = slim(Array.isArray(rows) ? (rows as WallRow[]) : []);
       warm(w);

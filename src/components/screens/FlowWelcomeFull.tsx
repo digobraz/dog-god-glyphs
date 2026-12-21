@@ -19,6 +19,7 @@ import { hekthorFace } from '@/lib/hekthorFaces';
 import { readSvorka } from '@/lib/flowSvorka';
 import { readDevSeed } from '@/lib/devSeed';
 import { EDGE_BASE } from '@/lib/env';
+import { getWallFeedDirect } from '@/lib/sharedFetch';
 import { track } from '@/lib/analytics';
 import { fillUrl } from '@/services/cloudinaryService';
 import { CertificateCard } from '@/components/CertificateCard';
@@ -93,9 +94,9 @@ function useWelcomeData(sessionId: string | null, free = false) {
     const ids = Object.values(useDogyptStore.getState().guestIds);
     if (!ids.length || !fallback.some((d) => d.n == null)) return;
     let alive = true;
-    fetch(`${EDGE_BASE}/get-grid-dogs?tiers=all`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: Array<{ wall_id?: string; pack_number: number | null }>) => {
+    // Jeden zdieľaný sľub s `usePrevDogs` (a kotúčom krstu); číslo čerstvo zapísaného psa znesie len krátke okno.
+    getWallFeedDirect<{ wall_id?: string; pack_number: number | null }>(10_000)
+      .then((rows) => {
         if (!alive || !Array.isArray(rows)) return;
         const byId = new Map(rows.filter((r) => r.wall_id && r.pack_number != null).map((r) => [r.wall_id as string, r.pack_number as number]));
         const gi = useDogyptStore.getState().guestIds;
@@ -156,9 +157,9 @@ function usePrevDogs(firstN: number | null, count: number, demoFill = false, fre
     if (anchor == null) return;
     let alive = true;
     // `?tiers=all` — číslo má od 17. 10. 2026 aj schválený hosť; bez neho by v rade boli diery.
-    fetch(`${EDGE_BASE}/get-grid-dogs?tiers=all`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((rows: Array<{ pack_number: number | null; dog_name: string | null; cloudinary_main_url: string | null }>) => {
+    getWallFeedDirect<{ pack_number: number | null; dog_name: string | null; cloudinary_main_url: string | null }>()
+      .catch(() => [])
+      .then((rows) => {
         if (!alive) return;
         const list = rows
           .filter((r) => r.pack_number != null && r.pack_number < anchor)

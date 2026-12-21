@@ -55,6 +55,7 @@ import { StoryViewer } from '@/components/pack/profile/StoryViewer';
 import { PostViewer } from '@/components/pack/profile/PostViewer';
 import { PackPopup } from '@/components/pack/PackPopup';
 import { fetchFeedPost } from '@/components/pack/feed/feedData';
+import { mapLimit } from '@/lib/sharedFetch';
 import { DevotionToday } from '@/components/pack/profile/DevotionToday';
 import { DevotionSheet } from '@/components/pack/profile/DevotionSheet';
 import { levelProgress } from '@/lib/tripPoints';
@@ -253,10 +254,11 @@ export default function PackMe() {
       const byId = new Map<string, Record<string, unknown>>(((got.data ?? []) as Array<Record<string, unknown>>).map((r) => [String(r.id), r]));
       // Autori cudzích príspevkov: `get_feed_post` (meno, avatar, číslo majiteľa). Nevydá = zablokovaný / už nie verejný ⇒ preč.
       const whoById = new Map<string, Who | null>();
-      await Promise.all(ids.filter((id) => byId.has(id) && byId.get(id)!.author_id !== uid).map(async (id) => {
+      // Jedno RPC na príspevok (až 100) — najviac 6 naraz; dávkové RPC by chcelo migráciu.
+      await mapLimit(ids.filter((id) => byId.has(id) && byId.get(id)!.author_id !== uid), 6, async (id) => {
         const f = await fetchFeedPost(id).catch(() => null);
         whoById.set(id, f ? { name: f.name, avatar: f.avatar, ownerN: f.ownerN } : null);
-      }));
+      });
       const posts = pRows.flatMap((r) => {
         const x = byId.get(r.post_id);
         if (!x) return [];

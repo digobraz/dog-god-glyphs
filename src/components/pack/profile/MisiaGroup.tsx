@@ -24,6 +24,7 @@ import { DALSI_UTULOK, VYPLATA_UTULKU } from '@/components/pack/PokladnicaSheet'
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { IS_APP } from '@/lib/isApp';
 import { EDGE_BASE, LIVE_EDGE_BASE, TEST_BUILD } from '@/lib/env';
+import { getDashboardStats } from '@/lib/sharedFetch';
 import { supabase } from '@/integrations/supabase/client';
 import { pokladnica, type PrijemMesiac } from '@/lib/pokladnica';
 import { GIFT_TIERS, GIFT_DEFAULT, GIFT_MIN, GIFT_MAX, giftFee, prevadzkaMesacne } from '@/lib/prispevok';
@@ -277,9 +278,17 @@ export function MisiaBody() {
 
   useEffect(() => {
     // Čísla VŽDY z ostrej pokladnice (Matej 24. 10.: *„použime reálne a live dáta“*) — aj v deve; verejný GET, nič nezapisuje.
-    fetch(`${LIVE_EDGE_BASE}/get-dashboard-stats`).then((r) => r.json()).then(setDash).catch(() => {});
+    getDashboardStats<Dash>(LIVE_EDGE_BASE).then(setDash).catch(() => {});
     const sid = params.get('dakujeme');
-    if (sid && !IS_APP) call<Thanks>({ action: 'session', session_id: sid }).then((th) => setSheet({ kind: 'thanks', t: th })).catch(() => {});
+    // Poďakovanie LEN za zaplatenú session (ako `appWeb/GiftSheet`) — podstrčené či nezaplatené `cs_…` ho neotvorí.
+    if (sid && !IS_APP) call<Thanks>({ action: 'session', session_id: sid }).then((th) => { if (th.paid) setSheet({ kind: 'thanks', t: th }); }).catch(() => {});
+    // Adresu upracme: obnovenie stránky by poďakovanie otvorilo znova.
+    if (sid && typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search);
+      q.delete('dakujeme');
+      const qs = q.toString().replace(/=(?=&|$)/g, '');
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+    }
     if (params.has('odkaz') && !IS_APP) setSheet({ kind: 'manage' });
     // Odkaz z mailu D1 (`misia-labka`): rovno formulár daru — len na webe, v appke sa nedaruje (Apple 3.1.1).
     if (params.has('dar') && !IS_APP) setSheet({ kind: 'gift' });
@@ -615,6 +624,12 @@ function GiftForm({ tx, gl, loc, onManage }: { tx: Tx; gl: string; loc: string; 
   const [own, setOwn] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Späť zo Stripe cez bfcache (iOS Safari) vráti stránku so `busy` navždy — tlačidlo by ostalo mŕtve.
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
   const e2 = (n: number) => `${n.toLocaleString(loc, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
   const ownNum = own ? Math.round(Number(own.replace(',', '.'))) : NaN;
   const value = own ? ownNum : amount;

@@ -11,6 +11,7 @@
 //    pokus nedostal tú istú chybu.
 import { supabase } from '@/integrations/supabase/client';
 import { EDGE_BASE, LIVE_EDGE_BASE } from '@/lib/env';
+import { gridFetch, GRID_URL_ALL } from '@/lib/earlyFetch';
 
 const TTL_MS = 5_000;
 const cache = new Map<string, { at: number; p: Promise<unknown> }>();
@@ -23,6 +24,23 @@ export function shared<T>(key: string, run: () => Promise<T>, ttl = TTL_MS): Pro
   cache.set(key, { at: Date.now(), p });
   p.catch(() => { if (cache.get(key)?.p === p) cache.delete(key); });
   return p;
+}
+
+/**
+ * `Promise.all(items.map(fn))` so stropom súbežnosti — zoznam s jedným volaním na položku (N+1) nesmie
+ * vystreliť desiatky požiadaviek naraz (audit spotreby 22. 12. 2026). Poradie výsledkov = poradie vstupu.
+ */
+export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
 }
 
 /** Zahodí všetky zdieľané sľuby, ktorých kľúč začína `prefix` (napr. `pack-dogs:` — kľúč nesie `select`). */
@@ -59,6 +77,48 @@ export function getPackStats<T = unknown>(): Promise<T> {
           .then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(r.status)))
           .catch(() => statsDirect<T>())
       : statsDirect<T>(),
+    STATS_TTL_MS,
+  );
+}
+
+// ── STENA A POKLADNICA: JEDNA KÓPIA NA OKNO (audit spotreby 22. 12. 2026) ─────────────────────
+// `get-grid-dogs?tiers=all` (~200 KB z DB) a `get-dashboard-stats` sa pýtali priamo zo Supabase z viacerých
+// obrazoviek naraz, každá zvlášť a bez pamäte. Zlyhanie sa nekešuje (prázdny zoznam = chyba).
+const WALL_TTL_MS = 180_000;
+const nonEmpty = <T,>(rows: unknown): T[] => {
+  if (!Array.isArray(rows) || !rows.length) throw new Error('wall feed empty');
+  return rows as T[];
+};
+
+/**
+ * Verejná stena cez Cloudflare `/api/dogs` (`gridFetch`; mimo dogypt.com priamo OSTRÁ Supabase), kópia 3 min.
+ * ⚠️ Kópia na okraji je až 10–60 min stará — na čerstvo zapísaného psa použi `getWallFeedDirect`.
+ */
+export function getWallFeed<T = unknown>(): Promise<T[]> {
+  return shared('wall-feed', () => gridFetch(GRID_URL_ALL).then((rows) => nonEmpty<T>(rows)), WALL_TTL_MS);
+}
+
+/**
+ * Stena PRIAMO z `EDGE_BASE` (v deve DEV projekt) — pre krst a ďakovačku, kde musí byť vidno psa zapísaného
+ * pred pár sekundami (číslo podľa `wall_id`), čo kópia na okraji nevie. Všetci čitatelia zdieľajú jeden sľub;
+ * `maxAge` = ako starú kópiu volajúci znesie (default 3 min, čerstvé číslo si pýta kratšie okno).
+ */
+export function getWallFeedDirect<T = unknown>(maxAge = WALL_TTL_MS): Promise<T[]> {
+  return shared('wall-feed-direct', () =>
+    fetch(`${EDGE_BASE}/get-grid-dogs?tiers=all`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`get-grid-dogs ${r.status}`))))
+      .then((rows) => nonEmpty<T>(rows)),
+    maxAge,
+  );
+}
+
+/** `get-dashboard-stats` — verejná pokladnica (príjem po mesiacoch, dary); kópia 2 min na základňu. */
+export function getDashboardStats<T = unknown>(base: string = EDGE_BASE): Promise<T> {
+  return shared(`dashboard-stats:${base}`, () =>
+    fetch(`${base}/get-dashboard-stats`).then((r) => {
+      if (!r.ok) throw new Error(`get-dashboard-stats ${r.status}`);
+      return r.json() as Promise<T>;
+    }),
     STATS_TTL_MS,
   );
 }

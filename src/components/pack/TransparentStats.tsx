@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { PACK_THEME, FONT_TITLE, FONT_UI, VEIL_CSS } from './packTheme';
 import { TRANSPARENCY_SPLIT } from '@/lib/transparency';
 import { SplitDetail } from '@/components/SplitDetail';
-import { EDGE_BASE } from '@/lib/env';
+import { getDashboardStats } from '@/lib/sharedFetch';
 import { intlLocale } from '@/i18n/bcp47';
 import { useT, useLang } from '@/i18n/LanguageContext';
 import { IS_APP } from '@/lib/isApp';
@@ -52,8 +52,7 @@ export function TransparentStats() {
   // Live treasury state — SAME source as dashboard.dogypt.com (get-dashboard-stats).
   useEffect(() => {
     let active = true;
-    fetch(`${EDGE_BASE}/get-dashboard-stats`)
-      .then((r) => (r.ok ? r.json() : null))
+    getDashboardStats<Stats & { error?: unknown }>()
       .then((d) => {
         if (active && d && !d.error) setStats(d as Stats);
       })
