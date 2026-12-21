@@ -7,6 +7,7 @@ import type { V2Dog } from './useV2Dogs';
 import { V2_TIERS, type V2Credits, type V2Pick, type V2Tier } from './v2Api';
 import { AI_LITE, TIER_IDX, creditsWord, fmtSec, micSrc, type V2Copy } from './v2Meta';
 import { Seal } from './V2Panels';
+import { sizedUrl } from '@/services/cloudinaryService';
 
 export interface V2Draft { image: { previewUrl: string } | null; voice: { sec: number } | null }
 
@@ -112,7 +113,7 @@ export function V2Composer(p: ComposerProps) {
           </button>
           {p.dogs.map((d) => (
             <button key={d.id} type="button" className={`it${dog?.id === d.id ? ' on' : ''}`} disabled={free} onClick={() => { p.setDogId(d.id); setPop(null); }}>
-              {d.photo ? <img className="av" src={d.photo} alt="" /> : <SysIcon name="zver" size={28} />}{d.name}
+              {d.photo ? <img className="av" src={sizedUrl(d.photo, 96)} alt="" /> : <SysIcon name="zver" size={28} />}{d.name}
               {free && <SysIcon name="zamok" size={20} style={{ marginLeft: 'auto' }} />}
             </button>
           ))}
@@ -191,7 +192,7 @@ export function V2Composer(p: ComposerProps) {
             <SysIcon name="plus" size={26} />
           </button>
           {!AI_LITE && <button type="button" className="pk-b3 pk-b3--ai-nt av2-mode" aria-label={c('forWho')} disabled={p.recActive} onClick={() => setPop(pop === 'dog' ? null : 'dog')}>
-            {dog?.photo ? <img className="av" src={dog.photo} alt="" /> : <SysIcon name="dogscroll" size={30} />}
+            {dog?.photo ? <img className="av" src={sizedUrl(dog.photo, 96)} alt="" /> : <SysIcon name="dogscroll" size={30} />}
             <span>{dog ? <><i className="pre">{c('forPrefix')}</i>{dog.name}</> : c('forGeneral')}</span>
           </button>}
           {!AI_LITE && TIER_IDX[top] > 0 && (

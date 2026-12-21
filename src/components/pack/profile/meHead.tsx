@@ -10,7 +10,7 @@ import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
 import { BrandIcon } from '@/components/pack/BrandIcon';
 import { HandCamera } from '@/components/pack/HandIcons';
 import { AINUBIS } from '@/components/pack/ainubisSkin';
-import { sizedUrl } from '@/services/cloudinaryService';
+import { sizedUrl, withTransform } from '@/services/cloudinaryService';
 import type { PackDogFull } from '@/hooks/usePackUser';
 import type { DogProfileAttrs } from '@/components/pack/profile/packProfile';
 import { flagUrl, countryISO2 } from '@/lib/countryGeo';
@@ -1098,7 +1098,7 @@ export function MeDogRow({ dog, attrs, onClose, onDogId, tx }: {
       </button>
       <button type="button" className="me-hg" onClick={() => setFlip((f) => !f)} aria-expanded={flip} aria-label={name}>
         <span className="fa">
-          {dog.heroglyph_png_url ? <img src={dog.heroglyph_png_url} alt="" /> : <span className="empty">{name}</span>}
+          {dog.heroglyph_png_url ? <img src={withTransform(dog.heroglyph_png_url, 'c_fit,w_480,q_auto,f_auto')} alt="" /> : <span className="empty">{name}</span>}
         </span>
         <span className="ba"><b>{name}<DogSealOf dogId={dog.id} tx={tx} /></b>{num}</span>
       </button>

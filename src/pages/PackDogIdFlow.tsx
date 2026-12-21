@@ -41,7 +41,7 @@ import { appendDogEvents, hasValue, readLatestForDogs, type DogEventInput, type 
 import { loadPackDogs, peekPackDogs, readStoredPackDogs } from '@/lib/packDogsList';
 import { MAPY_API_KEY, MAPY_BASE, SUPABASE_URL } from '@/lib/env';
 import { supabase } from '@/integrations/supabase/client';
-import { uploadDogIdPhoto } from '@/services/cloudinaryService';
+import { uploadDogIdPhoto, sizedUrl } from '@/services/cloudinaryService';
 import { PACK_THEME as T, PROGRESS_CSS } from '@/components/pack/packTheme';
 import { LAPIS } from '@/components/pack/navGoldSkin';
 import { useT, useLang } from '@/i18n/LanguageContext';
@@ -430,7 +430,7 @@ function Flow({ mode, tx, dogs, jump }: { mode: 'base' | 'nature'; tx: Tx; dogs:
     <div className="dfl-dogs">
       {dogs.map((d, i) => (
         <button key={d.id} type="button" className={`dfl-dog${i === dogIdx ? ' on' : ''}`} onClick={() => setDogIdx(i)}>
-          <i style={d.cloudinary_main_url ? { backgroundImage: `url(${d.cloudinary_main_url})` } : undefined} />{d.dog_name ?? '—'}
+          <i style={d.cloudinary_main_url ? { backgroundImage: `url(${sizedUrl(d.cloudinary_main_url, 96)})` } : undefined} />{d.dog_name ?? '—'}
         </button>
       ))}
       <button type="button" className={`dfl-dog${allSame ? ' on' : ''}`} style={{ paddingLeft: 12 }} onClick={() => setAllSame((x) => !x)}>

@@ -279,7 +279,7 @@ function PostRow({ p, loc, onChanged }: { p: PlaceProfilePost; loc: string; onCh
   };
   return (
     <article className="pl-post">
-      {p.avatarUrl ? <img className="pl-av" src={p.avatarUrl} alt="" loading="lazy" /> : <span className="pl-av" aria-hidden><img src={ICON('paw')} alt="" style={{ width: 18, height: 18 }} /></span>}
+      {p.avatarUrl ? <img className="pl-av" src={sizedUrl(p.avatarUrl, 96)} alt="" loading="lazy" /> : <span className="pl-av" aria-hidden><img src={ICON('paw')} alt="" style={{ width: 18, height: 18 }} /></span>}
       <div style={{ minWidth: 0 }}>
         <div className="pl-who">
           <b>{p.authorFirst || '?'}</b>

@@ -47,6 +47,7 @@ import {
 } from './placePosts';
 import { ShelterBlock, SuggestFix } from './ShelterBlock';
 import { getSessionUser } from '@/lib/sharedFetch';
+import { sizedUrl } from '@/services/cloudinaryService';
 
 /** „Uložiť" → TRIPWISH (počúva `PackMap.tsx`). Udalosť, lebo miesto otvára vrstva vnútri mapy
  *  a tok prania žije o poschodie vyššie. */
@@ -475,7 +476,7 @@ function PostRow({ p, tx, lang }: { p: PlacePost; tx: Tx; lang: string }) {
   const date = new Date(p.createdAt).toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'numeric', year: 'numeric' });
   return (
     <article className="plc-post" style={{ ...PACK_BOX.row }}>
-      {p.avatarUrl ? <img className="plc-av" src={p.avatarUrl} alt="" loading="lazy" /> : <span className="plc-av plc-av--none" aria-hidden>🐾</span>}
+      {p.avatarUrl ? <img className="plc-av" src={sizedUrl(p.avatarUrl, 96)} alt="" loading="lazy" /> : <span className="plc-av plc-av--none" aria-hidden>🐾</span>}
       <div className="plc-post-b">
         <div className="plc-who">
           <b>{p.authorFirst || '—'}</b> {/* písmo: meno */}

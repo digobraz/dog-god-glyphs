@@ -35,6 +35,7 @@ import {
   type ClinicInfo, type ClinicPost,
 } from '@/components/geo/clinicPosts';
 import { getSessionUser } from '@/lib/sharedFetch';
+import { sizedUrl } from '@/services/cloudinaryService';
 
 // Logá v `public/nav-apps/` — to isté poradie ako výber v SOS (`PackSosVet.tsx`).
 const NAV_APPS: { id: NavApp; name: string; logo: string }[] = [
@@ -419,7 +420,7 @@ function PostRow({ p, loc, s, admin, onChanged }: { p: ClinicPost; loc: string; 
 
   return (
     <article className="kl-post">
-      {p.avatarUrl ? <img className="kl-av" src={p.avatarUrl} alt="" loading="lazy" /> : <span className="kl-av" aria-hidden><img src={ICON('paw')} alt="" style={{ width: 18, height: 18 }} /></span>}
+      {p.avatarUrl ? <img className="kl-av" src={sizedUrl(p.avatarUrl, 96)} alt="" loading="lazy" /> : <span className="kl-av" aria-hidden><img src={ICON('paw')} alt="" style={{ width: 18, height: 18 }} /></span>}
       <div style={{ minWidth: 0 }}>
         <div className="kl-who">
           <b>{p.authorFirst || '—'}</b>

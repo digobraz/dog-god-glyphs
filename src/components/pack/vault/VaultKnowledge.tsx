@@ -33,6 +33,7 @@ import { VAULT_BADGES, VAULT_FAMILIES, VAULT_SEALS, WORLD_KEYS, WORLD_STEPS, fam
 import { useLearner } from './useLearner';
 import { LearnerPanel, RANK_PANEL_CSS, RANK_BADGE_ON, L_MAX, learnerImg, learnerLvName, learnerNeed } from '@/components/pack/profile/rankBadge';
 import { scrollThumb, type DemoScroll, type ReadRow, pickText, scrollLang, fmtSec, useReads, useMyRequests, useEventSums, useEarnedBadges } from './vaultScrolls';
+import { sizedUrl } from '@/services/cloudinaryService';
 
 type Lang = 'sk' | 'cs' | 'en';
 const UI = {
@@ -385,7 +386,7 @@ export function VaultKnowledge({ scrolls, lang, avatarUrl, dogUrl, avatarInitial
                 {/* ČIAPKA UČŇA SEDÍ NA FOTKE PSA, BEZ ČÍSLA (Matej 23. 11. 2026: „čiapka pri učňovi pri mozgu zvitkoch dajme bez čísla
                     a ako keby nad fotku psa“). Číslo levelu nesie pás pod tým. */}
                 <span className="vkw-avw">
-                  {(dogUrl || avatarUrl) ? <img className="vkw-av" src={(dogUrl || avatarUrl) as string} alt="" /> : <span className="vkw-av">{avatarInitial}</span>}
+                  {(dogUrl || avatarUrl) ? <img className="vkw-av" src={sizedUrl(dogUrl || avatarUrl, 160)} alt="" /> : <span className="vkw-av">{avatarInitial}</span>}
                   <img className="vkw-cap" src={learnerImg(Math.max(1, learner.level))} alt="" style={learner.level ? undefined : { opacity: 0.5 }} />
                 </span>
                 <span className="vkw-who"><b>{ownerName}</b><small>{learner.level ? learnerLvName(tx, learner.level) : learnerName}</small></span>
@@ -449,7 +450,7 @@ export function VaultKnowledge({ scrolls, lang, avatarUrl, dogUrl, avatarInitial
         <BackButton tone="ainubis" onClick={onClose} label={u.back} className="zv-back" />
         <header className="vk-head">
           <span className="pk-medallion pk-medallion--md" style={{ width: PACK_AVATAR.md, height: PACK_AVATAR.md }}>
-            {avatarUrl ? <img src={avatarUrl} alt="" /> : avatarInitial}
+            {avatarUrl ? <img src={sizedUrl(avatarUrl, 160)} alt="" /> : avatarInitial}
           </span>
           <div>
             <span className="zv-meta">{u.eyebrow}</span>
