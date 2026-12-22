@@ -156,6 +156,7 @@ async function currentUserId(): Promise<string | null> {
     const { data } = await supabase.auth.getSession();
     cachedUserId = data.session?.user?.id ?? null;
     cachedEmail = data.session?.user?.email ?? null;
+    if (cachedUserId) adoptOwner(cachedUserId);
     return cachedUserId;
   } catch { return null; }
 }
@@ -164,6 +165,18 @@ async function currentUserId(): Promise<string | null> {
 // Rovnaká adresa ako admin allowlist v pack_members policy — jeden zdroj, žiadny nový flag.
 const FOUNDER_EMAIL = 'hekthorsk@gmail.com';
 const isFounderAccount = () => (cachedEmail ?? '').toLowerCase() === FOUNDER_EMAIL;
+
+/**
+ * Odmietla to DB (RLS, tvar dát), alebo to len neprešlo? postgrest-js vracia aj PÁD SIETE ako
+ * `{ error }` — vtedy má `code` prázdny (''). Prázdny kód teda NIE JE odmietnutie a operácia
+ * musí ostať vo fronte. To isté vypršaný/neplatný token (PGRST301–303): po obnove prejde.
+ * Rovnaké pravidlo ako `if (!error.code) throw error` vo fronte výletov nižšie.
+ */
+const AUTH_CODES = new Set(['PGRST301', 'PGRST302', 'PGRST303']);
+function isDbRejection(error: { code?: unknown }): boolean {
+  const code = typeof error?.code === 'string' ? error.code : '';
+  return code !== '' && !AUTH_CODES.has(code);
+}
 
 /**
  * Odošle frontu. Vracia počet odoslaných operácií.
@@ -188,13 +201,13 @@ export async function flushQueue(): Promise<number> {
           const { error } = await (supabase as any)
             .from(op.tbl)
             .upsert({ ...op.row, [ownCol]: uid }, op.onConflict ? { onConflict: op.onConflict } : undefined);
-          if (error) throw Object.assign(new Error(error.message), { pg: true });
+          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error) });
         } else {
           const { error } = await (supabase as any)
             .from(op.tbl)
             .delete()
             .match({ ...op.match, [ownCol]: uid });
-          if (error) throw Object.assign(new Error(error.message), { pg: true });
+          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error) });
         }
         sent += 1;
         q = readQueue().slice(1);          // znovu prečítať: medzitým mohol pribudnúť zápis
@@ -1243,3 +1256,66 @@ function applyHeroBadgeBackfill(badges: { id: string; trips: number }[]): void {
 
 /** Diagnostika pre dev konzolu — koľko zápisov ešte čaká na odoslanie. */
 export const pendingSyncCount = () => readQueue().length;
+
+// ── ZMENA ÚČTU (audit 22. 12. 2026) ─────────────────────────────────────────
+// Fronta zápisov je zámerne bez `user_id` (dopĺňa sa pri odoslaní) a lokálny stav nemá
+// majiteľa. Bez tohto bloku by po odhlásení a prihlásení INÉHO človeka na tom istom
+// zariadení odišli čakajúce zápisy prvého pod id druhého a druhý by do prvej hydratácie
+// (offline navždy) videl cudzie prejdené, triplist a hodnotenia.
+// `OWNER_KEY` drží, komu lokálny stav patrí — pamäť modulu (`cachedUserId`) reload neprežije.
+// ⚠️ TOKEN_REFRESHED / INITIAL_SESSION s tým istým uid nesmie zmazať nič — rozhoduje LEN
+// iné uid alebo SIGNED_OUT. Guardy „raz na prehliadač" (seed, backfill, migrácie) a verejná
+// cache (`localTrails`, `trailOverrides`, preferencie zobrazenia) ostávajú.
+const OWNER_KEY = 'trp-owner-uid-v1';
+const PER_USER_KEYS: string[] = [
+  QUEUE_KEY, TRIP_PENDING_KEY, OVR_PENDING_KEY, MY_CLAIMS_KEY, TRIPS_SIG_KEY, HERO_EARNED_KEY,
+  PACK_KEYS.walked, PACK_KEYS.walkedAt, PACK_KEYS.walkedBy, PACK_KEYS.fav, PACK_KEYS.votes,
+  PACK_KEYS.plans, PACK_KEYS.triplist, PACK_KEYS.dogTrips, PACK_KEYS.tripKinds,
+  PACK_KEYS.tripNights, PACK_KEYS.localTrailsMeta,
+];
+
+function wipeUserState(): void {
+  cachedUserId = null; cachedEmail = null;
+  hydrating = null; hydrated = false; hasSession = false;
+  try {
+    // Inzeráty: moje preč, cudzie a seed ostávajú (rovnaký filter ako hydratácia).
+    const ev = readJson<EventLike[]>(PACK_KEYS.events, []);
+    const notMine = ev.filter((e) => !(e.hostIsMe === true && !e.id.startsWith('seed-')));
+    if (notMine.length !== ev.length) writeJson(PACK_KEYS.events, notMine);
+    for (const k of PER_USER_KEYS) packStorage.removeItem(k);
+  } catch { /* private mode */ }
+}
+
+/** Prihlásený `uid` preberá lokálny stav; ak patril inému účtu, najprv sa zmaže. */
+function adoptOwner(uid: string): void {
+  try {
+    const prev = packStorage.getItem(OWNER_KEY);
+    if (prev && prev !== uid) { wipeUserState(); cachedUserId = uid; }
+    if (prev !== uid) packStorage.setItem(OWNER_KEY, uid);
+  } catch { /* private mode */ }
+}
+
+/** Jadro poslucháča auth — exportované kvôli testu, appka ho nevolá. */
+export function handleAuthChange(event: string, uid: string | null, email: string | null = null): void {
+  if (event === 'SIGNED_OUT') {
+    let owner: string | null = null;
+    try { owner = packStorage.getItem(OWNER_KEY); } catch { /* private mode */ }
+    // Návštevník bez účtu (lokálny režim) majiteľa nemá — jeho stav sa nemaže.
+    if (owner || cachedUserId) wipeUserState();
+    cachedUserId = null; cachedEmail = null; hydrating = null;
+    try { packStorage.removeItem(OWNER_KEY); } catch { /* private mode */ }
+    return;
+  }
+  if (!uid) return;
+  if (cachedUserId && cachedUserId !== uid) wipeUserState();
+  adoptOwner(uid);
+  cachedUserId = uid;
+  if (email) cachedEmail = email;
+}
+
+// Poslucháč je synchrónny a nevolá Supabase — vnútri `onAuthStateChange` by to zamklo auth.
+try {
+  supabase?.auth?.onAuthStateChange?.((event, session) => {
+    handleAuthChange(event, session?.user?.id ?? null, session?.user?.email ?? null);
+  });
+} catch { /* test / prostredie bez auth */ }
