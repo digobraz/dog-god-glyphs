@@ -7752,7 +7752,7 @@ export const ind: Partial<Dict> = {
   "ainubis.chat.v2.fromPerMonth": "{p} / महीना से",
   "ainubis.chat.v2.stripCredits": "क्रेडिट",
   "ainubis.chat.v2.stripAria": "अपना दर्जा और AI क्रेडिट दिखाएं",
-  "ainubis.chat.v2.liteNote": "AINUBIS अभी तेज़ मोड में जवाब दे रहा है। गहरे जवाब दिसंबर में आ रहे हैं।",
+  "ainubis.chat.v2.liteNote": "AINUBIS अभी तेज़ मोड में जवाब दे रहा है। गहरे जवाब बाद में आएंगे।",
   "ainubis.chat.v2.shotRemove": "अटैचमेंट हटाएं",
   "ainubis.chat.v2.voiceMsg": "वॉइस संदेश",
   // ⟦/hindi-b5⟧
@@ -9740,4 +9740,24 @@ export const ind: Partial<Dict> = {
   "pack.bazaar.reserve": "आरक्षित करें",
   "pack.bazaar.unreserve": "फिर सक्रिय करें",
   // ⟦/hindi-b15⟧
+  // ⟦občianstvo v appke 2026-12-22⟧
+  'pack.clen.free': "मुफ़्त",
+  'pack.clen.perkAi': "AINUBIS {model}: हर महीने {n} क्रेडिट",
+  'pack.clen.perkAi0': "AINUBIS: हर महीने {n} क्रेडिट",
+  'pack.clen.perkFoto': "डायरी की फ़ोटो: रोज़ {f}",
+  'pack.clen.auto': "भुगतान {store} से होता है। रद्द करने तक हर महीने अपने आप नवीनीकृत होता है, {store} की सेटिंग में कभी भी रद्द कर सकते हैं।",
+  'pack.clen.restore': "ख़रीद बहाल करें",
+  'pack.clen.none': "इस {store} खाते पर कोई सक्रिय नागरिकता नहीं मिली।",
+  'pack.clen.other': "यह नागरिकता किसी दूसरे DOGYPT खाते की है। उसी से साइन इन करें।",
+  'pack.clen.pending': "भुगतान पुष्टि का इंतज़ार कर रहा है। पूरा होते ही रैंक अपने आप चालू हो जाएगी।",
+  'pack.clen.checking': "भुगतान हो गया और रैंक थोड़ी देर में चालू होगी। बस ऐप फिर से खोलें।",
+  'pack.clen.offline': "{store} अभी जवाब नहीं दे रहा। थोड़ी देर में फिर कोशिश करें।",
+  'pack.clen.mine': "यह आपकी रैंक है।",
+  'pack.clen.renews': "{d} को नवीनीकृत होगा।",
+  'pack.clen.until': "{d} तक मान्य।",
+  'pack.clen.active': "आपकी नागरिकता सक्रिय है। धन्यवाद!",
+  'pack.clen.manage': "सदस्यता प्रबंधित करें",
+  'pack.clen.detail': "विवरण",
+  'pack.clen.del': "आप नागरिकता का भुगतान {store} से करते हैं। खाता हटाने से वह रद्द नहीं होती, पहले वहीं रद्द करें।",
+  'pack.clen.otherStore': "दूसरा ऐप स्टोर",
 };

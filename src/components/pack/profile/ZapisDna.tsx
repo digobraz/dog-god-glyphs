@@ -52,7 +52,7 @@ import { KIND_FAMILY, loadMyActivity, badgeCounts } from './badgeShelf';
 import { ZTILES, loadZapisDays, type ZTile } from './zapisDnaModel';
 import { moment, uder } from '@/lib/momenty';
 import { useMySeal } from './sealStore';
-import type { SealTier } from './dogSeal';
+import { PHOTOS_BY_SEAL } from './photosBySeal';
 import type { KartaDnaAct, KartaDnaDog } from './KartaDna';
 
 /** KARTA DŇA po zápise (Matej 25. 11. 2026: „po zápise ide obrazovka so sumárom… na zdieľanie“) — len appka; web zatvára ako doteraz. */
@@ -308,9 +308,6 @@ const buzz = () => uder('tuk');
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 interface PhotoState { key: number; preview: string; url: string | null; busy: boolean; blob: Blob; forDog: string }
-/** FOTKY V ZÁPISE PODĽA HODNOSTI (Matej 22. 11. 2026: „pôjde len veriacim, poslom 3, staviteľom 5, vezírom 10“ → „ok“).
- *  Vypínač RANK_LIMITS_ON (packFlags): do FLIPu len testovacia appka, inde 1 fotka ako doteraz. Vezír (id farao) je len Matej — 20 = prakticky bez stropu. */
-const PHOTOS_BY_SEAL: Record<SealTier, number> = { veriaci: 1, akolyta: 3, knaz: 5, vezir: 10, zakladatel: 10, farao: 20 };
 interface Row { fam: string; emoji: string; before: number; after: number; lo: number; nx: number; hit: boolean;
   /** Získaný odznak: obrázok medaily, nový stupeň a či ide o vyšší stupeň (už mal nižší). */
   img: string; up: boolean }

@@ -1,6 +1,6 @@
 // Drobné pomocníky chatu v2: texty (EN záloha + i18n), hodnosti, skloňovanie kreditov, hlasové konštanty.
 import { useT, useLang } from '@/i18n/LanguageContext';
-import { IS_APP } from '@/lib/isApp';
+import { HAS_STORE, IS_APP } from '@/lib/isApp';
 import { V2_EN, type V2Key } from './v2CopyEn';
 import type { V2Effort, V2RankId, V2Tier } from './v2Api';
 
@@ -23,8 +23,9 @@ const HAIKU_ALL = true;
 /** 🔁 AINUBIS LITE v natívnej appke 1.0 (Matej 23. 11.: „dajme to bez a každý bude mať len haiku“): do obchodov ide appka
  *  bez nákupov, takže hodnosť kúpená na webe v nej nesmie nič odomykať (Apple 3.1.3b). Každý = Rýchly, bez „Pre koho“,
  *  bez panela hodnosti a ponuky Bystrého, jedna veta o rýchlom režime. Web ostáva podľa hodností.
- *  NÁVRAT s 1.1 (IAP): `AI_LITE = false` · plná verzia = git tag `appka-ainubis-plny-2026-11-23`. */
-export const AI_LITE: boolean = IS_APP || HAIKU_ALL;
+ *  22. 12. 2026: balík appky s nákupom (`HAS_STORE`, 1.4+) sa správa ako web, staršie balíky ostávajú LITE.
+ *  Zostáva vypínač `HAIKU_ALL` (spolu s `haikuOnly` v DB). Plná verzia = git tag `appka-ainubis-plny-2026-11-23`. */
+export const AI_LITE: boolean = HAIKU_ALL || (IS_APP && !HAS_STORE);
 
 /** Meno hodnosti (`pack.seal.*`, to isté ako pečať) s EN zálohou. */
 export function useRankName() {
@@ -47,7 +48,7 @@ export const RANK_PRICE: Record<V2RankId, { eur: string; from?: boolean }> = IS_
     zakladatel: { eur: '' },
   };
 
-/** Obrazovka hodností / vstupného (heroflow „Vstupné"). V natívnej appke prázdne = CTA sa nevykreslí (IS_APP). */
+/** Obrazovka hodností / vstupného (heroflow „Vstupné") na webe. V natívnej appke prázdne: CTA otvorí `openClenstvo()`, ak má balík nákup. */
 export const RANK_CTA_ROUTE = IS_APP ? '' : '/heroglyph/vstupne';
 
 /** Ikonka mikrofónu z továrne (`plany/ikonky/varianty/app-mikrofon/k60-a..d.webp` → `/icons/sys/mikrofon-a..d.webp`).

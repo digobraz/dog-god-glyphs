@@ -22,7 +22,8 @@ import { PACK_THEME as T, PACK_R, PACK_SPACE as S, PACK_TEXT as TX, FONT_TITLE, 
 import { LAPIS, LAPIS_BTN_SHADOW, pickTintCSS, PICK_INK } from '@/components/pack/navGoldSkin';
 import { DALSI_UTULOK, VYPLATA_UTULKU } from '@/components/pack/PokladnicaSheet';
 import { useT, useLang } from '@/i18n/LanguageContext';
-import { IS_APP } from '@/lib/isApp';
+import { HAS_STORE, IS_APP } from '@/lib/isApp';
+import { openClenstvo } from '@/lib/clenstvo';
 import { EDGE_BASE, LIVE_EDGE_BASE, TEST_BUILD } from '@/lib/env';
 import { getDashboardStats } from '@/lib/sharedFetch';
 import { supabase } from '@/integrations/supabase/client';
@@ -426,8 +427,8 @@ export function MisiaBody() {
       {notice && <p className="mi-hint">{notice}</p>}
       {/* JEDEN BLOK POMOCI (19. 11. 2026, Matej: „tie dva posledné bloky nemôžu byť … kvôli aplu … jedno tlačidlo že chcem pomôcť … my sa ozveme mailom“).
           Tlačidlo spustí mail s inštrukciami (`misia-labka`). Platiaci člen ho nevidí, vidí poďakovanie bez ceny. Na webe pribudne vedľa neho Darovať;
-          v appke žiadna suma ani odkaz na platbu (Apple 3.1.1). */}
-      {(!IS_APP || payingRank || founder) && <div className="mi-paw">
+          v appke žiadna suma ani odkaz na platbu (Apple 3.1.1). 22. 12. 2026: balík s nákupom (`HAS_STORE`) otvorí občianstvo z obchodu. */}
+      {(!IS_APP || HAS_STORE || payingRank || founder) && <div className="mi-paw">
         {payingRank ? (
           <>
             <img className="mi-badge" src={`/web-app/odznaky/dogyptan-${{ akolyta: 1, knaz: 2, vezir: 3, farao: 4 }[seal as 'akolyta' | 'knaz' | 'vezir' | 'farao']}.webp`} alt="" />
@@ -437,6 +438,7 @@ export function MisiaBody() {
             <b>{sealLabel(seal, tx)}</b>
             {!IS_APP && <span className="mi-price">{seal === 'farao' ? tx('pack.misia.member.once', 'one-off') : tx('pack.misia.member.price', '{p} a month').replace('{p}', { akolyta: '3,99 €', knaz: '7,99 €', vezir: '11,99 €' }[seal as 'akolyta' | 'knaz' | 'vezir'])}</span>}
             <p>{tx('pack.misia.member.p', 'You help run DOGYPT! Your citizenship keeps the servers, AINUBIS and the app in your hand running. Thank you.')}</p>
+            {HAS_STORE && <button type="button" className="mi-link" onClick={() => openClenstvo('misia')}>{tx('pack.clen.detail', 'Details')}</button>}
           </>
         ) : (
           <>
@@ -446,9 +448,10 @@ export function MisiaBody() {
                 <b>{tx('pack.misia.founder.lead', 'You are a Founder.')}</b>
                 <p>{tx('pack.misia.founder.p', 'You came among the first, when nobody knew DOGYPT yet. This badge stays with you and your dog forever, and it will come with benefits.')}</p>
                 {/* V appke bez výzvy na pomoc (Matej 24. 11.: „skry“ — mail s odkazom na dar = platba mimo appky, Apple 3.1.1). */}
-                {!IS_APP && paw !== 'sent' && paw !== 'already' && <p className="mi-quiet">{tx('pack.misia.founder.web', 'You can also support the pack regularly.')}</p>}
+                {(!IS_APP || HAS_STORE) && paw !== 'sent' && paw !== 'already' && <p className="mi-quiet">{tx('pack.misia.founder.web', 'You can also support the pack regularly.')}</p>}
               </>
-            ) : !IS_APP && <b>{tx('pack.misia.paw.lead', 'Lend a paw.')}</b>}
+            ) : (!IS_APP || HAS_STORE) && <b>{tx('pack.misia.paw.lead', 'Lend a paw.')}</b>}
+            {HAS_STORE && <div className="mi-paw-b"><button type="button" className="mi-cta" onClick={() => openClenstvo('misia')}>{tx('pack.misia.paw.cta', 'I want to help')}</button></div>}
             {/* Po ťuku sa zmení samo tlačidlo, nie veta pod ním (Matej 19. 11.: „po kliknutí by som na tlačidle napísal poslali sme ti mail“). */}
             {!IS_APP && <div className="mi-paw-b">
               <button type="button" className="mi-cta" disabled={paw === 'busy' || paw === 'sent' || paw === 'already'} onClick={lendPaw}>
