@@ -28,13 +28,14 @@ const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FOTO = arg('--foto'), PLYTKO = ARGS.includes('--plytko'), SKUSKA = process.env.STRAZ_SKUSKA === '1';
 const OKNA = [{ w: 402, h: 874, kb: 336 }, { w: 375, h: 667, kb: 260 }]; // iPhone 17 Pro · iPhone SE
 const ROUTES = arg('--len')?.split(',') ?? [
-  '/login', '/join', '/heroglyph/name', '/heroglyph/email', '/heroglyph/owner-info', '/heroglyph/message', '/pack', '/pack/me', '/pack/profile/edit', '/pack/profile',
+  '/login', '/join', '/heroglyph/name', '/heroglyph/email', '/heroglyph/owner-info', '/heroglyph/reveal', '/heroglyph/breed', '/join/you', '/pack', '/pack/me', '/pack/profile/edit', '/pack/profile',
   '/pack/dogs', '/pack/dogs/dogid', '/pack/dogs/chronicle', '/pack/map', '/pack/map/triplist', '/pack/add', '/pack/add/trip',
   '/pack/sniffer', '/pack/ainubis', '/pack/ainubis?plane=chat', '/pack/bazaar/new', '/pack/sos/new', '/pack/sos/nasiel', '/pack/sos/karticka',
   '/pack/sos/nebezpecenstvo/podnet', '/pack/sos/nebezpecenstvo/otrava', '/pack/sos/nebezpecenstvo/tyranie/miesto', '/pack/sos/nebezpecenstvo/priroda',
   '/pack/staviame', '/pack/nature',
 ];
 const NEKLIKAJ = /sign ?out|log ?out|odhl|delete|zmaž|vymaž|remove|odstr|zruš|pay\b|zaplat|stripe|odosla|send|publish|zverejn|uložiť|save$|share|zdieľ/i;
+const PISE = /prida|vytvor|nov[ýéá]|zapís|napís|odpove|koment|uprav|hľada|vlastn|míľnik|váha|poznám|iné|add|create|write|edit|search|milestone|weight/i;
 
 let server = null;
 const up = async (b) => { try { return (await fetch(b + '/', { signal: AbortSignal.timeout(2000) })).ok; } catch { return false; } };
@@ -52,6 +53,8 @@ for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { console.l
 
 const IN_PAGE = ({ kb, skuska }) => {
   try { localStorage.setItem('dogypt_consent', JSON.stringify({ analytics: false, marketing: false, v: 1, ts: Date.now() })); } catch { /* bez úložiska */ }
+  // Registrácia bez stavu presmeruje na prvý krok — dev seed (lib/devSeed.ts) ju pustí na každú obrazovku.
+  try { if (location.pathname.startsWith('/heroglyph')) localStorage.setItem('dogypt-dev-seed', JSON.stringify({ dogName: 'HEKTHOR', email: '', packNumber: 73, lifeStatus: 'alive', extraDogs: 0, photoUrl: '/icons/ainubis-pes.webp', photoLabel: 'stráž', popup: null, ts: Date.now() })); } catch { /* bez úložiska */ }
   window.open = () => null; window.alert = () => {}; window.confirm = () => false;
   // ── napodobnená klávesnica: okno stojí, viditeľná časť sa skráti (Capacitor resize:'none', Safari)
   const vv = new EventTarget(); let up = 0;
@@ -67,7 +70,7 @@ const IN_PAGE = ({ kb, skuska }) => {
   const name = (e) => (e.getAttribute('aria-label') || e.placeholder || e.name || e.closest('label')?.innerText || e.className || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 46);
   window.__kl = {
     polia: () => [...document.querySelectorAll('input,textarea')].filter((e) => text(e) && vis(e)).map((e, i) => { e.dataset.kl ??= `${Date.now()}-${i}-${Math.random()}`; return { id: e.dataset.kl, meno: name(e), sig: `${e.tagName}|${e.className}|${name(e)}` }; }),
-    klik: () => [...document.querySelectorAll('button,[role="button"],[role="tab"],summary')].filter((e) => vis(e) && !e.disabled).map((e, i) => { e.dataset.klb = String(i); return { i, meno: (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40), sig: `${e.className}` }; }),
+    klik: () => [...document.querySelectorAll('button,[role="button"],[role="tab"],summary')].filter((e) => vis(e) && !e.disabled).map((e, i) => { e.dataset.klb = String(i); return { i, okno: !!e.closest('[role="dialog"],.ppu-sheet'), meno: (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40), sig: `${e.className}` }; }),
     tuk(id) { const e = document.querySelector(`[data-kl="${id}"]`); if (!e) return false; document.activeElement?.blur?.(); e.scrollIntoView({ block: 'end' }); const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 4)); if (h && h !== e && !h.contains(e) && !e.parentElement.contains(h) && !h.closest('.dev-nav,nav')) { e.dataset.klZakryte = '1'; return false; } /* leží pod iným oknom — človek naň nemá ako ťuknúť */ e.focus({ preventScroll: true }); return document.activeElement === e; },
     zmeraj(id) {
       const e = document.querySelector(`[data-kl="${id}"]`); if (!e || document.activeElement !== e) return null;
@@ -103,7 +106,9 @@ async function prejdi(ctx, base, okno, route) {
   try {
     await nacitaj(); await polia(p, okno, route, '', seen);
     if (!PLYTKO && okno.h < 700) for (let kolo = 0; kolo < 35; kolo++) { // klikanie len na menšom telefóne, kde je miesta najmenej
-      const b = (await p.evaluate(() => window.__kl.klik())).find((x) => !kliknute.has(x.sig + x.meno) && !NEKLIKAJ.test(x.meno)); // jedno meno a trieda = raz
+      // Jedno meno a trieda = raz. Najprv tlačidlá v otvorenom okne, potom tie, čo sľubujú písanie, zvyšok nakoniec.
+      const rad = (x) => (x.okno ? 0 : PISE.test(x.meno) ? 1 : 2);
+      const b = (await p.evaluate(() => window.__kl.klik())).filter((x) => !kliknute.has(x.sig + x.meno) && !NEKLIKAJ.test(x.meno)).sort((x, y) => rad(x) - rad(y))[0];
       if (!b) break;
       kliknute.add(b.sig + b.meno);
       const url = p.url(), pred = await p.evaluate(() => window.__kl.polia().length);
