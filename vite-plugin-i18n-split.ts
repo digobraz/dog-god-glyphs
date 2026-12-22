@@ -75,7 +75,10 @@ export function i18nSplit(): Plugin {
         const kus = isBootKey(k) ? 'boot' : inCore(k) ? 'core' : 'pack';
         if (kus === part) out[k] = v;
       }
-      return `export default ${JSON.stringify(out)};`;
+      // Veľký slovník ide ako `JSON.parse("…")`: prehliadač rozoberie reťazec JSON rádovo rýchlejšie než
+      // ten istý objekt zapísaný ako JS literál (22. 12. 2026; jadro má ~180 kB, appka ~380 kB na jazyk).
+      const json = JSON.stringify(out);
+      return json.length > 10_000 ? `export default JSON.parse(${JSON.stringify(json)});` : `export default ${json};`;
     },
   };
 }
