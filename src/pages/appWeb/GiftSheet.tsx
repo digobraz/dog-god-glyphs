@@ -45,6 +45,12 @@ export function GiftSheet({ c, onClose, thanks, canceled }: { c: (k: string) => 
   const [own, setOwn] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
+  // Späť zo Stripe cez bfcache (iOS Safari) vráti stránku so `busy` navždy — tlačidlo by ostalo mŕtve.
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', k); document.documentElement.style.overflow = 'hidden';

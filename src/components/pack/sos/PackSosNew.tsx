@@ -36,11 +36,33 @@ const DRAFT_KEY = 'dogypt.sos.new.v1';
 // Miesto a čas patria PSOVI (rozpísané pre A sa nesmie preniesť k B); telefón je spoločný.
 type PerDog = { pt?: [number, number] | null; place?: string; placeTouched?: boolean; date?: string; time?: string; country?: string | null; offPlace?: boolean };
 type Draft = { dogId?: string | null; phone?: string; skipPhoto?: string[]; byDog?: Record<string, PerDog> } & PerDog;
+// 🔴 KÓPIA AJ V localStorage (audit 22. 12. 2026): sessionStorage neprežije, keď systém zabije CELÚ appku
+// (iOS pri odskoku do Máp či telefonátu) — a formulár straty sa vypĺňa práve vtedy. Kópia je malý JSON
+// (žiadne fotky), BEZ telefónu (ten sa trvalo nezapisuje sem, vracia ho `phoneKey`/`sosLastPhone`), patrí
+// prihlásenému (`dogypt.ecard.` + uid ⇒ pri odhlásení ju zmaže `clearCardDrafts`) a po dni sa neponúka.
+const DRAFT_LOCAL_TTL_MS = DAY_MS;
+const draftLocalKey = (): string | null => { const u = storedUserId(); return u ? `dogypt.ecard.sos.new.${u}` : null; };
 function readDraft(): Draft {
-  try { const r = sessionStorage.getItem(DRAFT_KEY); return r ? (JSON.parse(r) as Draft) : {}; } catch { return {}; }
+  try { const r = sessionStorage.getItem(DRAFT_KEY); if (r) return JSON.parse(r) as Draft; } catch { /* skúsime trvalú kópiu */ }
+  const k = draftLocalKey();
+  const c = k ? localGet<{ at?: number; d?: Draft }>(k) : null;
+  return c?.d && typeof c.at === 'number' && Date.now() - c.at < DRAFT_LOCAL_TTL_MS ? c.d : {};
 }
-function writeDraft(d: Draft) { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch { /* súkromné okno: koncept len v pamäti */ } }
-function clearDraft() { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nič */ } }
+function writeDraft(d: Draft) {
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch { /* súkromné okno: koncept len v pamäti */ }
+  const k = draftLocalKey();
+  if (!k) return;
+  // Len keď je čo stratiť (bod alebo lokalita). Prázdny formulár by si inak zapamätal dátum a čas OTVORENIA
+  // a o pár hodín ich vrátil ako „kedy sa stratil“.
+  const body = Object.values(d.byDog ?? {}).some((x) => !!x.pt || !!x.place?.trim());
+  if (!body) { try { localStorage.removeItem(k); } catch { /* nič */ } return; }
+  const { phone: _phone, ...rest } = d;
+  localSet(k, { at: Date.now(), d: rest });
+}
+function clearDraft() {
+  try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nič */ }
+  try { const k = draftLocalKey(); if (k) localStorage.removeItem(k); } catch { /* nič */ }
+}
 // Okruh 10 km ako hranice mapy. NIE `L.circle(...).getBounds()` — kruh mimo mapy nemá `_map` a Leaflet spadne
 // (Matej 20. 11.: klik do mapy aj Moja poloha = „Something went wrong“). `toBounds` berie stranu štvorca v metroch.
 const ringBounds = (p: [number, number]) => L.latLng(p[0], p[1]).toBounds(20000);

@@ -8,6 +8,8 @@ const RAW_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUD}/raw/upload`;
 
 export type CloudinaryResult = { publicId: string; secureUrl: string };
 
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 async function uploadBlob(blob: Blob, folder: string, publicId: string): Promise<CloudinaryResult> {
   const fd = new FormData();
   fd.append('file', blob, `${publicId}.webp`);
@@ -15,13 +17,19 @@ async function uploadBlob(blob: Blob, folder: string, publicId: string): Promise
   fd.append('folder', folder);
   fd.append('public_id', publicId);
 
-  const res = await fetch(UPLOAD_URL, { method: 'POST', body: fd });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Cloudinary ${res.status}: ${err}`);
-  }
-  const json = await res.json();
-  return { publicId: json.public_id, secureUrl: json.secure_url };
+  // Strop na nahrávanie: `fetch` sám nevyprší, takže zamrznuté spojenie (tunel, uspatá appka)
+  // držalo „nahrávam…“ donekonečna a tlačidlo Uložiť ostalo vypnuté. Po stope hodí chybu ako každé iné zlyhanie.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), UPLOAD_TIMEOUT_MS);
+  try {
+    const res = await fetch(UPLOAD_URL, { method: 'POST', body: fd, signal: ctl.signal });
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`Cloudinary ${res.status}: ${err}`);
+    }
+    const json = await res.json();
+    return { publicId: json.public_id, secureUrl: json.secure_url };
+  } finally { clearTimeout(timer); }
 }
 
 // 🔴 `tmp/` KLAME — pre platiacich členov je to TRVALÉ ÚLOŽISKO. Fotka sa nahráva pred

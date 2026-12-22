@@ -865,6 +865,11 @@ const App = () => (
               ) : (
                 <Route path="/pack/sos/tyranie" element={<PackSosAbuse />} />
               )}
+              {/* VYHRADENÉ SLOVÁ pri vypnutom príznaku (audit 22. 12. 2026): bez týchto riadkov padli do
+                  `/pack/sos/:slug` a detail hľadal strateného psa menom „nasiel“. Cieľ = rozcestník, ak je. */}
+              {!FOUND_ON && <Route path="/pack/sos/nasiel" element={<Navigate to={(AID_ON || VET_ER_ON) ? "/pack/sos" : "/pack"} replace />} />}
+              {!DANGER_ON && <Route path="/pack/sos/nebezpecenstvo" element={<Navigate to={(AID_ON || VET_ER_ON) ? "/pack/sos" : "/pack"} replace />} />}
+              {!AID_ON && <Route path="/pack/sos/prva-pomoc" element={<Navigate to={(AID_ON || VET_ER_ON) ? "/pack/sos" : "/pack"} replace />} />}
               {SOS_ON && (
                 <>
                   <Route path="/pack/sos/new" element={<PackSosNew />} />
