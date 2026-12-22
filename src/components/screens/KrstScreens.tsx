@@ -19,7 +19,8 @@ import { hekthorFace } from '@/lib/hekthorFaces';
 import { WhoIsHekthorModal } from './NameScreen';
 import { EgyptModal } from './OwnerScreen';
 import { loadKrstDogs, setKrst, readKrstDraft, resumeKrstDraft, startKrstServerDraft, finishKrstState, ensureKrstOwner } from '@/lib/krst';
-import { IS_APP } from '@/lib/isApp';
+import { HAS_STORE, IS_APP } from '@/lib/isApp';
+import { CLENSTVO_HOTOVO, openClenstvo } from '@/lib/clenstvo';
 import { prefetchKrstWall } from '@/lib/krstWall';
 import { prefetchFlowStep } from '@/lib/flowPrefetch';
 import { track } from '@/lib/analytics';
@@ -278,6 +279,11 @@ export function KrstGainScreen() {
     if (ret === 'zrusene') { setCancelled(true); setOpen('rank'); track('krst_support_cancel'); return; }
     if (/^cs_(test|live)_/.test(ret)) void paidRank(ret).catch(() => null).then((r) => { if (r) { setPaid(r); setOpen('rank'); track('krst_support_paid', { rank: r }); } });
   }, []);
+  useEffect(() => {
+    const f = (e: Event) => { setPaid((e as CustomEvent).detail as Rank); setOpen('rank'); };
+    window.addEventListener(CLENSTVO_HOTOVO, f);
+    return () => window.removeEventListener(CLENSTVO_HOTOVO, f);
+  }, []);
   type DbDog = { id: string; dog_name: string; pack_number: number | null; photo_review?: string | null; selections: Record<string, string> | null; owner_name: string | null; patron_svg: string | null; created_at: string };
   const [dbDogs, setDbDogs] = useState<DbDog[]>([]);
   const st = useDogyptStore();
@@ -351,11 +357,11 @@ export function KrstGainScreen() {
             </ListRow>
             <ListRow id="rank" i={3} open={open === 'rank'} onToggle={toggle} done doneLabel={doneL} icon={<img src="/icons/sys/krst-dogyptan.webp" alt="" />} title={<>{tx('list.rankH', 'Dogyptian')}{paid ? <span className="kl-tag kl-tag--lapis">{t(`pack.seal.${paid}`)}</span> : <span className="kl-tag kl-tag--green">{tx('list.free', 'Free')}</span>}</>}>
               <p>{tx('list.rankTxt', 'Every member can contribute voluntarily. The money goes to growing and running the project and to helping dogs in need. 100% transparent: members see all the accounts.')}</p>
-              {/* 🔴 Apple 3.1.1: v appke sa nekupuje ani neodkazuje na platbu — tlačidlá len na webe. */}
+              {/* 🔴 Apple 3.1.1: v appke sa neodkazuje na webovú platbu. Balík s nákupom (`HAS_STORE`) otvorí občianstvo z obchodu, starší nič. */}
               {paid && <p className="kl-lead">{tx('list.thanks', 'Thank you! You are now {rank}. Your support goes to growing DOGYPT and to dogs in need.', { rank: t(`pack.seal.${paid}`) })}</p>}
               {cancelled && !paid && <p>{tx('list.cancelled', 'The payment did not go through. You can try again or continue for free.')}</p>}
-              {!IS_APP && !paid && <div className="kl-acts2">
-                <button type="button" className="pk-b3 pk-b3--green kl-act" onClick={() => { track('krst_support', { pick: 'yes' }); setCancelled(false); setRanksOpen(true); }}>{tx('list.support', 'I want to support')}</button>
+              {(!IS_APP || HAS_STORE) && !paid && <div className="kl-acts2">
+                <button type="button" className="pk-b3 pk-b3--green kl-act" onClick={() => { track('krst_support', { pick: 'yes' }); setCancelled(false); if (HAS_STORE) openClenstvo('krst'); else setRanksOpen(true); }}>{tx('list.support', 'I want to support')}</button>
                 <button type="button" className="pk-b3 pk-b3--paper kl-act" onClick={() => { track('krst_support', { pick: 'later' }); setOpen(''); }}>{tx('list.later', 'Maybe later')}</button>
               </div>}
             </ListRow>

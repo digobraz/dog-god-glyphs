@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-// STRÁŽ „V APPKE SA NEKUPUJE" — `npm run check:appka` (z `vystupy/web/`)
+// STRÁŽ „V APPKE SA KUPUJE LEN CEZ OBCHOD" — `npm run check:appka` (z `vystupy/web/`)
+// 22. 12. 2026: občianstvo sa od verzie 1.4 dá kúpiť cez App Store / Google Play (`lib/obchod.ts`). Webová pokladňa a cena
+// natvrdo ostávajú zakázané a nákup sa smie ukázať len pod `HAS_STORE` (starší balík modul nemá) — kontroly d) a e) nižšie.
 // ────────────────────────────────────────────────────────────────────────────
 // Apple 3.1.1: v natívnej appke (IS_APP) sa nesmie dať dostať na cenu ani pokladňu. Heroflow sa od 7. 11. 2026 v appke otvára (registrácia zadarmo), pokladňa a /heroglyph/stay|welcome nie.
 // Hľadanie v minifikovanom bundli je hrubé (názvy zmiznú), preto sa kontroluje ZDROJ:
@@ -199,6 +201,22 @@ for (const f of dosiahnute) {
   });
 }
 
+// d) nákup z obchodu sa smie otvoriť len pod HAS_STORE: staršie balíky appky ho nemajú a tlačidlo by v nich nikam neviedlo
+for (const f of dosiahnute) {
+  if (/\/(lib\/clenstvo\.ts|App\.tsx)$/.test(f)) continue;
+  bezKomentarov(read(f)).split('\n').forEach((l, i) => {
+    if (/\bopenClenstvo\s*\(/.test(l) && !/\bHAS_STORE\b/.test(l)) fail(`${rel(f)}:${i + 1} otvára nákup (openClenstvo) bez HAS_STORE na tom istom riadku.`);
+  });
+}
+// e) povinnosti Apple 3.1.2 pri cene: obnovovanie, obnova nákupu, Podmienky, Súkromie; a žiadna suma natvrdo
+{
+  const kod = bezKomentarov(read(join(SRC, 'components/pack/clenstvo/ClenstvoVrstva.tsx')));
+  for (const [co, re] of [['text o obnovovaní', /tx\('auto'\)/], ['Obnoviť nákup', /tx\('restore'\)/], ['Podmienky', /'\/terms'/], ['Súkromie', /'\/privacy'/]]) {
+    if (!re.test(kod)) fail(`ClenstvoVrstva.tsx: chýba ${co} (Apple 3.1.2).`);
+  }
+  if (/€/.test(kod)) fail('ClenstvoVrstva.tsx: cena natvrdo. Cenu píše obchod (`ponuka()`).');
+}
+
 // ── 4. TEST_BUILD je len testovací kanál (6. 11. 2026) ─────────────────────────────────────
 // Nová obrazovka patrí pod `APP_NEW` (obchod), nie pod `TEST_BUILD` — inak ju release build neukáže.
 // Import `TEST_BUILD` je povolený len tu (každé miesto zapína ladiacu/testovaciu vec alebo ho definuje).
@@ -231,4 +249,4 @@ if (nestrazene.length || failures.length) {
   console.log(`❌ v appke sa dá dostať na nákup/cenu (Apple 3.1.1): ${nestrazene.length + failures.length} nálezov. Oprav, alebo (len s dôvodom) pridaj do VEDOME.`);
   process.exit(1);
 }
-console.log('✅ v appke sa nekupuje');
+console.log('✅ v appke sa kupuje len cez App Store / Google Play');

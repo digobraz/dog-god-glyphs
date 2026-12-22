@@ -9,6 +9,8 @@ import { PACK_THEME, PACK_BOX, PACK_R, PACK_SPACE, PACK_TEXT, VEIL_CSS, FONT_TIT
 import { LAPIS, LAPIS_BTN_SHADOW } from './navGoldSkin';
 import { BackButton } from './BackButton';
 import { APP_NEW } from '@/lib/packFlags';
+import { APP_PLATFORM, IS_APP } from '@/lib/isApp';
+import { mojeClenstvo, spravuj } from '@/lib/obchod';
 
 // ZMAZANIE ÚČTU — Apple 5.1.1(v) a GDPR čl. 17 (Matej 13. 10. 2026, voľba B).
 // Žiadosť → 30 dní na rozmyslenie → `purge-accounts` zmaže prihlásenie a osobné údaje.
@@ -92,6 +94,12 @@ export function DeleteAccountButton({ className }: { className?: string } = {}) 
   const [slovo, setSlovo] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // Občianstvo z obchodu vie zrušiť len človek v telefóne (web Stripe rušíme sami, `_shared/zrus-platby.ts`) ⇒ povedz to PRED zmazaním.
+  const [obchod, setObchod] = useState<'apple' | 'google' | null>(null);
+  useEffect(() => {
+    if (open) void mojeClenstvo().then((s) => setObchod(s?.zdroj === 'apple' || s?.zdroj === 'google' ? s.zdroj : null));
+  }, [open]);
+  const tu = obchod === (APP_PLATFORM === 'ios' ? 'apple' : 'google') && IS_APP;
 
   const potvrd = async () => {
     if (busy || slovo.trim().toUpperCase() !== SLOVO) return;
@@ -129,6 +137,11 @@ export function DeleteAccountButton({ className }: { className?: string } = {}) 
           <p style={textBody}>{tx('pack.settings.deleteGone', 'We will delete your login, e-mail, profile, messages and AINUBIS conversations.')}</p>
           <p style={textBody}>{tx('pack.settings.deleteStays2', 'Your dog stays on the wall with its heroglyph and number, and so do the entries about the dog (DOG ID answers, diary, will) — without your name. The invoice stays too — the law requires it.')}</p>
           <p style={{ ...textBody, color: T.ink }}>{tx('pack.settings.deleteGrace', 'You have 30 days to change your mind: just sign in again. After that it cannot be undone.')}</p>
+          {obchod && <p style={{ ...textBody, color: T.ink }}>
+            {tx('pack.clen.del', 'You pay for your citizenship through {store}. Deleting the account does not cancel it, cancel it there first.')
+              .replace('{store}', !IS_APP || tu ? (obchod === 'apple' ? 'App Store' : 'Google Play') : tx('pack.clen.otherStore', 'another app store'))}
+          </p>}
+          {tu && <button type="button" className="pk-b3 pk-b3--paper" onClick={() => void spravuj()}>{tx('pack.clen.manage', 'Manage subscription')}</button>}
           <label style={{ display: 'flex', flexDirection: 'column', gap: PACK_SPACE.sm }}>
             <span style={{ fontFamily: FONT_UI, fontSize: PACK_TEXT.label, color: T.inkDim }}>
               {tx('pack.settings.deleteType', 'Type DELETE to confirm')}

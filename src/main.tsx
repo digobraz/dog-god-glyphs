@@ -8,7 +8,7 @@ import App from "./App.tsx";
 import "./index.css";
 import { preloadActiveLang, ensurePackDict, isBootOnly } from "./i18n/LanguageContext";
 import { initAnalytics } from "./lib/analytics";
-import { IS_APP } from "./lib/isApp";
+import { HAS_STORE, IS_APP } from "./lib/isApp";
 import { startEarlyGridDogs } from "./lib/earlyFetch";
 import { scrubSecrets } from "./lib/packAnalytics";
 import { startAppUpdate } from "./lib/appUpdate";
@@ -54,6 +54,9 @@ startAppLinks();
 // 15. 12. 2026 (štart appky): obe ťahali Supabase klienta (200 kB) hneď pri štarte, pred prvým obrazom Vstupu. Bez prihlásenia
 // nemajú čo robiť, s prihlásením sa zapnú po `afterLoad` (onAuthStateChange pošle INITIAL_SESSION aj neskoršiemu odberateľovi).
 if (IS_APP) void afterLoad().then(() => import("./lib/appPush")).then((m) => m.startAppPush());
+
+// Nákup v appke (1.4+): dokončí nákupy, ktoré server minule nezapísal, a počúva obnovy (lib/obchod.ts). Web a staršia appka nič.
+if (HAS_STORE) void afterLoad().then(() => import("./lib/obchod")).then((m) => m.startObchod());
 
 // Dohľad: obrazovky a ťuky (názov tlačidla) dávkovo do app_events, každému členovi (lib/appActivity.ts). Na webe nič.
 if (IS_APP) void afterLoad().then(() => import("./lib/appActivity")).then((m) => m.startAppActivity());

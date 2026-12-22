@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { DogSeal, type SealTier } from '@/components/pack/profile/dogSeal';
 import { V2_RANKS, V2_TIERS, type V2Credits, type V2RankId, type V2Tier } from './v2Api';
 import { EFFORT_IDX, RANK_PRICE, TIER_IDX, type V2Copy } from './v2Meta';
-import { IS_APP } from '@/lib/isApp';
+import { HAS_STORE, IS_APP } from '@/lib/isApp';
 
 export const Seal = ({ rank, size, className }: { rank: V2RankId; size: number; className?: string }) => (
   <span className={className ?? 'seal'} style={{ width: size, height: size }}>
@@ -112,7 +112,7 @@ export function RankSheet({ credits, c, lang, rankName, onClose, onCta }: {
             })}
           </div>
         )}
-        {credits.rank !== 'farao' && !IS_APP && (
+        {credits.rank !== 'farao' && (!IS_APP || HAS_STORE) && (
           <button type="button" className="pk-b3 pk-b3--ai-or av2-up" onClick={onCta}>{c('rankCta')}</button>
         )}
       </div>

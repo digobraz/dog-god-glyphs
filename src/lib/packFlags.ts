@@ -36,7 +36,7 @@
 // Zrušenie po flipe `DEV_FULL`: zmazať FULL_PACK_EMAILS a vetvu na konci súboru.
 // ============================================================================
 import { SUPABASE_URL, TEST_BUILD } from '@/lib/env';
-import { IS_APP } from '@/lib/isApp';
+import { HAS_STORE, IS_APP } from '@/lib/isApp';
 import { ONBOARD_V2 } from '@/lib/flowMode';
 
 /** Účty, ktoré vidia plný `/pack` aj v produkčnom builde. Prázdne pole = výnimka vypnutá. */
@@ -226,7 +226,8 @@ export const AINUBIS_FULL: boolean = true;
 // ── LIMITY PODĽA HODNOSTI (22. 11. 2026) ─────────────────────────────────────────
 // Matej: *„poslom 3, staviteľom 5, vezírom 10“* (fotky v zápise dňa). Hodnosti platia až s FLIPom — dovtedy limity
 // beží len testovacia appka a všetci inde majú to, čo doteraz (1 fotka). FLIP: prepni na `true`.
-export const RANK_LIMITS_ON: boolean = !IS_APP; // 27. 11. 2026: FLIP prebehol 23. 11., na webe zapnuté (Matej „všetko oprav“); predtým TEST_BUILD && !IS_APP · natívna appka 1.0 = bez rozdielu podľa hodnosti (Apple 3.1.3b), aj testovací kanál, 24. 11. 2026
+// 22. 12. 2026: appka s nákupom (1.4+) rozdiel podľa hodnosti mať smie, lebo sa v nej hodnosť dá kúpiť (Apple 3.1.3b).
+export const RANK_LIMITS_ON: boolean = !IS_APP || HAS_STORE; // 27. 11. 2026: FLIP prebehol 23. 11., na webe zapnuté (Matej „všetko oprav“); predtým TEST_BUILD && !IS_APP · natívna appka 1.0 = bez rozdielu podľa hodnosti (Apple 3.1.3b), aj testovací kanál, 24. 11. 2026
 
 // ── PREHRÁVAČ PODCASTOV (22. 11. 2026) ───────────────────────────────────────────────────────────
 // Jeden prehrávač pre celú appku (mini nad navom, celá obrazovka, zamknutá obrazovka) — `vault/PodPlayer.tsx`.

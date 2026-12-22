@@ -17,7 +17,8 @@ import { maskPath, trackPackRoute } from "@/lib/packAnalytics";
 import { captureAttribution } from "@/lib/attribution";
 import { NEW_HEROFLOW, ONBOARD_V2 } from "@/lib/flowMode";
 import { PawTrail } from "@/components/PawTrail";
-import { IS_APP } from "@/lib/isApp";
+import { HAS_STORE, IS_APP } from "@/lib/isApp";
+import { CLENSTVO_OTVOR } from "@/lib/clenstvo";
 
 // Route-level code-split (P0 2026-07 perf pass). NotFound je od 7. 10. 2026 tiež lazy; od FLIPu
 // 17. 11. 2026 je homepage NOVÝ WEB (AppWeb), /wall = jeho sekcia join; everything else behind /heroglyph, /pack, /admin, legacy /spiral, etc.
@@ -182,6 +183,7 @@ const lazyPack = <T extends ComponentType<any>>(f: () => Promise<{ default: T }>
 // Brána mapy číta session zo Supabase — lazy, aby klient nesedel v hlavnom balíku (perf 7. 10. 2026).
 // Brána zmazania účtu (13. 10. 2026): kto sa vráti počas 30-dňovej lehoty, môže zmazanie zrušiť.
 const AccountDeletionGate = lazy(() => import("@/components/pack/AccountDeletion").then((m) => ({ default: m.AccountDeletionGate })));
+const ClenstvoVrstva = lazy(() => import("@/components/pack/clenstvo/ClenstvoVrstva"));
 // K4c: vyradený pawmate — 3 dni na označenie fotiek, potom účet zanikne.
 const PawmateDepartureGate = lazy(() => import("@/components/pack/PawmateDepartureGate").then((m) => ({ default: m.PawmateDepartureGate })));
 const MapGate = lazyPack(() => import("@/components/pack/MapGate").then((m) => ({ default: m.MapGate })));
@@ -452,6 +454,17 @@ function OnPackDeletionGate() {
   return idle && /^\/pack(\/|$)/.test(pathname) ? <QuietSuspense><AccountDeletionGate /><PawmateDepartureGate /></QuietSuspense> : null;
 }
 
+/** Občianstvo v appke (nákup cez App Store / Google Play): jedna vrstva nad celou appkou, otvára ju `openClenstvo()`. */
+function ClenstvoHost() {
+  const [odkial, setOdkial] = useState<string | null>(import.meta.env.DEV && new URLSearchParams(window.location.search).has('clenstvo') ? 'nahlad' : null);
+  useEffect(() => {
+    const f = (e: Event) => setOdkial(String((e as CustomEvent).detail ?? ''));
+    window.addEventListener(CLENSTVO_OTVOR, f);
+    return () => window.removeEventListener(CLENSTVO_OTVOR, f);
+  }, []);
+  return odkial === null ? null : <QuietSuspense><ClenstvoVrstva odkial={odkial} onClose={() => setOdkial(null)} /></QuietSuspense>;
+}
+
 /** KRST JE POVINNÝ (Matej 12. 12. 2026, varianta A): kto má účet, ale ani jedného pokrsteného psa, do /pack
  *  nevojde — ide na krst. Kontrola raz za načítanie; `lib/krst` (a s ním Supabase) sa ťahá len na /pack. */
 let krstChecked = false;
@@ -522,6 +535,7 @@ const App = () => (
         <AppRouteGuard />
         <OnPackDeletionGate />
         <OnPackKrstGate />
+        {(HAS_STORE || import.meta.env.DEV) && <ClenstvoHost />}
         {/* Psia packa + stopy na pozadí verejného webu (len myš; /pack, /admin a appka nie) */}
         <PawTrail />
         <QuietSuspense>

@@ -15,6 +15,8 @@ import {
   type V2Credits, type V2Done, type V2Msg, type V2Pick, type V2SendBody,
 } from './v2Api';
 import { AINUBIS_V2_CSS } from './v2Css';
+import { HAS_STORE } from '@/lib/isApp';
+import { openClenstvo } from '@/lib/clenstvo';
 import { AI_LITE, RANK_CTA_ROUTE, markNoVoice, useRankName, useV2Copy, useV2Lang } from './v2Meta';
 import { AssistantBlock, Disclaimer, UserBubble, type MsgActions, type PlayState } from './V2Messages';
 import { ConsentSheet, RankSheet } from './V2Panels';
@@ -504,7 +506,7 @@ export function AinubisChatV2(props: AinubisChatV2Props) {
 
         {sheet === 'rank' && credits && !AI_LITE && (
           <RankSheet credits={credits} c={c} lang={lang} rankName={rankName} onClose={() => setSheet(null)}
-            onCta={() => { setSheet(null); navigate(RANK_CTA_ROUTE); }} />
+            onCta={() => { setSheet(null); if (HAS_STORE) openClenstvo('ainubis'); else navigate(RANK_CTA_ROUTE); }} />
         )}
         {sheet === 'access' && <V2Access onClose={() => setSheet(null)} onCleared={() => { newConversation(); setHist([]); }} />}
         {consentAsk && <ConsentSheet c={c} busy={consentBusy} failed={consentFail} onYes={() => void acceptConsent()} onNo={() => setConsentAsk(false)} />}

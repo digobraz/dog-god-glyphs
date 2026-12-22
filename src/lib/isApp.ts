@@ -6,7 +6,7 @@
 // `window.Capacitor` vloží natívna strana pred skriptmi stránky; na webe neexistuje.
 // Vyhodnotí sa raz — za behu sa to nemení.
 
-type CapWindow = Window & { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } };
+type CapWindow = Window & { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string; PluginHeaders?: { name: string }[] } };
 
 const cap = typeof window !== 'undefined' ? (window as CapWindow).Capacitor : undefined;
 
@@ -15,3 +15,7 @@ export const IS_APP: boolean = !!cap?.isNativePlatform?.();
 
 /** 'ios' | 'android' v appke, 'web' inde. */
 export const APP_PLATFORM: string = IS_APP ? (cap?.getPlatform?.() ?? 'web') : 'web';
+
+/** Má tento balík appky nákupný modul (od verzie 1.4, 22. 12. 2026)? Ten istý web beží aj v starších balíkoch, ktoré ho
+ *  nemajú, a tam musí appka o platbe mlčať ako doteraz (Apple 3.1.1). Preto rozhoduje natívna strana, nie verzia webu. */
+export const HAS_STORE: boolean = IS_APP && !!cap?.PluginHeaders?.some((h) => h.name === 'NativePurchases');
