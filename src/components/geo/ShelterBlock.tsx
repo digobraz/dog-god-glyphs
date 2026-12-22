@@ -11,9 +11,23 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '@/integrations/supabase/client';
-import { PACK_BOX } from '@/components/pack/packTheme';
+import { PACK_BOX, PACK_SPACE as S, PACK_TEXT, PF_FIELD_CSS } from '@/components/pack/packTheme';
+import { LAPIS } from '@/components/pack/navGoldSkin';
 import { SysIcon } from '@/components/pack/SysIcon';
 import { useToast } from '@/hooks/use-toast';
+
+// Formuláre útulku (žiadosť, úprava, návrh): bez `PF_FIELD_CSS` boli polia tmavé s tmavým textom a bez okraja (22. 12. 2026).
+const FORM_CSS = `${PF_FIELD_CSS}
+.shf{display:flex;flex-direction:column;gap:${S.md}px;padding:${S.lg}px;}
+.shf .pf-field{width:100%;min-height:44px;padding:${S.sm}px ${S.md}px;font-size:${PACK_TEXT.lead}px;box-sizing:border-box;}
+.shf .plc-eb{margin:${S.sm}px 0 0;}
+.shf-row{display:flex;align-items:center;gap:${S.sm}px;}
+.shf-row .pf-field{flex:1;min-width:0;}
+.shf-check{display:flex;align-items:center;gap:${S.sm}px;min-height:44px;}
+.shf-check input{width:20px;height:20px;accent-color:${LAPIS.edge};color-scheme:light;flex:none;}
+.shf-end{display:flex;gap:${S.sm}px;margin-top:${S.sm}px;}
+.shf-end>*{flex:1;}
+`;
 
 // Ikonka v riadku textu: SysIcon má predvolene display:block (15. 12. 2026 sedela NAD textom).
 const INL = { display: 'inline-block', verticalAlign: '-3px', marginRight: 4 } as const;
@@ -187,7 +201,8 @@ export function SuggestFix({ point, tx }: { point: { t: string; lat: number; lon
     if (!error) { setOpen(false); setNote(''); }
   };
   return (
-    <section style={{ ...PACK_BOX.subblock }}>
+    <section className="shf" style={{ ...PACK_BOX.subblock }}>
+      <style>{FORM_CSS}</style>
       <div className="plc-eb">{tx('pack.suggest.open')}</div>
       <div className="plc-chips">
         {(['fix', 'closed'] as const).map((m) => (
@@ -196,10 +211,10 @@ export function SuggestFix({ point, tx }: { point: { t: string; lat: number; lon
         ))}
       </div>
       <textarea className="pf-field" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)}
-        placeholder={tx('pack.suggest.placeholder')} style={{ width: '100%' }} />
-      <div className="plc-btns plc-btns--row">
-        <button type="button" className="plc-link" onClick={() => setOpen(false)}>{tx('pack.suggest.cancel')}</button>
-        <button type="button" className="plc-link" disabled={busy || (mode === 'fix' && !note.trim())} onClick={send}>{tx('pack.suggest.send')}</button>
+        placeholder={tx('pack.suggest.placeholder')} />
+      <div className="shf-end">
+        <button type="button" className="plc-btn2" onClick={() => setOpen(false)}>{tx('pack.suggest.cancel')}</button>
+        <button type="button" className="plc-cta" disabled={busy || (mode === 'fix' && !note.trim())} onClick={send}>{tx('pack.suggest.send')}</button>
       </div>
     </section>
   );
@@ -222,10 +237,11 @@ function ShelterClaim({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: () => voi
   };
   const field = (k: keyof typeof f, ph: string, type = 'text') => (
     <input className="pf-field" type={type} value={f[k]} placeholder={tx(ph)} maxLength={k === 'note' ? 600 : 120}
-      onChange={(e) => setF({ ...f, [k]: e.target.value })} style={{ width: '100%' }} />
+      onChange={(e) => setF({ ...f, [k]: e.target.value })} />
   );
   return (
-    <section style={{ ...PACK_BOX.subblock }}>
+    <section className="shf" style={{ ...PACK_BOX.subblock }}>
+      <style>{FORM_CSS}</style>
       <div className="plc-eb">{tx('pack.shelter.claim')}</div>
       <p className="plc-about">{tx('pack.shelter.claimHow')}</p>
       {field('person', 'pack.shelter.f.person')}
@@ -233,9 +249,9 @@ function ShelterClaim({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: () => voi
       {field('email', 'pack.shelter.f.email', 'email')}
       {field('phone', 'pack.shelter.f.phone', 'tel')}
       {field('note', 'pack.shelter.f.note')}
-      <div className="plc-btns plc-btns--row">
-        <button type="button" className="plc-link" onClick={onDone}>{tx('pack.suggest.cancel')}</button>
-        <button type="button" className="plc-link" disabled={busy || !ok} onClick={send}>{tx('pack.suggest.send')}</button>
+      <div className="shf-end">
+        <button type="button" className="plc-btn2" onClick={onDone}>{tx('pack.suggest.cancel')}</button>
+        <button type="button" className="plc-cta" disabled={busy || !ok} onClick={send}>{tx('pack.suggest.send')}</button>
       </div>
     </section>
   );
@@ -291,10 +307,11 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
   };
   const inp = (k: keyof typeof v, ph: string, type = 'text') => (
     <input className="pf-field" type={type} value={String(v[k])} placeholder={tx(ph)}
-      onChange={(e) => setV({ ...v, [k]: e.target.value })} style={{ width: '100%' }} />
+      onChange={(e) => setV({ ...v, [k]: e.target.value })} />
   );
   return (
-    <section style={{ ...PACK_BOX.subblock }}>
+    <section className="shf" style={{ ...PACK_BOX.subblock }}>
+      <style>{FORM_CSS}</style>
       <div className="plc-eb">{tx('pack.shelter.needsTitle')}</div>
       <div className="plc-chips">
         {needs.map((n, i) => (
@@ -306,20 +323,20 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
           </span>
         ))}
       </div>
-      <div className="plc-btns plc-btns--row">
-        <input className="pf-field" value={nw} maxLength={80} placeholder={tx('pack.shelter.f.need')} onChange={(e) => setNw(e.target.value)} style={{ flex: 1 }} />
+      <div className="shf-row">
+        <input className="pf-field" value={nw} maxLength={80} placeholder={tx('pack.shelter.f.need')} onChange={(e) => setNw(e.target.value)} />
         <button type="button" className="plc-link" disabled={!nw.trim()} onClick={() => { setNeeds([...needs, { t: nw.trim() }]); setNw(''); }}>{tx('pack.shelter.add')}</button>
       </div>
 
-      <div className="plc-eb"><SysIcon name="pozor" size={16} /> {tx('pack.shelter.alertTitle')}</div>
+      <div className="plc-eb"><SysIcon name="pozor" size={16} style={INL} />{tx('pack.shelter.alertTitle')}</div>
       <p className="plc-empty">{tx('pack.shelter.alertHow')}</p>
-      <div className="plc-btns plc-btns--row">
-        <input className="pf-field" value={alert} maxLength={200} placeholder={tx('pack.shelter.f.alert')} onChange={(e) => setAlert(e.target.value)} style={{ flex: 1 }} />
+      <div className="shf-row">
+        <input className="pf-field" value={alert} maxLength={200} placeholder={tx('pack.shelter.f.alert')} onChange={(e) => setAlert(e.target.value)} />
         <button type="button" className="plc-link" disabled={alert.trim().length < 3 || busy} onClick={sendAlert}>{tx('pack.shelter.alertSend')}</button>
       </div>
 
       <div className="plc-eb">{tx('pack.shelter.volunteerTitle')}</div>
-      <label className="plc-about"><input type="checkbox" checked={v.volunteers} onChange={(e) => setV({ ...v, volunteers: e.target.checked })} /> {tx('pack.shelter.wantsVolunteers')}</label>
+      <label className="plc-about shf-check"><input type="checkbox" checked={v.volunteers} onChange={(e) => setV({ ...v, volunteers: e.target.checked })} /> {tx('pack.shelter.wantsVolunteers')}</label>
       {inp('volunteer_hours', 'pack.shelter.f.hours')}
       {inp('volunteer_note', 'pack.shelter.f.vnote')}
 
@@ -334,9 +351,9 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
       {inp('email', 'pack.shelter.f.email', 'email')}
       {inp('web', 'pack.shelter.f.web', 'url')}
 
-      <div className="plc-btns plc-btns--row">
-        <button type="button" className="plc-link" onClick={() => onDone(null)}>{tx('pack.suggest.cancel')}</button>
-        <button type="button" className="plc-link" disabled={busy} onClick={save}>{tx('pack.shelter.save')}</button>
+      <div className="shf-end">
+        <button type="button" className="plc-btn2" onClick={() => onDone(null)}>{tx('pack.suggest.cancel')}</button>
+        <button type="button" className="plc-cta" disabled={busy} onClick={save}>{tx('pack.shelter.save')}</button>
       </div>
     </section>
   );

@@ -22,6 +22,7 @@
 // (*„prečo ich robíš v kruhu???"*).
 // ============================================================================
 import { SysIcon } from '@/components/pack/SysIcon';
+import { svcIcon } from '@/components/pack/mapnotes/mapStickers';
 import { APP_NEW, SLUZBY_ON } from '@/lib/packFlags';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -84,6 +85,9 @@ const BODY_MAX = 1200;
 export const placeEmoji = (t: string): string =>
   t.startsWith('sleep_') ? sleepEmoji(t) : (POI_EMOJI as Record<string, string>)[t] ?? '📍';
 
+/** Značka druhu v karte: služba má kresbu z kitu (tú istú ako na mape), ostatné zostávajú. */
+const KindMark = ({ t }: { t: string }) => (svcIcon(t) ? <SysIcon name={svcIcon(t)!} size={20} /> : <i>{placeEmoji(t)}</i>);
+
 /** i18n kľúč druhu — zhodný s `poiLabelKey` v `PoiLayer.tsx`. */
 export const placeLabelKey = (t: string): string =>
   t.startsWith('sleep_') ? `pack.sleep.${t.slice(6)}` : `pack.poi.${t}`;
@@ -113,6 +117,7 @@ export const PLACE_PIN_CSS = `
   background:var(--plc-pin);box-shadow:0 4px 12px rgba(42,22,8,0.35);}
 .plc-pin-dot{position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:${PACK_R.pill}px;background:#FFFDF7;
   display:grid;place-items:center;}
+.plc-pin-dot img{display:block;width:22px;height:22px;object-fit:contain;}
 .plc-pin-dot i{font-style:normal;font-family:${FONT_EMOJI};font-size:${PACK_TEXT.lead}px;line-height:1;}
 .plc-pin-name{position:absolute;left:48px;top:${S.sm}px;width:max-content;max-width:${PLACE_PIN_NAME_W}px;font-family:${FONT_TITLE};font-weight:700; /* písmo: meno */
   font-size:${PACK_TEXT.label}px;line-height:1.25;letter-spacing:.02em;color:${T.inkStrong};
@@ -321,7 +326,7 @@ function PlacePeek({ point, name, posts, tx, onOpen, onClose, actions }: {
         <div className="plc-peek-h">
           {photo && <img className="plc-thumb" src={photo} alt="" loading="lazy" />}
           <div className="plc-peek-tx">
-            <div className="plc-kind"><i>{placeEmoji(point.t)}</i>{tx(placeLabelKey(point.t))}</div>
+            <div className="plc-kind"><KindMark t={point.t} />{tx(placeLabelKey(point.t))}</div>
             <div className="plc-name">{name}</div>
             <div className="plc-meta">
               {rate && <><RatingPaws stars={rate.avg} size={14} gap={2} /><b>{rate.avg.toLocaleString(intlLocale(lang), { maximumFractionDigits: 1 })}</b></>}
@@ -386,13 +391,13 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
           <span className="pk-veil pk-veil--photo" aria-hidden />
           {photos.length > 1 && <span className="plc-count">{idx + 1} / {photos.length}</span>}
           <div className="plc-hero-tx">
-            <div className="plc-kind plc-kind--dark"><i>{placeEmoji(point.t)}</i>{tx(placeLabelKey(point.t))}</div>
+            <div className="plc-kind plc-kind--dark"><KindMark t={point.t} />{tx(placeLabelKey(point.t))}</div>
             <h2>{name}</h2> {/* písmo: meno */}
           </div>
         </div>
       ) : (
         <div className="plc-head">
-          <div className="plc-kind"><i>{placeEmoji(point.t)}</i>{tx(placeLabelKey(point.t))}</div>
+          <div className="plc-kind"><KindMark t={point.t} />{tx(placeLabelKey(point.t))}</div>
           <h2 className="plc-h">{name}</h2>
         </div>
       )}
@@ -719,6 +724,8 @@ ${GRAB_CSS}
 .plc-info span{min-width:0;overflow-wrap:anywhere;}
 .plc-link{margin-left:auto;background:none;border:0;padding:${S.xs}px 0;font-family:${FONT_UI};font-size:${PACK_TEXT.label}px;font-weight:600;
   color:${LAPIS.edge};cursor:pointer;white-space:nowrap;text-decoration:none;}
+.plc-link:has(>img){display:inline-flex;align-items:center;gap:${S.sm}px;}
+.plc-sb>.plc-link,.plc-btns .plc-link{margin-left:0;align-self:flex-start;text-align:left;white-space:normal;padding:${S.sm}px 0;}
 .plc-link--l{margin-left:0;white-space:normal;overflow-wrap:anywhere;font-size:${PACK_TEXT.body}px;}
 .plc-eb{font-size:${PACK_TEXT.micro}px;letter-spacing:.22em;text-transform:uppercase;color:${T.inkWarm};font-weight:500;margin-bottom:${S.sm}px;}
 .plc-chips{display:flex;flex-wrap:wrap;gap:${S.sm}px;}

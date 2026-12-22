@@ -35,7 +35,8 @@ import { TRAIL_POI, POI_ATTRIBUTION, type TrailPoi } from '@/data/trailPoi.gener
 import { FONT_UI, PACK_THEME as T, PACK_R } from '@/components/pack/packTheme';
 import { POI_EMOJI, SVC_EMOJI, SVC_RIM, sleepEmoji, WORLD_RIM } from '@/components/pack/mapnotes/markEmoji';
 import { SLUZBY_ON } from '@/lib/packFlags';
-import { MAP_STICKERS_ON, stickerSrc, stickerImg, poiStickerPx } from '@/components/pack/mapnotes/mapStickers';
+import { sysSrc } from '@/components/pack/SysIcon';
+import { MAP_STICKERS_ON, stickerSrc, stickerImg, poiStickerPx, svcIcon } from '@/components/pack/mapnotes/mapStickers';
 import { circleMarkHtml, CIRCLE_MARK_CSS } from '@/components/pack/mapnotes/circleMark';
 import { usePoiTiles, type PoiTilePoint } from './usePoiTiles';
 import { PlaceCard, PLACE_CARD_CSS } from './PlaceCard';
@@ -129,20 +130,21 @@ const MARK_H = MAP_STICKERS_ON ? 32 : 26;
 //
 // ⚠️ Kruh sa NESTAVIA tu — `circleMarkHtml()` je jediný staviteľ pre všetky kruhové
 // značky mapy. Vlastný `<div>` s tými istými rozmermi by bol štvrtá kópia geometrie.
-const poiIcon = (t: string, zoom: number, done = false, emoji?: string) => {
-  const src = emoji ? null : stickerSrc(t);
+const svcHtml = (t: string, name = svcIcon(t)) => (name ? `<img src="${sysSrc(name)}" alt="" draggable="false">` : markEmojiFor(t));
+const poiIcon = (t: string, zoom: number, done = false, icon?: string) => {
+  const src = stickerSrc(t), svc = t.startsWith('svc_');
   return L.divIcon({
     className: 'mk-wrap',
     html: src
       ? stickerImg(src, done ? PLACE_DONE_CLASS : '', poiStickerPx(zoom))
-      : circleMarkHtml(emoji ?? markEmojiFor(t), t.startsWith('svc_') ? SVC_RIM : WORLD_RIM, ` mk-circle--world${done ? PLACE_DONE_CLASS : ''}`),
+      : circleMarkHtml(svc ? svcHtml(t, icon ?? svcIcon(t)) : markEmojiFor(t), svc ? SVC_RIM : WORLD_RIM, ` ${svc ? 'mk-circle--svc' : 'mk-circle--world'}${done ? PLACE_DONE_CLASS : ''}`),
   });
 };
 
 /** Vybraný bod = KVAPKA s menom (`PlaceSheet.tsx`, nákres v3). Kotva na špičke kvapky. */
 const pinIcon = (t: string, name?: string, flip = false) => L.divIcon({
   className: 'mk-wrap',
-  html: placePinHtml(stickerSrc(t) ? stickerImg(stickerSrc(t)!) : markEmojiFor(t), name, flip),
+  html: placePinHtml(stickerSrc(t) ? stickerImg(stickerSrc(t)!) : svcHtml(t), name, flip),
   iconSize: [0, 0],
 });
 
@@ -179,7 +181,7 @@ export function PoiLayer({ minZoom = POI_MIN_ZOOM, tiles = false, drawing = fals
   // Postrehy členov — načítajú sa raz za život stránky, k bodu sa párujú vzdialenosťou.
   // Bez session (alebo bez platby) je zoznam prázdny a miesto ukáže „zatiaľ nikto nič".
   const posts = usePlacePosts();
-  // 🙋 útulok, ktorý hľadá dobrovoľníkov, nesie inú značku (13. 12. 2026, `shelters.volunteers`)
+  // Útulok, ktorý hľadá dobrovoľníkov, nesie inú značku (13. 12. 2026, `shelters.volunteers`)
   const shelters = useShelters(SLUZBY_ON && tiles);
   const [sel, setSel] = useState<PlacePoint | null>(null);
   const closeSel = useCallback(() => setSel(null), []);
@@ -247,6 +249,14 @@ export function PoiLayer({ minZoom = POI_MIN_ZOOM, tiles = false, drawing = fals
     setSel({ ...near[0] });
   }, [tilePoints]);
 
+  // Miesto z odkazu (`?place=`, upozornenie, „Poslať“) nesie len druh a polohu. Keď sa mapa načíta, doplní sa z nej meno, telefón aj web —
+  // dovtedy by karta písala len „Útulok“ (22. 12. 2026).
+  useEffect(() => {
+    if (!sel || sel.name) return;
+    const hit = tilePoints.filter((p) => p.t === sel.t && p.name && Math.hypot((p.lat - sel.lat) * 111320, (p.lon - sel.lon) * 75000) < 30);
+    if (hit.length === 1) setSel({ ...hit[0] });
+  }, [tilePoints, sel]);
+
   const items = useMemo(() => {
     if (zoom < minZoom) return [];
     const bounds = map.getBounds().pad(0.2);
@@ -305,7 +315,7 @@ export function PoiLayer({ minZoom = POI_MIN_ZOOM, tiles = false, drawing = fals
             <Marker
               key={`poi-${p.t}-${p.lat}-${p.lon}`}
               position={[p.lat, p.lon]}
-              icon={poiIcon(p.t, zoom, done, p.t === 'svc_utulok' && shelterAt(shelters, p)?.volunteers ? '🙋' : undefined)}
+              icon={poiIcon(p.t, zoom, done, p.t === 'svc_utulok' && shelterAt(shelters, p)?.volunteers ? 'pridaj-cloveka' : undefined)}
               zIndexOffset={-600}   // POI nesmie prebiť trip pin ani vizuálne, ani klikom
               title={label}
               // ⚠️ Klik na značku do mapy NEPREPADNE (Leaflet `bubblingMouseEvents:false`
