@@ -126,12 +126,12 @@ export const AID_CHN: AidCard[] = [
   },
   {
     id: 'had', group: 'B', tile: '蛇',
-    title: '被蛇咬', sub: '蝰蛇',
+    title: '被蛇咬', sub: '极北蝰 (Vipera berus)',
     img: '/prva-pomoc/had-nesenie.webp', imgCap: '小型犬抱着走，不要让它走',
     fotky: [
       { src: '/prva-pomoc/vlastna-opuch-prednej-nohy-po-vretenici-1.webp', cap: '被蝰蛇咬后肿起的腿' },
-      { src: '/prva-pomoc/vretenica-samica-pieniny.webp', cap: '蝰蛇 (CC BY-SA, Charles J. Sharp)', znak: 'zle' },
-      { src: '/prva-pomoc/uzovka-hlava-zlte-skvrny.webp', cap: '草游蛇 (PD, G. Chernilevsky)', znak: 'ok' },
+      { src: '/prva-pomoc/vretenica-samica-pieniny.webp', cap: '极北蝰 Vipera berus (CC BY-SA, Charles J. Sharp)', znak: 'zle' },
+      { src: '/prva-pomoc/uzovka-hlava-zlte-skvrny.webp', cap: '草游蛇 Natrix natrix (PD, G. Chernilevsky)', znak: 'ok' },
     ],
     porovnanie: { img: '/prva-pomoc/vretenica-vs-uzovka.webp', h: '蝰蛇还是草游蛇？', l: '有毒', r: '无害', t: '蝰蛇：背上有锯齿形花纹，竖瞳。草游蛇：头后有黄色月牙形斑，圆瞳。无论哪种，都不要去抓蛇。' },
     spoznas: ['突然疼痛，迅速出现发黑的肿胀，常见于口鼻或腿', '有时能看到两个点', '无力，摇晃'],
@@ -221,7 +221,7 @@ export const AID_CHN: AidCard[] = [
     nikdy: ['热水、吹风机、用雪搓', '把发热的物体直接贴在皮肤上'],
   },
   {
-    id: 'topil', group: 'B', tile: '溺水',
+    id: 'topil', group: 'B', tile: '差点溺水',
     title: '差点溺水',
     img: '/prva-pomoc/topil-bok.webp', imgCap: '侧卧，头低，清理口腔',
     fotky: [

@@ -126,14 +126,14 @@ export const AID_KOR: AidCard[] = [
   },
   {
     id: 'had', group: 'B', tile: '뱀',
-    title: '뱀에 물렸어요', sub: '살무사',
+    title: '뱀에 물렸어요', sub: '유럽살무사',
     img: '/prva-pomoc/had-nesenie.webp', imgCap: '소형견은 안아서 옮기고 걷게 하지 마세요',
     fotky: [
-      { src: '/prva-pomoc/vlastna-opuch-prednej-nohy-po-vretenici-1.webp', cap: '살무사에 물린 뒤 부은 다리' },
-      { src: '/prva-pomoc/vretenica-samica-pieniny.webp', cap: '살무사 (CC BY-SA, Charles J. Sharp)', znak: 'zle' },
-      { src: '/prva-pomoc/uzovka-hlava-zlte-skvrny.webp', cap: '유럽풀뱀 (PD, G. Chernilevsky)', znak: 'ok' },
+      { src: '/prva-pomoc/vlastna-opuch-prednej-nohy-po-vretenici-1.webp', cap: '유럽살무사에 물린 뒤 부은 다리' },
+      { src: '/prva-pomoc/vretenica-samica-pieniny.webp', cap: '유럽살무사 (Vipera berus, CC BY-SA, Charles J. Sharp)', znak: 'zle' },
+      { src: '/prva-pomoc/uzovka-hlava-zlte-skvrny.webp', cap: '유럽풀뱀 (Natrix natrix, PD, G. Chernilevsky)', znak: 'ok' },
     ],
-    porovnanie: { img: '/prva-pomoc/vretenica-vs-uzovka.webp', h: '살무사일까, 유럽풀뱀일까?', l: '독 있음', r: '무해', t: '살무사: 등에 지그재그 무늬, 세로로 긴 눈동자. 유럽풀뱀: 머리 뒤에 노란 초승달 무늬, 둥근 눈동자. 어느 쪽이든 뱀을 잡지 마세요.' },
+    porovnanie: { img: '/prva-pomoc/vretenica-vs-uzovka.webp', h: '유럽살무사(Vipera berus)일까, 유럽풀뱀(Natrix natrix)일까?', l: '독 있음', r: '무해', t: '유럽살무사(Vipera berus): 등에 지그재그 무늬, 세로로 긴 눈동자. 유럽풀뱀(Natrix natrix): 머리 뒤에 노란 초승달 무늬, 둥근 눈동자. 어느 쪽이든 뱀을 잡지 마세요.' },
     spoznas: ['갑작스러운 통증과 빠르게 번지는 검붉은 부기(주둥이나 다리에 흔해요)', '점 두 개가 보이기도 해요', '힘이 빠지고 비틀거려요'],
     kroky: [
       '침착하세요. 뱀을 잡지 마세요. 멀리서 찍은 사진이면 충분해요.',

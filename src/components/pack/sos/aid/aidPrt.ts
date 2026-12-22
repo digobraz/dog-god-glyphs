@@ -111,15 +111,15 @@ export const AID_PRT: AidCard[] = [
     title: 'Sobreaquecimento',
     img: '/prva-pomoc/prehriatie.webp', imgCap: 'água no tórax, na barriga e nas coxas, cabeça seca',
     fotky: [{ src: '/prva-pomoc/pes-vo-vode.webp', cap: 'cão saudável na água (CC BY-SA, Chris Light)' }],
-    spoznas: ['ofega com força e não pára', 'baba-se, vomita, cambaleia', 'no pior caso convulsões e colapso'],
+    spoznas: ['ofega com força e não para', 'baba-se, vomita, cambaleia', 'no pior caso convulsões e colapso'],
     kroky: [
-      'Pára. Sombra.',
+      'Para. Sombra.',
       'Arrefece-o JÁ, com a água mais fria que tiveres (ribeiro, garrafa, mangueira). Primeiro arrefecer, depois viajar.',
       'Cão saudável e consciente: mete-o na água até ao pescoço. A cabeça sempre fora de água.',
       'Cão idoso, doente, de focinho achatado ou apático não o metas na água. Deita-lhe água por cima e abana-o com vento.',
       'Deita água no tórax, na barriga e na parte interior das coxas. A cabeça e o focinho ficam secos.',
       'Deixa-o beber aos golinhos.',
-      'Pára quando a respiração acalmar. Depois ao veterinário, mesmo que pareça bem.',
+      'Para quando a respiração acalmar. Depois ao veterinário, mesmo que pareça bem.',
     ],
     nikdy: ['não esperes pelo veterinário para começar a arrefecer', 'não o cubras com uma toalha molhada (por baixo dele pode ser)', 'não o obrigues a andar'],
     bezSignalu: 'arrefecer É o tratamento. Arrefece-o num ribeiro e depois leva-o devagar.',
@@ -192,7 +192,7 @@ export const AID_PRT: AidCard[] = [
     fotky: [{ src: '/prva-pomoc/ixodes-ricinus-samica-samec.webp', cap: 'carraça-do-ricino, Ixodes ricinus (CC BY-SA, Alan R Walker)' }],
     vet: { h: 'Diretamente ao veterinário se', pre: 'Vigia durante 3 semanas.', items: [
       'estiver apático, não comer, tiver febre', 'a urina for escura ou vermelha', 'as gengivas ou os olhos ficarem amarelos',
-    ], post: 'Na Eslováquia é muitas vezes babesiose e são questão de dias.' },
+    ], post: 'Na Eslováquia é muitas vezes babesiose e é questão de dias.' },
     kroky: [
       'Retira-a logo, não esperes até chegar a casa.',
       'Agarra-a junto à pele.',
@@ -208,7 +208,7 @@ export const AID_PRT: AidCard[] = [
     title: 'Hipotermia',
     img: '/prva-pomoc/podchladenie.webp', imgCap: 'isolamento por baixo do cão, envolve-o, garrafa quente junto ao tórax',
     fotky: [{ src: '/prva-pomoc/pes-zabaleny-v-deke.webp', cap: 'cão embrulhado numa manta (CC0)' }],
-    spoznas: ['treme, está rígido, lento', 'quando pára de tremer e fica mais fraco, é pior, não melhor'],
+    spoznas: ['treme, está rígido, lento', 'quando para de tremer e fica mais fraco, é pior, não melhor'],
     kroky: [
       'Abriga-o do vento, num sítio seco. Tira o peitoral molhado.',
       'Seca-o e deita-o sobre algo que isole (esteira, mochila).',

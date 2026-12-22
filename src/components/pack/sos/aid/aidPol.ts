@@ -251,7 +251,7 @@ export const AID_POL: AidCard[] = [
     dalsi: [{ img: '/prva-pomoc/zlomenina-deka.webp', h: 'Duży pies', t: 'na kurtkę lub koc, napnij go jak nosze, niosą dwie osoby.' }],
     spoznas: ['trzyma łapę w górze, wisi pod dziwnym kątem, puchnie', 'przy urazie kręgosłupa wlecze tylne łapy'],
     kroky: [
-      'Ostrożnie, nawet twój własny pies może cię ugryźć z bólu. Zobacz karta KAGANIEC.',
+      'Ostrożnie, nawet twój własny pies może cię ugryźć z bólu. Zobacz: karta KAGANIEC.',
       'Nie prostuj łapy ani jej nie unieruchamiaj szyną.',
       'Otwartą ranę tylko przykryj czystą szmatką.',
       'Nie pozwól mu chodzić. Małego psa noś na rękach, chorą łapę zostaw swobodnie, nic jej nie uciska. Dużego psa przesuń na kurtkę lub koc i noście go we dwoje.',
@@ -301,7 +301,7 @@ export const AID_POL: AidCard[] = [
     img: '/prva-pomoc/popalenina-chladenie.webp', imgCap: 'chłodna woda tylko na oparzone miejsce',
     kroky: [
       'Prąd: najpierw wyłącz zasilanie, dopiero potem dotknij psa.',
-      'Chłodź letnią bieżącą wodą przez 20 minut. Małego psa chłodź tylko w tym miejscu, resztę trzymaj w cieple. Woda nie na pysk.',
+      'Chłodź chłodną bieżącą wodą przez 20 minut. Małego psa chłodź tylko w tym miejscu, resztę trzymaj w cieple. Woda nie na pysk.',
       'Chemikalia: zmyj dużą ilością wody.',
       'Przykryj luźno folią spożywczą lub czystą wilgotną szmatką.',
       'Zawsze do weterynarza. Po przegryzieniu kabla nawet jeśli wygląda dobrze.',
@@ -331,7 +331,7 @@ export const AID_POL: AidCard[] = [
     ],
     vet: { h: 'Od razu do weterynarza, jeśli', items: [
       'krew w wymiocinach lub kale', 'ma odruchy wymiotne bez wymiotów i wzdęty brzuch (karta WZDĘTY BRZUCH)',
-      'wymiotuje dalej niż 4 do 6 godzin', 'jest apatyczny', 'to szczenię lub stary pies',
+      'wymiotuje dłużej niż 4 do 6 godzin', 'jest apatyczny', 'to szczenię lub stary pies',
     ] },
     lead: ['Wystarczy obserwacja: zwymiotował raz, poza tym żwawy. Podawaj wodę po trochu i daj mu odpocząć.'],
     extra: [{ h: 'Czy jest odwodniony?', t: 'Unieś skórę między łopatkami. Jeśli wraca powoli, a dziąsła są suche i lepkie, potrzebuje weterynarza. U psów z fałdami i starych patrz raczej na dziąsła.' }],
