@@ -20,7 +20,9 @@ async function uploadBlob(blob: Blob, folder: string, publicId: string): Promise
   // Strop na nahrávanie: `fetch` sám nevyprší, takže zamrznuté spojenie (tunel, uspatá appka)
   // držalo „nahrávam…“ donekonečna a tlačidlo Uložiť ostalo vypnuté. Po stope hodí chybu ako každé iné zlyhanie.
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), UPLOAD_TIMEOUT_MS);
+  // Audit 22. 12. 2026 (2. kolo): pevných 60 s utínalo väčšiu fotku na slabom signáli pri každom pokuse →
+  // strop rastie s veľkosťou (~20 kB/s), najviac 3 min.
+  const timer = setTimeout(() => ctl.abort(), Math.min(180_000, UPLOAD_TIMEOUT_MS + blob.size / 20));
   try {
     const res = await fetch(UPLOAD_URL, { method: 'POST', body: fd, signal: ctl.signal });
     if (!res.ok) {

@@ -373,6 +373,9 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
       const p = readPending();
       if (p) onSent(p);
       setFix(false); setAgain(true); setCode('');
+      // Audit 22. 12. 2026 (2. kolo): bez časovača ostalo „Poslať kód znova" po oprave adresy mŕtve.
+      if (againTimer.current) window.clearTimeout(againTimer.current);
+      againTimer.current = window.setTimeout(() => setAgain(false), RESEND_COOLDOWN_MS);
     } else {
       setErr(t(r.error === 'lost' ? 'appEntry.save.lost' : r.error === 'email' ? 'appEntry.save.badMail' : 'appEntry.err.net'));
     }

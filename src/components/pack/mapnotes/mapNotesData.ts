@@ -398,11 +398,17 @@ export async function addMapNote(n: NewMapNote): Promise<string> {
   const id = data as string;
   // Príznaky a fotka až po vzniku značky. Zlyhanie ich zápisu značku NEZRUŠÍ: bod na mape je hlavná vec.
   if (n.kind === 'parking' && (n.overnight || n.profileOff) || n.profileOff) {
-    await db.rpc('set_map_place', { p_note: id, p_overnight: !!n.overnight, p_profile_off: !!n.profileOff }).then(() => invalidatePlaceFlags(), () => undefined);
+    // Audit 22. 12. 2026 (2. kolo): `{ error }` sa predtým nečítal — voľba „neukazovať na profile"
+    // mohla ticho prepadnúť. Jeden opakovaný pokus, potom meranie (značka ostáva).
+    const setFlags = () => db.rpc('set_map_place', { p_note: id, p_overnight: !!n.overnight, p_profile_off: !!n.profileOff })
+      .then((r: { error: unknown }) => !r.error, () => false);
+    if (await setFlags() || await setFlags()) invalidatePlaceFlags();
+    else trackPack('pack_note_flags_failed', { kind: n.kind, profileOff: !!n.profileOff });
   }
   if (n.photos?.length) {
     const { rateMapPlace } = await import('./mapPlaceData');
-    await rateMapPlace({ noteId: id, paws: null, body: '', photos: n.photos }).catch(() => undefined);
+    await rateMapPlace({ noteId: id, paws: null, body: '', photos: n.photos })
+      .catch(() => { trackPack('pack_note_photos_failed', { kind: n.kind }); });
   }
   // Meranie: druh značky je to zaujímavé číslo — po flipe povie, či svorka hlási kliešte,
   // vodu alebo voľne pustené psy. Telo zápisu do analytiky NEIDE, je to text od člena.

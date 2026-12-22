@@ -304,18 +304,20 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
   const fotoRef = useRef<HTMLInputElement>(null);
   const [fotky, setFotky] = useState<Record<string, string>>({});
   const [fotoPes, setFotoPes] = useState<string | null>(null);
+  const fotoBusy = useRef(false);
   const novaFotka = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     const id = fotoPes;
-    if (!file || !id) return;
+    if (!file || !id || fotoBusy.current) return; // druhý výber počas nahrávania by spustil súbežný upload
+    fotoBusy.current = true;
     try {
       const { blob } = await compressFile(file);
       const r = await uploadExtraPhoto(blob, id, 0);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- update s .select() typy `dogs` neprepustia
-      const { data } = await (supabase as any).from('dogs').update({ cloudinary_main_url: r.secureUrl }).eq('id', id).select('id');
+      const { data, error } = await (supabase as any).from('dogs').update({ cloudinary_main_url: r.secureUrl }).eq('id', id).select('id');
       forgetPackDogs();
-      if (!data?.length) return;
+      if (error || !data?.length) throw error ?? new Error('dogs update 0 rows');
       setFotky((f) => ({ ...f, [id]: r.secureUrl }));
       const { data: { session } } = await supabase.auth.getSession();
       void fetch(`${EDGE_BASE}/generate-pdfs`, {
@@ -323,7 +325,10 @@ export function DogsHubV2({ dogs, latest, tx, chronicle }: { dogs: DogsV2Dog[]; 
         headers: { 'Content-Type': 'application/json', ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         body: JSON.stringify({ dogId: id }),
       }).catch(() => undefined);
-    } catch { /* fotka ostáva stará */ }
+    } catch {
+      // Audit 22. 12. 2026 (2. kolo): predtým ticho — človek nevedel, že fotka sa nezmenila.
+      toast(tx('heroglyph.flow.photo.uploadFailed', 'Upload failed, retry'));
+    } finally { fotoBusy.current = false; }
   };
   // `?tab=kalendar` = vstup z DOMOVa (blok Kalendár svorky) a návrat zo zvitku Prevencie.
   const [tab, setTab] = useState<'id' | 'z' | 'c' | 'k'>(() => (new URLSearchParams(window.location.search).get('tab') === 'kalendar' && CARE_ON ? 'c' : 'id'));

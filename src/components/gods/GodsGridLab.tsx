@@ -23,7 +23,7 @@ import { useT, useLang } from '@/i18n/LanguageContext';
 import { useDogyptStore } from '@/store/dogyptStore';
 import LanguagePicker from '../LanguagePicker';
 import { photoPositions, photos } from './godsData';
-import { LIVE_EDGE_BASE, EDGE_BASE, SUPABASE_ANON_KEY } from '@/lib/env';
+import { LIVE_EDGE_BASE, EDGE_BASE, SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env';
 import { WallSearchResults, matchDogs, isNameQuery, type WallSearchDog } from './wallSearch';
 import {
   NAV_R, NAV_GOLD, NAV_FRAME_BG, NAV_FRAME_BLEND, NAV_PLATE_BG, NAV_PLATE_BLEND,
@@ -303,7 +303,8 @@ const REVEAL_CDN = 'https://res.cloudinary.com/dz8lolmod/';
 function revealUrl(u: string | null): string {
   const url = safeUrl(u || '');
   if (!url) return '';
-  return url.startsWith(REVEAL_CDN) || url.startsWith(window.location.origin + '/') ? url : '';
+  // + verejné Storage nášho Supabase: heroglyf renderovaný serverom (generate-pdfs) žije tam (audit 22. 12., 2. kolo).
+  return url.startsWith(REVEAL_CDN) || url.startsWith(window.location.origin + '/') || url.startsWith(`${SUPABASE_URL}/storage/v1/object/public/`) ? url : '';
 }
 
 // Vytiahne Cloudinary public_id z uloženej secure_url (`.../image/upload/v123/tmp/<session>/main.jpg`

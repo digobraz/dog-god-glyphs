@@ -30,6 +30,8 @@ export type PackEvent =
   | 'pack_trip_add_start'  // začal zapisovať výlet
   | 'pack_trip_add_done'   // výlet zapísaný
   | 'pack_note_add'        // značka na mape
+  | 'pack_note_flags_failed' // značka vznikla, príznaky (profil/nocľah) sa nezapísali — audit 22. 12. 2026
+  | 'pack_note_photos_failed' // značka vznikla, fotky sa nepripojili
   | 'pack_wish_add'        // prianie na mape (BUDDY)
   | 'pack_wish_metoo'      // chcem tiež = kópia prania
   | 'pack_wish_done'       // splnené prianie (D1 s LOGom / D3 bez)
