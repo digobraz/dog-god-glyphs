@@ -363,7 +363,7 @@ export const chn: Partial<Dict> = {
   "welcome.cta.preparing": "正在准备你的位置……",
   "welcome.cta.forging": "正在铸造你的 HEROGLYPH……",
   "welcome.cta.enter": "进入神殿",
-  "welcome.emailHint": "谢谢你——因为有你，DOGYPT 更加毛茸茸地美好。",
+  "welcome.emailHint": "谢谢你，因为有你，DOGYPT 变得更好了。",
   "welcome.password.title": "你的账号：{email}",
   "welcome.password.placeholder": "密码（至少 8 位字符）",
   "welcome.password.confirm": "确认密码",

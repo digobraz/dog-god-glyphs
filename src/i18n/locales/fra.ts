@@ -433,7 +433,7 @@ export const fra: Partial<Dict> = {
   'welcome.cta.preparing': 'PRÉPARATION DE TA PLACE...',
   'welcome.cta.forging': 'FORGE DE TON HEROGLYPH...',
   'welcome.cta.enter': 'ENTRER PARMI LES DIEUX',
-  'welcome.emailHint': 'Ton certificat est en route — vérifie ta boîte mail.',
+  'welcome.emailHint': 'Merci, grâce à toi DOGYPT est un peu meilleur.',
 
   // ── /login — magic-link callback (Login.tsx) ──
   'login.eyebrow': 'Gardien de la porte',

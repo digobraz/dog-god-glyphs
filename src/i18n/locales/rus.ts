@@ -428,7 +428,7 @@ export const rus: Partial<Dict> = {
   'welcome.cta.preparing': 'ГОТОВИМ ТВОЁ МЕСТО...',
   'welcome.cta.forging': 'КУЁМ ТВОЙ HEROGLYPH...',
   'welcome.cta.enter': 'ВОЙТИ К БОГАМ',
-  'welcome.emailHint': 'Твой сертификат уже в пути — проверь почту.',
+  'welcome.emailHint': 'Спасибо, благодаря тебе DOGYPT стал немного лучше.',
 
   // ── /login — magic-link callback (Login.tsx) ──
   'login.eyebrow': 'Страж врат',

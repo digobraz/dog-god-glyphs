@@ -363,7 +363,7 @@ export const nld: Partial<Dict> = {
   "welcome.cta.preparing": "JOUW PLEK WORDT VOORBEREID...",
   "welcome.cta.forging": "JOUW HEROGLYPH WORDT GESMEED...",
   "welcome.cta.enter": "BETREED DE GODEN",
-  "welcome.emailHint": "Bedankt — dankzij jou is DOGYPT een stuk beter voor de honden.",
+  "welcome.emailHint": "Bedankt, dankzij jou is DOGYPT een stukje beter.",
   "welcome.password.title": "Jouw account: {email}",
   "welcome.password.placeholder": "Wachtwoord (minimaal 8 tekens)",
   "welcome.password.confirm": "Bevestig wachtwoord",

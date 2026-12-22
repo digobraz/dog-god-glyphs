@@ -363,7 +363,7 @@ export const jpn: Partial<Dict> = {
   "welcome.cta.preparing": "あなたの場所を準備中...",
   "welcome.cta.forging": "HEROGLYPHを鍛造中...",
   "welcome.cta.enter": "神々の世界へ入る",
-  "welcome.emailHint": "ありがとう — あなたのおかげで、DOGYPTはさらに毛深く良くなる。",
+  "welcome.emailHint": "ありがとう。あなたのおかげで、DOGYPTは少し良くなりました。",
   "welcome.password.title": "あなたのアカウント：{email}",
   "welcome.password.placeholder": "パスワード（最低8文字）",
   "welcome.password.confirm": "パスワードを確認",
