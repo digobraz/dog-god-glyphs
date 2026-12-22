@@ -60,7 +60,8 @@ export async function turnstileToken(action: string): Promise<string | null> {
     // Widget s `appearance: interaction-only` je neviditeľný; výzvu ukáže len pri podozrení.
     // Kontajner preto nie je display:none (výzva by sa nemala kde ukázať) — sedí dole v strede nad obsahom.
     const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647';
+    // 22. 12. 2026: 16 px od spodku sedelo políčko „Overte, že ste človek“ priamo na tlačidle POKRAČOVAŤ — teraz nad dokom.
+    box.style.cssText = 'position:fixed;left:50%;bottom:calc(max(24px, env(safe-area-inset-bottom)) + 72px);transform:translateX(-50%);z-index:2147483647';
     document.body.appendChild(box);
     let id = '';
     let done = false;

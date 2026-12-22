@@ -2,13 +2,14 @@
  *  Dovtedy mal /story vlastnú kópiu so starým CTA „Začni hrať“, bez kľúča a mapy.
  *  `base` = '' na homepage (kotvy na tej istej stránke), '/' inde (kotva vedie na homepage).
  *  Stav pásu (stuck · dark · away · sx-onphoto) určuje stránka cez `cls`, alebo ho prepína cez `ref`. */
+import { JOIN_START } from '@/lib/flowMode';
 import { forwardRef, useEffect, useRef, useState, type MouseEvent as RME } from 'react';
 import { useLang } from '@/i18n/LanguageContext';
 import { flagUrl } from '@/lib/flagUrl';
 import { WEB_LANGS } from './langs';
 import { Stores } from './Stores';
 
-const START = '/heroglyph/name';
+const START = JOIN_START;
 
 /** Doroluje na sekciu a po dobehnutí ju DOROVNÁ. Sekcie nad cieľom počas rolovania ešte rastú
  *  (dočítané obrázky, odhalenia), takže holý `scrollIntoView` skončil o kus vedľa — PSY napr.

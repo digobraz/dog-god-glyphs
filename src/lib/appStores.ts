@@ -11,7 +11,8 @@
 //    PLAY_STORE) presmeruje podľa telefónu, PC ide na `/`. Tu sa nepíšu druhýkrát.
 // ════════════════════════════════════════════════════════════════════════════
 
-export const APP_IN_STORES = false;
+// ✅ 22. 12. 2026: iPhone 1.2 (App Store) aj Android 1.2 (Google Play) sú verejne vonku.
+export const APP_IN_STORES = true;
 
 /** Kam vedie „do appky": `/get` (worker → obchod podľa telefónu), kým appka nie je vonku, webová appka. */
 export function appTarget(): { href: string; store: boolean } {

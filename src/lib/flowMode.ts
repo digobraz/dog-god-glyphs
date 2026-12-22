@@ -24,3 +24,7 @@ export const FLOW_FIRST_STEP = "/heroglyph/name";
 
 /** NOVÝ ONBOARDING `/join/*` (10. 12. 2026): rýchla registrácia, heroglyf až v appke. Zatiaľ len DEV (`.env.development`). */
 export const ONBOARD_V2 = import.meta.env.VITE_ONBOARD_V2 !== "0";   // deň D: LIVE
+
+/** VSTUP NOVÉHO ČLOVEKA (22. 12. 2026): kam vedie PRIDAJ SA na webe. Nový onboarding je hlavný (Matej 13. 12. 2026).
+ *  `/heroglyph/name` ostáva pre člena, ktorý pridáva ďalšieho psa, a pre vstup fotkou na stene (fotku už nesie). */
+export const JOIN_START = ONBOARD_V2 ? "/join/hello" : FLOW_FIRST_STEP;

@@ -12,7 +12,6 @@ import { useLang, useT } from '@/i18n/LanguageContext';
 import { callLogin, readPending, registerFreeInApp, saveLead, savePending, sendLoginCode } from '@/lib/appRegister';
 import { supabase } from '@/integrations/supabase/client';
 import { saveHuman } from '@/components/pack/profile/packProfile';
-import { appTarget } from '@/lib/appStores';
 import { IS_APP } from '@/lib/isApp';
 import { MOMENT_CSS } from '@/components/pack/moment/momentCss';
 import { B3_CSS } from '@/lib/papyrus3d';
@@ -944,7 +943,9 @@ export function OnboardFlow() {
     // pruhy, bez ainubisovej ikonky… celá obrazovka bude lapisom bez horného progresbaru"*. Materiál = momenty appky
     // (`MOMENT_CSS`: .pkm--obrad lapis, lúče, nárast odznaku so žiarou), vlastné len rozloženie. Vracia sa nižšie mimo šatu.
     const y = onb.years;
-    const tgt = IS_APP ? { href: '/login?app=1&joined=1', store: false } : appTarget();
+    // KRST JE AJ NA WEBE (22. 12. 2026, appky sú v obchodoch): appku ponúkne až Dnešný sumár — telefón „Stiahnuť appku“ + web,
+    // PC web + QR (Matej 13. 12., B + C). Predtým by odznak po zapnutí `APP_IN_STORES` poslal PC cez `/get` na úvod webu bez krstu.
+    const tgt = { href: '/login?app=1&joined=1', store: false };
     const leave = () => {
       try { localStorage.removeItem(ONB_KEY); } catch { /* */ }
       clearVstupDraft();

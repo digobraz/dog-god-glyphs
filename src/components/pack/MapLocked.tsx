@@ -18,6 +18,7 @@
 // (gradient 135°, radius 8, papyrusový rám) — lokálna kópia presných hodnôt, rovnako ako
 // to robí `TripSpotlight.tsx` / `FounderInvite.tsx`; `.btn-gold` žije v `SpiralLanding.css`
 // a globálne sa neimportuje. Dva fonty: Cinzel = identita, Space Grotesk = text.
+import { JOIN_START } from '@/lib/flowMode';
 import { Link } from 'react-router-dom';
 import { PageTopBar } from '@/components/PageTopBar';
 import { PACK_THEME, PACK_BOX, FONT_TITLE, FONT_UI } from './packTheme';
@@ -68,7 +69,7 @@ export function MapLocked({ variant }: { variant: MapLockedVariant }) {
               <Link className="mlk-cta" to="/pack">{t('pack.mapLocked.backToPack')}</Link>
             ) : (
               <>
-                <Link className="mlk-cta" to="/heroglyph/name">{t('pack.mapLocked.become')}</Link>
+                <Link className="mlk-cta" to={JOIN_START}>{t('pack.mapLocked.become')}</Link>
                 <Link className="mlk-ghost" to="/login?return=%2Fpack%2Fmap">
                   {t('pack.mapLocked.alreadyMember')}
                 </Link>

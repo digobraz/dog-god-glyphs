@@ -17,6 +17,7 @@
  *    (`?nakres` NIE — ten v appke otvára editor nákresov a stránku prekryje.)
  *  · Čísla psy/ľudia/krajiny sú živé z `get-pack-stats`.
  */
+import { JOIN_START } from '@/lib/flowMode';
 import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Seo } from '@/components/Seo';
 import AI_HEAD from '@/assets/ainubis-head.webp';
@@ -359,7 +360,7 @@ function DogTrail({ goal }: { goal: string }) {
 }
 
 /** Vstup do heroflowu — jediné CTA hlavnej stránky (FLIP 17. 11. 2026). */
-const START = '/heroglyph/name';
+const START = JOIN_START;
 
 /** Živá planétka z `/` — montuje sa až pri obrazovke a mimo nej stojí. */
 function LivePlanet({ v2, soon }: { v2?: { enter: string; href: string; find: string; hall: string; back: string; center: string }; soon?: string }) {

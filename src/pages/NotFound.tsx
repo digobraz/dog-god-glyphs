@@ -1,3 +1,4 @@
+import { JOIN_START } from '@/lib/flowMode';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SMALL_P3D_CSS, SP_PAPER, SmallTop } from "@/components/legal/smallPageKit";
 import { APP_NEW } from "@/lib/packFlags";
@@ -466,7 +467,7 @@ const NotFound = ({ lead }: { lead?: string } = {}) => {
 
         <div className="nf-actions">
           <a href="/" className="nf-cta">{tx("nf.home", "Fetch the homepage")}</a>
-          <a href="/heroglyph/name" className="nf-link">{tx("nf.join", "or become a Dogyptian →")}</a>
+          <a href={JOIN_START} className="nf-link">{tx("nf.join", "or become a Dogyptian →")}</a>
         </div>
       </main>
     </div>

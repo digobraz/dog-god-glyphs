@@ -1,3 +1,4 @@
+import { JOIN_START } from '@/lib/flowMode';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { PageTopBar } from '@/components/PageTopBar';
@@ -370,7 +371,7 @@ export default function DogShare() {
             <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, color: 'rgba(42,22,8,0.65)', margin: 0 }}>
               {t('dogPage.notFoundBody')}
             </p>
-            <a href="/heroglyph/name" className="ds-cta">{t('wall.hero.cta')}</a>
+            <a href={JOIN_START} className="ds-cta">{t('wall.hero.cta')}</a>
           </div>
         )}
 
@@ -436,7 +437,7 @@ export default function DogShare() {
                     ? t('dogPage.invitedByDog', { name: alphaName.toUpperCase(), dog: dogName.toUpperCase() })
                     : t('dogPage.invitedByFallback')}
                 </p>
-                <a href="/heroglyph/name" className="ds-cta" onClick={handleJoin}>
+                <a href={JOIN_START} className="ds-cta" onClick={handleJoin}>
                   {t('dogPage.joinUs')}
                 </a>
                 {/* ── BONES pozývajúcemu (BONES v2, sadzby sa nezverejňujú; 15. 12. 2026) — LEN pri členovi (hosť nemá profil). ⚠️ Druhý riadok je povinný:

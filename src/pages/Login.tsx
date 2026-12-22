@@ -1,3 +1,4 @@
+import { JOIN_START } from '@/lib/flowMode';
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -475,7 +476,7 @@ function WebLogin() {
   const gate = status === "missing" && !dogIdPresent && !IS_APP && (
     <p className="lg-gate">
       {t('login.gate.line')}{' '}
-      <Link to="/heroglyph/name">{t('login.gate.cta')}</Link>
+      <Link to={JOIN_START}>{t('login.gate.cta')}</Link>
     </p>
   );
 
