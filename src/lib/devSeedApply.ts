@@ -12,11 +12,11 @@ import { readDevSeed, type DevSeed } from './devSeed';
 //    Tá istá pasca čaká na každú obrazovku flow — skoro všetky si kopírujú
 //    store do lokálneho stavu (dátum, krajina, „žije?").
 //
-//    Preto sa seed vkladá tu, v tele modulu, ktorý `main.tsx` importuje
-//    STATICKY — teda skôr, než vôbec vznikne React root.
+//    Preto sa seed vkladá tu, v tele modulu, na ktorý `main.tsx` ČAKÁ
+//    (`devReady`) — teda skôr, než vôbec vznikne React root.
 //
-// ⚠️ V PRODUKCII JE TENTO SÚBOR PRÁZDNY. Telo visí na `import.meta.env.DEV`,
-//    čo Vite pri builde nahradí `false` a celú vetvu odstráni.
+// ⚠️ V PRODUKCII TENTO SÚBOR NIE JE. Od 22. 12. 2026 je za `import.meta.env.DEV`
+//    už sám import v `main.tsx` (dynamický), nielen telo nižšie.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Naleje seed do store. Volá sa raz, pred renderom. */
