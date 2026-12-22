@@ -863,7 +863,8 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
   );
   /* SÉRIA (Matej 13. 12. 2026): týždeň Po–Ne s labkami + dnešný zvitok (v1 = prvý neprečítaný v otvorenom svete). */
   const week = useMemo(() => weekStreak(Object.values(readRows)), [readRows]);
-  const todayScroll = useMemo(() => feed.find((z) => (zstate[z.id] || 0) !== 2) ?? null, [feed, zstate]);
+  // Zvitok bez textu (rozpracovaný v DB) nesmie byť „dnešný“ — karta týždňa by ponúkla ČÍTAŤ bez názvu (22. 12. 2026).
+  const todayScroll = useMemo(() => feed.find((z) => (zstate[z.id] || 0) !== 2 && !!pickText(z, lang).t) ?? null, [feed, zstate, lang]);
   /* VÝBER SVETA (Matej 5. 11. 2026, nákres `plany/nakresy/vault-vyber-sveta-2026-11-05`). Jeden rad všetkých
      zvitkov členov nikdy nedoviedol za Cestu psa: 3 svety na LIVE, všetkých 124 udalostí z prvého. Člen si svet
      vyberie, zoznam ukáže len ten svet a pri ďalšom vstupe appka ide rovno doň (pamäť zariadenia). */

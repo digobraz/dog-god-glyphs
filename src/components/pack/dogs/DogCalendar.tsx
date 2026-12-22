@@ -2,7 +2,6 @@
 //
 // Nákres `plany/nakresy/seria-zdravie-2026-12-13/build.mjs` (bloky kalTab · zdravieBlok · novy · ulozene · info · domov),
 // zadanie `plany/zadanie-seria-kalendar-2026-12-13.md` §B (Matej: *„ok postav to“*). Dáta = `dogCare.ts` (tabuľka `dog_care`).
-// Push pripomienky (ráno v deň termínu) sú ĎALŠÍ KROK — tu sa `remind_days` len ukladá.
 // Riadok termínu = P3D (2px atrament, `--p3d-lift`, r16), šuplík = spodný panel; ikonky len existujúce z `/icons/sys`.
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -17,7 +16,7 @@ import { useDemoScrolls, pickText } from '@/components/pack/vault/vaultScrolls';
 import { VAULT_CIRCLES } from '@/components/pack/vault/circles';
 import {
   CARE_KINDS, CARE_REMINDS, CARE_REPEATS, CARE_SCROLLS, addCare, daysUntil, deleteCare, doneCare, downloadIcs, googleUrl, icsText,
-  parseYmd, useDogCare, ymd, type CareKind, type CareRow,
+  livingCare, parseYmd, useDogCare, ymd, type CareKind, type CareRow,
 } from './dogCare';
 
 const T = PACK_THEME;
@@ -109,7 +108,13 @@ function useCareText(tx: Tx, dogs: CareDog[]) {
     return n.length > 1 ? `${n.slice(0, -1).join(', ')} ${tx('pack.care.and', 'and')} ${n[n.length - 1]}` : n[0] || '';
   };
   const when = (n: number) => (n < 0 ? tx('pack.care.overdue', 'overdue') : n === 0 ? tx('pack.care.today', 'today') : n === 1 ? tx('pack.care.tomorrow', 'tomorrow') : tx('pack.care.inDays', 'in {n} days').replace('{n}', String(n)));
-  return { kindName, title, sub, names, when };
+  /** Kedy AINUBIS pripomenie: v deň termínu celou vetou, vopred podľa voľby; po termíne už nič nesľubuje. */
+  const reminder = (r: CareRow, onDay: string) => {
+    if (daysUntil(r.due_date) < r.remind_days) return '';
+    const o = CARE_REMINDS.find((x) => x.d === r.remind_days);
+    return !r.remind_days || !o ? onDay : `${tx('pack.care.remind', 'Remind me')}: ${tx(`pack.care.rem.${o.key}`, o.en)}.`;
+  };
+  return { kindName, title, sub, names, when, reminder };
 }
 
 function CareItem({ r, dogs, tx, onOpen, onInfo, done }: { r: CareRow; dogs: CareDog[]; tx: Tx; onOpen: () => void; onInfo?: () => void; done?: boolean }) {
@@ -142,7 +147,7 @@ function ExportButtons({ r, dogs, tx }: { r: CareRow; dogs: CareDog[]; tx: Tx })
     <>
       <div className="dc-two">
         <a className="pk-b3 pk-b3--paper" href={googleUrl(ttl, det, r)} target="_blank" rel="noopener noreferrer">Google</a>
-        <button type="button" className="pk-b3 pk-b3--paper" onClick={() => downloadIcs(ttl, icsText(ttl, det, r))}>{tx('pack.care.iphone', 'iPhone and others')}</button>
+        <button type="button" className="pk-b3 pk-b3--paper" onClick={() => { void downloadIcs(ttl, icsText(ttl, det, r)); }}>{tx('pack.care.iphone', 'iPhone and others')}</button>
       </div>
       <p className="dc-small">{tx('pack.care.exportSub', 'One event with repeats for all the dogs. Google opens a ready event, iPhone and others get an .ics file.')}</p>
     </>
@@ -216,7 +221,7 @@ function NewSheet({ dogs, tx, onClose, onSaved }: { dogs: CareDog[]; tx: Tx; onC
 }
 
 function ViewSheet({ r, dogs, tx, saved, onClose, onChanged }: { r: CareRow; dogs: CareDog[]; tx: Tx; saved: boolean; onClose: () => void; onChanged: () => void }) {
-  const { title, names, sub } = useCareText(tx, dogs);
+  const { title, names, sub, reminder } = useCareText(tx, dogs);
   const [busy, setBusy] = useState(false);
   const run = async (f: () => Promise<boolean>) => { setBusy(true); const ok = await f(); setBusy(false); if (ok) onChanged(); };
   const line = [title(r), names(r.dog_ids), fmtDay(r.due_date), sub(r)].filter(Boolean).join(' · ');
@@ -228,7 +233,7 @@ function ViewSheet({ r, dogs, tx, saved, onClose, onChanged }: { r: CareRow; dog
         <div className="dc-ok">
           <img src="/icons/sys/zvoncek.webp" alt="" draggable={false} />
           <h3>{saved ? tx('pack.care.saved', 'Saved') : title(r)}</h3>
-          <p>{saved ? <>{line}.<br />{tx('pack.care.savedSub', 'AINUBIS will remind you on the morning of the due date, for all of them at once.')}</> : line}</p>
+          <p>{saved ? <>{line}.<br />{reminder(r, tx('pack.care.savedSub', 'AINUBIS will remind you on the morning of the due date, for all of them at once.'))}</> : line}</p>
         </div>
         <span className="dc-eb" style={{ textAlign: 'center' }}>{tx('pack.care.toPhone', 'Want it in your phone calendar too?')}</span>
         <ExportButtons r={r} dogs={dogs} tx={tx} />
@@ -280,15 +285,15 @@ export function DogCalendar({ dogs, tx }: { dogs: CareDog[]; tx: Tx }) {
   const alive = useMemo(() => dogs.filter((d) => d.life_status !== 'deceased'), [dogs]);
   const { rows, reload } = useDogCare();
   const [sheet, setSheet] = useState<Sheet>(null);
-  const { title, names, when } = useCareText(tx, dogs);
+  const { title, names, when, reminder } = useCareText(tx, dogs);
   useEffect(() => { void reload(); }, [reload]);
 
-  const open = (rows ?? []).filter((r) => !r.done_at);
+  const open = livingCare((rows ?? []).filter((r) => !r.done_at), dogs);
   const done = (rows ?? []).filter((r) => r.done_at).sort((a, b) => (b.done_at || '').localeCompare(a.done_at || '')).slice(0, 5);
   const first = open[0];
   const solo = alive.length === 1;
   const aiText = first
-    ? `${names(first.dog_ids)}: ${title(first)} ${when(daysUntil(first.due_date))}. ${tx('pack.care.aiRemind', 'I will remind you on the morning of the due date.')}`
+    ? `${names(first.dog_ids)}: ${title(first)} ${when(daysUntil(first.due_date))}. ${reminder(first, tx('pack.care.aiRemind', 'I will remind you on the morning of the due date.'))}`.trim()
     : tx('pack.care.aiEmpty', 'No date yet. Add ticks, deworming or vaccination and I will remind you on the morning of the due date.');
   const infoKinds: CareKind[] = ['ticks', 'deworm', 'vaccine'];
 
@@ -325,7 +330,7 @@ export function DogCalendar({ dogs, tx }: { dogs: CareDog[]; tx: Tx }) {
 export function CareHome({ dogs, tx }: { dogs: CareDog[]; tx: Tx }) {
   const navigate = useNavigate();
   const { rows } = useDogCare();
-  const soon = (rows ?? []).filter((r) => !r.done_at && daysUntil(r.due_date) <= 30).slice(0, 3);
+  const soon = livingCare((rows ?? []).filter((r) => !r.done_at && daysUntil(r.due_date) <= 30), dogs).slice(0, 3);
   if (!soon.length) return null;
   const go = () => navigate(CARE_TAB_URL);
   return (

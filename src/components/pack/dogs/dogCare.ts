@@ -2,10 +2,11 @@
 //
 // Tabuľka `dog_care` (migrácia 20261213): jeden riadok = jeden termín pre VIAC psov naraz. Je o PSOCH, nie o človeku
 // (lock identita-cislo.md). NIE `dog_events` — ten je append-only, termín sa musí dať odškrtnúť a zmazať.
-// Push pripomienky sú ĎALŠÍ KROK; `remind_days` sa tu len ukladá.
+// Pripomienku posiela `notify-push` (druh `care_due`, výber v DB `care_due_events()`, migrácia 20270116).
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getSessionUser } from '@/lib/sharedFetch';
+import { shareFile } from '@/lib/shareFile';
 
 // `dog_care` nie je v generovanom `types.ts` (zosnímaný z LIVE, kde tabuľka ešte nie je) — rovnaké riešenie ako `dogEvents.ts`.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -102,12 +103,27 @@ export async function addCare(input: Omit<CareRow, 'id' | 'done_at' | 'created_a
   return data as CareRow;
 }
 
-/** Hotové: termín dostane `done_at`; opakovaný termín rovno založí ďalší (o `repeat_months` od pôvodného dátumu). */
+/** Ďalší termín opakovania: rytmus pôvodného dátumu, ale vždy až PO dnešku — odškrtnutie po pol roku nesmie
+ *  založiť termín, ktorý je hneď zase po termíne. Ráta sa z pôvodného dátumu (31. 1. → 28. 2. → 31. 3.). */
+export const nextDue = (r: Pick<CareRow, 'due_date' | 'repeat_months'>, today = ymd(new Date())): string | null => {
+  if (!r.repeat_months) return null;
+  for (let k = 1; ; k++) { const d = addMonths(r.due_date, r.repeat_months * k); if (d > today) return d; }
+};
+
+/** Termíny bez psov za dúhovým mostom: zo spoločného zmizne, termín len pre neho sa neukáže vôbec. */
+export function livingCare<T extends Pick<CareRow, 'dog_ids'>>(rows: T[], dogs: { id: string; life_status?: string | null }[]): T[] {
+  const gone = new Set(dogs.filter((d) => d.life_status === 'deceased').map((d) => d.id));
+  if (!gone.size) return rows;
+  return rows.map((r) => ({ ...r, dog_ids: r.dog_ids.filter((id) => !gone.has(id)) })).filter((r) => r.dog_ids.length > 0);
+}
+
+/** Hotové: termín dostane `done_at`; opakovaný termín rovno založí ďalší (`nextDue`). */
 export async function doneCare(r: CareRow): Promise<boolean> {
   const { error } = await sb.from('dog_care').update({ done_at: new Date().toISOString() }).eq('id', r.id);
   if (error) return false;
-  if (r.repeat_months) {
-    await addCare({ dog_ids: r.dog_ids, kind: r.kind, label: r.label, due_date: addMonths(r.due_date, r.repeat_months), repeat_months: r.repeat_months, remind_days: r.remind_days });
+  const next = nextDue(r);
+  if (next) {
+    await addCare({ dog_ids: r.dog_ids, kind: r.kind, label: r.label, due_date: next, repeat_months: r.repeat_months, remind_days: r.remind_days });
   }
   changed();
   return true;
@@ -148,11 +164,6 @@ export function icsText(title: string, details: string, r: Pick<CareRow, 'id' | 
   ].join('\r\n');
 }
 
-/** Stiahne .ics (Blob) — iPhone a iné kalendáre. */
-export function downloadIcs(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url; a.download = `${name.replace(/[^\p{L}\p{N}-]+/gu, '-').slice(0, 40) || 'termin'}.ics`;
-  document.body.appendChild(a); a.click(); a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
+/** Odovzdá .ics — iPhone a iné kalendáre. V appke systémový hárok, na webe stiahnutie (`<a download>` v appke neurobí nič). */
+export const downloadIcs = (name: string, text: string): Promise<boolean> =>
+  shareFile(new Blob([text], { type: 'text/calendar;charset=utf-8' }), `${name.replace(/[^\p{L}\p{N}-]+/gu, '-').slice(0, 40) || 'termin'}.ics`).catch(() => false);
