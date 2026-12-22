@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDogyptStore, newExtraDog, type ExtraDog } from '@/store/dogyptStore';
 import { PageTopBar } from '@/components/PageTopBar';
 import { DateDropdowns } from '@/components/DateDropdowns';
+import { MIN_DOG_YEAR } from '@/lib/dogAge';
 import { countryFlag, countryISO2 } from '@/lib/countryGeo';
 import { FlagCircle } from '@/components/pack/FlagCircle';
 import { countryLabel } from '@/lib/countryOptions';
@@ -602,7 +603,7 @@ export function DogsScreen() {
                 month: t('heroglyph.flow.dogs.phMonth'),
                 year: t('heroglyph.flow.dogs.phYear'),
               }}
-              minYear={currentYear - 25}
+              minYear={MIN_DOG_YEAR}
               maxYear={currentYear}
               maxDate={today}
               skin="pale"
@@ -623,7 +624,7 @@ export function DogsScreen() {
                     month: t('heroglyph.flow.dogs.phMonth'),
                     year: t('heroglyph.flow.dogs.phYear'),
                   }}
-                  minYear={currentYear - 25}
+                  minYear={open.birthday ? parseBd(open.birthday).y : MIN_DOG_YEAR}
                   maxYear={currentYear}
                   maxDate={today}
                   skin="pale"

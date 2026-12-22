@@ -51,7 +51,7 @@ import { DIARY_FIELDS, DIARY_KIND_BY_FIELD, asDiaryValue, isPlanDay } from '@/co
 import { readTriplist } from '@/components/pack/triplist/triplist';
 import { readLocalTrails } from '@/components/pack/tripShared';
 import { readStringSet, PACK_KEYS } from '@/lib/packStore';
-import { computeAge } from '@/lib/dogAge';
+import { MIN_DOG_YEAR, computeAge } from '@/lib/dogAge';
 import { useLang } from '@/i18n/LanguageContext';
 import { APP_NEW } from '@/lib/packFlags';
 import { HandCheck } from '@/components/pack/HandIcons';
@@ -1081,7 +1081,7 @@ function LifeGrid({
   const by = parseInt(s?.birthdayYear || '', 10) || row.birth_year || 0;
   const bm = parseInt(s?.birthdayMonth || '', 10) || 1;
   const bd = parseInt(s?.birthdayDay || '', 10) || 1;
-  const birth = by >= 1990 ? new Date(by, bm - 1, bd) : null;
+  const birth = by >= MIN_DOG_YEAR ? new Date(by, bm - 1, bd) : null;
 
   // Koniec osi: živý pes → dnes, pes po smrti → deň úmrtia. Mriežka psa, ktorý
   // odišiel, sa nesmie ďalej plniť — bol by to čas, ktorý nikto nežil.

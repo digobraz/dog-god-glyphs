@@ -4,6 +4,11 @@
 // hlavne poistka na deceased psa bez dátumu úmrtia (viď `awaitingDeathDate`).
 // ============================================================================
 
+/** NAJSTARŠÍ ROK PSA (narodenie aj odchod) pre všetky rolety a výpočty. 22. 12. 2026, Matej: *„čo ak mal človek psa
+ *  v mladosti?“* — dovtedy „dnes − 25“ a odchod od 1990, takže pes z detstva sa zapísať nedal. Rovnaký spodok ako rok
+ *  majiteľa. Server drží to isté číslo: create-checkout, save-checkout-draft, get-grid-dogs. */
+export const MIN_DOG_YEAR = 1930;
+
 export interface DogAge {
   years: number;
   months: number;
@@ -28,7 +33,7 @@ export function computeAge(
   asOf?: Date,           // deceased pes → vek zamrzne k dátumu úmrtia
 ): DogAge | null {
   const y = parseInt(selections?.birthdayYear || '', 10) || fallbackYear || 0;
-  if (!y || y < 1990) return null;
+  if (!y || y < MIN_DOG_YEAR) return null;
   // Chýbajúci mesiac/deň sa NEDOSADZUJE 1. 1. (audit 30. 10. 2026: pes narodený „v roku 2020" by mal vek až o rok
   // väčší a „dni nažive" posunuté o pol roka). Neznámy mesiac = stred roka (júl), neznámy deň = 15. — chyba je
   // najviac pol roka resp. pol mesiaca na obe strany, nie jeden smer.

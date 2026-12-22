@@ -12,6 +12,7 @@ import { useDogyptStore } from '@/store/dogyptStore';
 import { PageTopBar } from '@/components/PageTopBar';
 import hekthorImg from '@/assets/hekthor.png';
 import { DateDropdowns } from '@/components/DateDropdowns';
+import { MIN_DOG_YEAR } from '@/lib/dogAge';
 import { useT } from '@/i18n/LanguageContext';
 import { LifeStatusPick, DeathDateModal } from '@/components/screens/lifeStatusPick';
 import { useFlowKeyboardFix } from '@/hooks/useFlowKeyboardFix';
@@ -91,7 +92,7 @@ export function NameScreen() {
   const initialName = storedDogName || '';
   const today = new Date();
   const currentYear = today.getFullYear();
-  const minYear = currentYear - 25;
+  const minYear = MIN_DOG_YEAR;
   const maxYear = currentYear;
 
   const stored = {

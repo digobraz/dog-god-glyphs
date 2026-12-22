@@ -15,8 +15,8 @@ import { sizedUrl } from '@/services/cloudinaryService';
 import { useDemoScrolls, pickText } from '@/components/pack/vault/vaultScrolls';
 import { VAULT_CIRCLES } from '@/components/pack/vault/circles';
 import {
-  CARE_KINDS, CARE_REMINDS, CARE_REPEATS, CARE_SCROLLS, addCare, daysUntil, deleteCare, doneCare, downloadIcs, googleUrl, icsText,
-  livingCare, parseYmd, useDogCare, ymd, type CareKind, type CareRow,
+  CARE_KINDS, CARE_REMINDS, CARE_REPEATS, CARE_SCROLLS, addCare, daysUntil, deleteCare, doneCare, googleUrl, icsUrl,
+  livingCare, openIcs, parseYmd, useDogCare, ymd, type CareKind, type CareRow,
 } from './dogCare';
 
 const T = PACK_THEME;
@@ -147,7 +147,7 @@ function ExportButtons({ r, dogs, tx }: { r: CareRow; dogs: CareDog[]; tx: Tx })
     <>
       <div className="dc-two">
         <a className="pk-b3 pk-b3--paper" href={googleUrl(ttl, det, r)} target="_blank" rel="noopener noreferrer">Google</a>
-        <button type="button" className="pk-b3 pk-b3--paper" onClick={() => { void downloadIcs(ttl, icsText(ttl, det, r)); }}>{tx('pack.care.iphone', 'iPhone and others')}</button>
+        <button type="button" className="pk-b3 pk-b3--paper" onClick={() => openIcs(icsUrl(ttl, det, r))}>{tx('pack.care.iphone', 'iPhone and others')}</button>
       </div>
       <p className="dc-small">{tx('pack.care.exportSub', 'One event with repeats for all the dogs. Google opens a ready event, iPhone and others get an .ics file.')}</p>
     </>

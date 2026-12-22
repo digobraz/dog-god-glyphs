@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { DateDropdowns } from '@/components/DateDropdowns';
+import { MIN_DOG_YEAR } from '@/lib/dogAge';
 // Farebné kresby z továrne ikon (Matej 17. 11. 2026: „pôjdu tam nové farebné, už máme v továrni“) —
 // okná „Žijúca legenda“ a „Psí anjel“ zapisujú priamo tieto súbory.
 const legendIconUrl = '/icons/sys/zivuca-legenda.webp';
@@ -38,9 +39,6 @@ import { useT } from '@/i18n/LanguageContext';
 //    len čiernu; inkoust voľby je lapisový (`PICK_INK.lapis`) a filter by ho
 //    iba približoval. → pamäť `feedback_filter_aproximuje_masku_farbu_presne`
 // ════════════════════════════════════════════════════════════════════════════
-
-/** Najstarší rok v ponuke dátumu odchodu — tá istá hodnota ako v IntroScreen. */
-const MIN_DEATH_YEAR = 1990;
 
 export type LifeStatus = 'alive' | 'deceased';
 
@@ -207,7 +205,7 @@ export function DeathDateModal({
             day={d}
             month={m}
             year={y}
-            minYear={MIN_DEATH_YEAR}
+            minYear={MIN_DOG_YEAR}
             maxYear={now.getFullYear()}
             maxDate={now}
             onChange={(nd, nm, ny) => { setD(nd); setM(nm); setY(ny); }}

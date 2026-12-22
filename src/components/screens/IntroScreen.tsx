@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button';
 import { useDogyptStore } from '@/store/dogyptStore';
 import { PageTopBar } from '@/components/PageTopBar';
 import { DateDropdowns } from '@/components/DateDropdowns';
+import { MIN_DOG_YEAR } from '@/lib/dogAge';
 import introMedallionImg from '@/assets/intro-medallion.webp';
 import legendIconUrl from '@/assets/legend-icon.svg';
 import angelIconUrl from '@/assets/angel-icon.svg';
 import { useT } from '@/i18n/LanguageContext';
 import { track } from '@/lib/analytics';
 
-const MIN_DEATH_YEAR = 1990;
 
 
 // ── /heroglyph/intro — dedikačný predkrok (nepočítaný)
@@ -318,7 +318,7 @@ export function IntroScreen() {
                 day={d}
                 month={m}
                 year={y}
-                minYear={MIN_DEATH_YEAR}
+                minYear={MIN_DOG_YEAR}
                 maxYear={now.getFullYear()}
                 maxDate={now}
                 onChange={(nd, nm, ny) => { setD(nd); setM(nm); setY(ny); }}

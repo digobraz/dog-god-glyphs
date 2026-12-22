@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getSessionUser } from '@/lib/sharedFetch';
-import { shareFile } from '@/lib/shareFile';
+import { IS_APP } from '@/lib/isApp';
+import { openExternal } from '@/lib/appLinks';
 
 // `dog_care` nie je v generovanom `types.ts` (zosnímaný z LIVE, kde tabuľka ešte nie je) — rovnaké riešenie ako `dogEvents.ts`.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -148,22 +149,12 @@ export function googleUrl(title: string, details: string, r: Pick<CareRow, 'due_
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
 
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-export function icsText(title: string, details: string, r: Pick<CareRow, 'id' | 'due_date' | 'repeat_months' | 'remind_days'>): string {
-  const rule = rrule(r.repeat_months);
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DOGYPT//Kalendar svorky//EN', 'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    `UID:${r.id}@dogypt.com`, `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${compact(r.due_date)}`, `DTEND;VALUE=DATE:${nextDay(r.due_date)}`,
-    `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(details)}`,
-    ...(rule ? [`RRULE:${rule}`] : []),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, `TRIGGER:${r.remind_days ? `-P${r.remind_days}D` : 'PT0S'}`, 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR',
-  ].join('\r\n');
+/** iPhone a iné: adresa udalosti, z ktorej telefón otvorí rovno „Pridať do kalendára“ (Worker `scripts/cloudflare/ics.js`).
+ *  Súbor .ics cez zdieľanie iPhone do kalendára neponúkne, len do Súborov (overené 22. 12. 2026). */
+const ICS_BASE = (import.meta.env.VITE_APP_UPDATE_BASE as string) || 'https://dogypt.com';
+export function icsUrl(title: string, details: string, r: Pick<CareRow, 'id' | 'due_date' | 'repeat_months' | 'remind_days'>): string {
+  const q = new URLSearchParams({ i: r.id, d: r.due_date, r: String(r.remind_days), t: title, n: details });
+  if (r.repeat_months) q.set('m', String(r.repeat_months));
+  return `${ICS_BASE}/api/ics?${q.toString()}`;
 }
-
-/** Odovzdá .ics — iPhone a iné kalendáre. V appke systémový hárok, na webe stiahnutie (`<a download>` v appke neurobí nič). */
-export const downloadIcs = (name: string, text: string): Promise<boolean> =>
-  shareFile(new Blob([text], { type: 'text/calendar;charset=utf-8' }), `${name.replace(/[^\p{L}\p{N}-]+/gu, '-').slice(0, 40) || 'termin'}.ics`).catch(() => false);
+export const openIcs = (url: string) => { if (IS_APP) openExternal(url); else window.location.assign(url); };

@@ -3,6 +3,7 @@ import { useT } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { DateDropdowns } from '@/components/DateDropdowns';
+import { MIN_DOG_YEAR } from '@/lib/dogAge';
 import { PACK_THEME, VEIL_CSS } from '@/components/pack/packTheme';
 import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
 import { getSessionUser } from '@/lib/sharedFetch';
@@ -73,7 +74,7 @@ export function MemorialControl({ dogId, dogName, isDeceased, deathDate, birthYe
 
   if (!open) return null;
 
-  const minYear = birthYear && birthYear >= 1990 ? birthYear : 1990;
+  const minYear = birthYear && birthYear >= MIN_DOG_YEAR ? birthYear : MIN_DOG_YEAR;
 
   const save = async () => {
     setSaving(true);
