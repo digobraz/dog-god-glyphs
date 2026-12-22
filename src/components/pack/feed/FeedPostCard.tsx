@@ -150,7 +150,7 @@ export function FeedPostCard({ post, name, avatar, onOpen, authorN = null, mine 
       )}
       <div className="pfp-acts">
         <button type="button" className={soc.likes > 0 || soc.liked ? undefined : 'fd'} onClick={() => mark('like')} aria-pressed={soc.liked} aria-label={tx('pack.feed.act.like', 'Like')}>
-          <LikeMark on={soc.liked} n={soc.likes} />{soc.likes > 0 && soc.likes}
+          <LikeMark on={soc.liked} />{soc.likes > 0 && soc.likes}
         </button>
         <button type="button" className={soc.comments > 0 ? undefined : 'fd'} onClick={() => onOpen(post)} aria-label={tx('pack.post.comment', 'Comment')}>
           <CommentMark n={soc.comments} />{soc.comments > 0 && soc.comments}

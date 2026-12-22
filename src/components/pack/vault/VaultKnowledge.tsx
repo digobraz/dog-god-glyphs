@@ -374,7 +374,7 @@ export function VaultKnowledge({ scrolls, lang, avatarUrl, dogUrl, avatarInitial
         {/* HORNÝ RAD = ten istý ako TRIPSTATS (Matej 11. 11. 2026): AINUBIS vľavo, šípka v strede, ikonky vpravo
             na osi ostatných obrazoviek. Lepí sa hore, čiaru dostane až pri rolovaní (`data-scrolled`, ainubis/3d/znalosti.ts). */}
         <div className="vkw-top" ref={topRef}>
-          <PackTopRow onBack={onClose} backLabel={u.back} />
+          <PackTopRow backTone="ainubis" onBack={onClose} backLabel={u.back} />
         </div>
         <div className="zv-wrap pk-stage vk vkw">
           <div className="vkw-wall">

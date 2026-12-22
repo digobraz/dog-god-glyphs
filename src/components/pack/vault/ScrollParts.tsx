@@ -516,7 +516,7 @@ export function ScrollActions({ id, lang, onTalk, lock, onShare }: {
       <button type="button" data-k="like" className={`zv-act${liked ? ' is-on' : ''}`} onClick={lock ?? (() => toggleLiked(id))} aria-label={u.like}>
         {/* LABKA, nie srdce — Matej 26. 10. pri FEEDe: lajk = labka všade, DOGSCROLL = „to isté, len v inom priečinku“
             (prebíja 4. 10. „dajme srdiečko“; nákres plany/nakres-feed-2026-10-26.html). */}
-        <LikeIc size={20} on={liked} n={likes} color={AINUBIS.cyan} /><span className="zv-n">{likes}</span>
+        <LikeIc size={20} on={liked} color={AINUBIS.cyan} /><span className="zv-n">{likes}</span>
       </button>
       {/* PORADIE VŠADE: labka · komentár · ☆ (Matej 26. 10. 2026, lock architektura-pack §4.2). */}
       <button type="button" data-k="talk" className={`zv-act${talk > 0 ? ' is-on' : ''}`} onClick={lock ?? onTalk} aria-label={u.talk}>
@@ -1032,7 +1032,7 @@ export function ScrollView({ z: listZ, all, lang, focus, onClose, onOpen, onUse,
                   {/* Lajk komentára s počtom od všetkých (`post_marks`). */}
                   <div className="zv-crow">
                     <button type="button" className={`zv-clike${c.liked ? ' is-on' : ''}`} onClick={() => toggleTalkLike(z.id, i)} aria-label={u.like}>
-                      <LikeIc size={16} on={!!c.liked} n={c.likes ?? (c.liked ? 1 : 0)} color={AINUBIS.cyan} />{c.likes ?? (c.liked ? 1 : 0)}
+                      <LikeIc size={16} on={!!c.liked} color={AINUBIS.cyan} />{c.likes ?? (c.liked ? 1 : 0)}
                     </button>
                     {/* Mazanie VLASTNÉHO komentára (Matej 6. 10.: „musí to fungovať"). Dva kroky
                         priamo v riadku — systémové okno `confirm()` by zablokovalo appku. */}

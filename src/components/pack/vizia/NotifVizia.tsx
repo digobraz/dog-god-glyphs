@@ -47,7 +47,7 @@ export default function NotifVizia({ kind, onLeave }: { kind: ViziaKind; onLeave
           <h3 className="ntf-sec ntf-vz-ms">{tx('pack.vizia.at', 'at {n} dogs').replace('{n}', g.ms.toLocaleString(intlLocale(lang)))}</h3>
           {g.list.map((r) => (
             <Card key={r.postId} r={r} more={more} onOpen={() => setOpen(r)}
-              right={<><span><LikeMark on={r.liked} n={r.likes} />{r.likes}</span><span><CommentMark n={r.comments} />{r.comments}</span></>} />
+              right={<><span><LikeMark on={r.liked} />{r.likes}</span><span><CommentMark n={r.comments} />{r.comments}</span></>} />
           ))}
         </Fragment>
       ));
@@ -57,7 +57,7 @@ export default function NotifVizia({ kind, onLeave }: { kind: ViziaKind; onLeave
       <Card key={r.postId} r={r} more={more} onOpen={() => setOpen(r)}
         right={kind === 'done' && r.doneAt
           ? <span className="ntf-vz-date">{new Date(r.doneAt).toLocaleDateString(intlLocale(lang))}</span>
-          : <><span><LikeMark on={r.liked} n={r.likes} />{r.likes}</span><span><CommentMark n={r.comments} />{r.comments}</span></>} />
+          : <><span><LikeMark on={r.liked} />{r.likes}</span><span><CommentMark n={r.comments} />{r.comments}</span></>} />
     ));
   };
 
