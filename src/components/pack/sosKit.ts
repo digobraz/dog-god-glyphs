@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { FOUND_ON, SOS_ON } from '@/lib/env';
-import { foundFeed, type FoundFeedRow } from '@/lib/found';
+import { foundFeed, foundMine, type FoundFeedRow, type FoundMineRow } from '@/lib/found';
 import { sosActive, sosRecentFound, lostShare, lostUrl, type SosActiveRow, type SosFoundRow } from '@/lib/sos';
 import { intlLocale } from '@/i18n/bcp47';
 import { toast } from '@/hooks/use-toast';
@@ -119,6 +119,22 @@ export function useFoundFeed(): FoundFeedRow[] {
     window.addEventListener(EVT, load);
     const { data: sub } = supabase.auth.onAuthStateChange((ev) => { if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN') load(); });
     return () => { alive = false; sub.subscription.unsubscribe(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener(EVT, load); };
+  }, []);
+  return rows;
+}
+
+/** Moje aktívne nálezy (22. 12. 2026): karta „Podarilo sa?“ vo FEEDe, kým ju nálezca nezatvorí. */
+export function useFoundMine(): FoundMineRow[] {
+  const [rows, setRows] = useState<FoundMineRow[]>([]);
+  useEffect(() => {
+    if (!FOUND_ON) return;
+    let alive = true;
+    const load = () => { void supabase.auth.getSession()
+      .then(({ data }) => (data.session ? foundMine() : []))
+      .then((r) => { if (alive) setRows(r ?? []); }).catch(() => {}); };
+    load();
+    window.addEventListener(EVT, load);
+    return () => { alive = false; window.removeEventListener(EVT, load); };
   }, []);
   return rows;
 }

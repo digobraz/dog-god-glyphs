@@ -117,8 +117,7 @@ export const FOUND_TEXTS = {
   'pack.sos.found.home.2': T('Have the chip read', 'Nechaj prečítať čip', 'Nech si přečíst čip'),
   'pack.sos.found.home.2t': T('There is a number on the chip. A vet finds the owner in the register by it.', 'Na čipe je číslo. Veterinár podľa neho nájde majiteľa v registri.', 'Na čipu je číslo. Veterinář podle něj najde majitele v registru.'),
   'pack.sos.found.home.3': T('Call the municipality', 'Zavolaj obec', 'Zavolej obec'),
-  // ⚠️ PRED OSTRÝM ZAPNUTÍM `FOUND_ON`: overiť zákonný základ tvrdenia „obec sa má postarať o túlavého psa“
-  //    (SK zákon 282/2002 Z. z., CZ zákon 246/1992 Sb. + občiansky zákonník §1051). Text zatiaľ ostáva.
+  // Overené 22. 12. 2026: SR § 22 zákona 39/2007 Z. z. (obec zabezpečuje odchyt a prevezme zviera od nálezcu), ČR občiansky zákonník § 1058 a nasl. (nález sa oznamuje obci).
   'pack.sos.found.home.3t': T('Stray dogs are the municipality\'s job. Say where the dog is and what state it is in. Also ask them to announce it on the local radio.', 'Túlavým psom sa má postarať obec. Povedz, kde je a v akom je stave. Požiadaj ju aj o vyhlásenie v obecnom rozhlase.', 'O toulavé psy se má postarat obec. Řekni, kde je a v jakém je stavu. Požádej ji i o vyhlášení v obecním rozhlase.'),
   'pack.sos.found.home.3sk': T('Local authority · City police 159', 'Obecný úrad · Mestská polícia 159', 'Obecní úřad · Městská policie 159'),
   'pack.sos.found.home.3cz': T('Local authority · City police 156', 'Obecný úrad · Mestská polícia 156', 'Obecní úřad · Městská policie 156'),

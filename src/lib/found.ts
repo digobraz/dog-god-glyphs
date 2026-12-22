@@ -62,6 +62,11 @@ export const foundMatchLost = async (lat: number, lng: number): Promise<FoundMat
 /** Nálezy v okolí MOJEJ aktívnej straty (poloha sa berie zo straty na serveri, nie od klienta). */
 export const foundNear = (lostId: string) => call<FoundNearRow[]>('found_near', { p_lost: lostId });
 export const foundFeed = () => call<FoundFeedRow[]>('found_feed');
+export interface FoundMineRow { id: string; photo_url: string | null; place_label: string | null; created_at: string }
+/** Moje aktívne nálezy: nálezca svoj nález nájde vo FEEDe a zatvorí ho, keď je pes v bezpečí. */
+export const foundMine = () => call<FoundMineRow[]>('found_mine');
+/** Zatvorenie z FEEDu: člena overí server podľa prihlásenia, token z vyhlásenia netreba. */
+export const foundCloseMine = (id: string) => edge<{ ok: boolean }>({ action: 'close', id });
 /** Telefón nálezcu (`null` = nenechal). Edge `found-dog` (JWT povinný, 10/24 h): len po `foundClaim` na tej istej dvojici, 3 nálezy na stratu. */
 export const foundPhone = async (foundId: string, lostId: string): Promise<string | null> =>
   (await edge<{ ok: boolean; phone: string | null }>({ action: 'phone', found: foundId, lost: lostId })).phone ?? null;

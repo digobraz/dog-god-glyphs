@@ -13,8 +13,8 @@ import { useNavigate } from 'react-router-dom';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import { sizedUrl } from '@/services/cloudinaryService';
 import type { SosActiveRow, SosFoundRow } from '@/lib/sos';
-import { sosAgo, shareLostDog, useFoundFeed, useSosFound } from '@/components/pack/sosKit';
-import type { FoundFeedRow } from '@/lib/found';
+import { sosAgo, sosInvalidate, shareLostDog, useFoundFeed, useFoundMine, useSosFound } from '@/components/pack/sosKit';
+import { foundCloseMine, type FoundFeedRow, type FoundMineRow } from '@/lib/found';
 import { LAPIS } from '@/components/pack/navGoldSkin';
 import { useSosCount, useSosT } from '@/components/pack/sos/sosShared';
 import { PACK_THEME, PACK_R, PACK_SPACE, PACK_TEXT, PACK_HEAD, FONT_TITLE, FONT_UI } from '@/components/pack/packTheme';
@@ -48,7 +48,7 @@ export const FEED_SOS_CSS = `
 .fsos-card--ok .fsos-bar{background:${T.growGreen};}
 .fsos-card--ok .fsos-ph{border-color:${T.growGreen};}
 .fsos-card--ok .fsos-open{border-color:${T.growGreen};color:${T.growGreen};}
-.fsos-card--near{border-color:${LAPIS.edge};}
+.fsos-card--near{border-color:${LAPIS.edge};position:relative;}
 .fsos-card--near .fsos-bar{background:${LAPIS.grad};color:${LAPIS.ink};}
 .fsos-card--near .fsos-ph{border-color:${LAPIS.edge};}
 .fsos-card--near .fsos-open{border-color:${LAPIS.edge};color:${LAPIS.edge};}
@@ -137,7 +137,7 @@ function FoundCard({ r, onHide }: { r: SosFoundRow; onHide: () => void }) {
 }
 
 /** „Nájdený pes v okolí“ (14. 12. 2026, FOUND_ON): niekto v okolí zverejnil nález. Bez kontaktu a bez mena; ťuk vedie k mojej strate alebo k vyhláseniu. */
-function FoundNearCard({ r, mineSlug }: { r: FoundFeedRow; mineSlug: string | null }) {
+function FoundNearCard({ r, mineSlug, onHide }: { r: FoundFeedRow; mineSlug: string | null; onHide: () => void }) {
   const nav = useNavigate();
   const { lang } = useLang();
   const s = useSosT();
@@ -145,6 +145,7 @@ function FoundNearCard({ r, mineSlug }: { r: FoundFeedRow; mineSlug: string | nu
   return (
     <div className="fsos-card fsos-card--near">
       <div className="fsos-bar">{s('pack.sos.found.feed.bar')}</div>
+      <button type="button" className="fsos-x" aria-label={s('pack.sos.feed.hide')} onClick={onHide}><span className="fsos-xc"><SysIcon name="krizik" size={16} /></span></button>
       <div className="fsos-body">
         <span className="fsos-ph" style={r.photo_url ? { backgroundImage: `url(${sizedUrl(r.photo_url, 160)})` } : undefined} />
         <span className="fsos-tx">
@@ -157,6 +158,35 @@ function FoundNearCard({ r, mineSlug }: { r: FoundFeedRow; mineSlug: string | nu
         <button type="button" className="fsos-open" onClick={() => nav(mineSlug ? `/pack/sos/${mineSlug}` : '/pack/sos/new')}>
           {s(mineSlug ? 'pack.sos.found.feed.mine' : 'pack.sos.found.feed.lost')}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** MÔJ NÁLEZ (22. 12. 2026): kto odišiel z toku, nemal ho kde ukončiť a okolie by psa hľadalo 14 dní. Texty sú z toku (`found.ok.*`). */
+function FoundMineCard({ r }: { r: FoundMineRow }) {
+  const { lang } = useLang();
+  const s = useSosT();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const close = async () => {
+    if (busy) return;
+    setBusy(true); setErr(false);
+    try { await foundCloseMine(r.id); sosInvalidate(); } catch { setErr(true); } finally { setBusy(false); }
+  };
+  return (
+    <div className="fsos-card fsos-card--near">
+      <div className="fsos-bar">{s('pack.sos.found.title')}</div>
+      <div className="fsos-body">
+        <span className="fsos-ph" style={r.photo_url ? { backgroundImage: `url(${sizedUrl(r.photo_url, 160)})` } : undefined} />
+        <span className="fsos-tx">
+          <b>{s('pack.sos.found.ok.title')}</b>
+          <span>{[r.place_label, sosAgo(r.created_at, lang)].filter(Boolean).join(' · ')}</span>
+          {err && <span role="alert">{s('pack.sos.found.error')}</span>}
+        </span>
+      </div>
+      <div className="fsos-act">
+        <button type="button" className="fsos-open" disabled={busy} onClick={() => { void close(); }}>{s('pack.sos.found.ok.yes')}</button>
       </div>
     </div>
   );
@@ -185,11 +215,13 @@ export function FeedSosBlock({ rows }: { rows: SosActiveRow[] }) {
   const [hidden, setHidden] = useState<string[]>(readHidden);
   const found = foundAll.filter((r) => !hidden.includes(r.id));
   const hide = (id: string) => setHidden((h) => { const n = [...h, id].slice(-50); try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(n)); } catch { /* bez úložiska ostane skryté do obnovy */ } return n; });
-  const nearAll = useFoundFeed();
+  const nearAll = useFoundFeed().filter((r) => !hidden.includes(r.id));
+  const mine = useFoundMine();
   const mineSlug = rows.find((r) => r.is_mine)?.slug ?? null;
-  if (!rows.length && !found.length && !nearAll.length) return null;
+  if (!rows.length && !found.length && !nearAll.length && !mine.length) return null;
   const greens = found.slice(0, MAX).map((r) => <FoundCard key={r.id} r={r} onHide={() => hide(r.id)} />);
-  const blues = nearAll.slice(0, 2).map((r) => <FoundNearCard key={r.id} r={r} mineSlug={mineSlug} />);
+  const blues = [...mine.map((r) => <FoundMineCard key={r.id} r={r} />),
+    ...nearAll.slice(0, 2).map((r) => <FoundNearCard key={r.id} r={r} mineSlug={mineSlug} onHide={() => hide(r.id)} />)];
   if (!rows.length) return <div className="fsos"><style>{FEED_SOS_CSS}</style>{blues}{greens}</div>;
   const big = rows.find((r) => r.id === bigId) ?? rows[0];
   const others = rows.filter((r) => r.id !== big.id);

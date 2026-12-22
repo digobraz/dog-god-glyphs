@@ -1,5 +1,6 @@
 // Stráž plného localStorage — PRVÝ import, nech stojí pred zápisom ktoréhokoľvek modulu (21. 11. 2026).
 import './lib/storageGuardInstall';
+import { recoverChunks } from "./lib/chunkRecovery";
 import { zapniPapyrus3d } from './lib/papyrus3d';
 import { APP_NEW } from './lib/packFlags';
 import { createRoot } from "react-dom/client";
@@ -73,7 +74,9 @@ window.addEventListener("vite:preloadError", (event) => {
     sessionStorage.setItem("dogypt_chunk_reload", String(Date.now()));
   } catch { return; /* bez sessionStorage nevieme ustrážiť slučku — ostane chyba ako doteraz */ }
   event.preventDefault();
-  window.location.reload();
+  // Najprv prepísať pokazenú kópiu v pamäti prehliadača (`lib/chunkRecovery.ts`), až potom obnoviť. Karta
+  // otvorená pred nasadením sa obnoví hneď (nový index.html ukáže na nové kúsky), inak sa čaká najviac 9 s.
+  void recoverChunks(String((event as Event & { payload?: Error }).payload?.message ?? "")).finally(() => window.location.reload());
 });
 
 // PostHog (218 KB) a GTM sa pustia až PO štarte: po `load` + 2,5 s, alebo hneď pri prvom dotyku

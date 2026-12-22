@@ -24,6 +24,8 @@ export default function FoundNear({ lostId, name, gender }: { lostId: string; la
   const [claimed, setClaimed] = useState<Record<string, Claimed>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
+  // Zámok hneď pri kliknutí (dvojklik = dva claimy). 🔴 MUSÍ stáť pred skorým `return` nižšie: za ním stránka pátrania spadla, len čo nález prišiel (22. 12. 2026).
+  const busyRef = useRef(false);
   useEffect(() => {
     let alive = true;
     foundNear(lostId).then((r) => { if (alive) setRows(r); }).catch(() => { /* bez zhody sa nič neukáže */ });
@@ -32,7 +34,6 @@ export default function FoundNear({ lostId, name, gender }: { lostId: string; la
   const km = (x: number) => (x < 1 ? kmText(x, intlLocale(lang)) : String(Math.round(x)));
   const vis = rows.filter((r) => !hidden.includes(r.id));
   if (!vis.length) return null;
-  const busyRef = useRef(false);   // zámok hneď pri kliknutí: dvojklik nesmie spustiť dva claimy
   const yes = async (r: FoundNearRow) => {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(r.id); setErr('');

@@ -13,6 +13,7 @@ import { intlLocale } from '@/i18n/bcp47';
 import { MAPY_API_KEY, MAPY_BASE } from '@/lib/env';
 import { countryCentroid, countryISO3 } from '@/lib/countryGeo';
 import { distanceKm, isOpenAt, telAt, vetNavUrl, VET_EMERGENCY, type VetPlace } from '@/lib/vetEmergency';
+import { sosInvalidate } from '@/components/pack/sosKit';
 import { foundClose, foundDeclare, foundEmail, foundErrorCode, foundMatchLost, type FoundDeclared, type FoundMatchRow, type FoundPuppy, type FoundSeen } from '@/lib/found';
 import { sosContactsNear, type SosContact } from '@/lib/sos';
 import { openAinubis } from '@/lib/ainubisBus';
@@ -267,7 +268,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
     busyRef.current = true; setBusy(true); setErr('');
     try {
       const d = await foundDeclare({ lat: pt[0], lng: pt[1], place: placeOut(), country, photo: photoUrl, seen, puppy, phone: cPhone.trim(), email: cEmail.trim() });
-      lockedRef.current = true; setMailSet(!!cEmail.trim()); setDeclared(d); go('ok');
+      lockedRef.current = true; setMailSet(!!cEmail.trim()); setDeclared(d); sosInvalidate(); go('ok');
     } catch (e) {
       const c = foundErrorCode(e);
       setErr(['bad_phone', 'bad_region', 'rate_limited', 'bad_coords'].includes(c) ? s(`pack.sos.err.${c}` as 'pack.sos.err.bad_phone') : c === 'bad_email' ? s('pack.sos.found.home.badEmail') : s('pack.sos.found.error'));
@@ -294,7 +295,7 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   const done = (home = false) => {
     if (doneRef.current) return;   // dvojklik: jedno zatvorenie, jeden krok do histórie
     doneRef.current = true;
-    setHomeEnd(home); if (declared) void foundClose(declared).catch(() => {}); go('thanks');
+    setHomeEnd(home); if (declared) void foundClose(declared).then(sosInvalidate).catch(() => {}); go('thanks');
   };
 
   // ── 10 · ďakujeme (web: e-mail) ──────────────────────────────────────────
