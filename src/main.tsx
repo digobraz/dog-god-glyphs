@@ -12,6 +12,7 @@ import { startEarlyGridDogs } from "./lib/earlyFetch";
 import { scrubSecrets } from "./lib/packAnalytics";
 import { startAppUpdate } from "./lib/appUpdate";
 import { startAppKeyboard } from "./lib/appKeyboard";
+import { startVidnoPole } from "./lib/vidnoPole";
 import { startAppLinks } from "./lib/appLinks";
 import { afterLoad } from "./lib/afterLoad";
 // Na LIVE idú fotky z Cloudinary cez cache Cloudflare (/cdn/*) — Free Cloudinary má 25 kreditov.
@@ -43,6 +44,7 @@ if (import.meta.env.DEV) {
 // Appka si stiahne verziu, ktorá je práve na dogypt.com (lib/appUpdate.ts). Na webe nič.
 startAppUpdate();
 startAppKeyboard();
+startVidnoPole();
 
 // Odkazy mimo /pack (stena, DOGMA, externé URL) idú v appke do systémového prehliadača (lib/appLinks.ts). Na webe nič.
 startAppLinks();

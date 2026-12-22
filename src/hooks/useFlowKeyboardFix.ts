@@ -23,7 +23,7 @@ export function useFlowKeyboardFix() {
 
     // ⚠️ Návrat hore LEN keď klávesnica zmizne. Dovtedy sa volal pri KAŽDEJ zmene viewportu — aj počas písania,
     //    keď iOS sám posúva ku kurzoru — a obrazovka poskočila hore a späť (Matej 19. 11. 2026: „seká to… na
-    //    mikrosekundu to vyzerá ako pokazené“). Tri ruky na jednom posune: iOS, toto a `seeField`.
+    //    mikrosekundu to vyzerá ako pokazené“). Tri ruky na jednom posune: iOS, toto a posun poľa.
     const kbOpen = () => keyboardInset() > 0;
     const resetScroll = () => { if (!kbOpen() && window.scrollY !== 0) window.scrollTo(0, 0); };
     const onFocusOut = () => window.setTimeout(resetScroll, 50);
@@ -54,23 +54,10 @@ export function useFlowKeyboardFix() {
         markKeyboard(kb > 0);
       });
     };
-    let seeTimer: number | undefined;
-    const seeField = (e: FocusEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || el.getAttribute('aria-hidden') === 'true') return;
-      window.clearTimeout(seeTimer);
-      // Až keď klávesnica dosadne a obrazovka sa skráti — skôr by sa rolovalo na starú polohu.
-      // Len keď pole naozaj nie je vidno — inak zbytočný posun obrazovky, ktorá sa práve skracuje.
-      seeTimer = window.setTimeout(() => {
-        const r = el.getBoundingClientRect();
-        const h = window.visualViewport?.height ?? window.innerHeight;
-        if (r.top < 0 || r.bottom > h) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }, 350);
-    };
+    // Pole do obrazu dostane `lib/vidnoPole.ts` (jeden strážca pre celú appku) — do 22. 12. 2026 to robil aj tento hook.
     syncKb();
     vv?.addEventListener('resize', syncKb);
     vv?.addEventListener('scroll', syncKb);
-    window.addEventListener('focusin', seeField);
 
     return () => {
       releaseLock();
@@ -79,8 +66,6 @@ export function useFlowKeyboardFix() {
       window.visualViewport?.removeEventListener('resize', resetScroll);
       vv?.removeEventListener('resize', syncKb);
       vv?.removeEventListener('scroll', syncKb);
-      window.removeEventListener('focusin', seeField);
-      window.clearTimeout(seeTimer);
       root.style.removeProperty('--flow-kb');
       markKeyboard(false);
     };

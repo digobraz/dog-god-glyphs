@@ -21,6 +21,7 @@
     "sync-codex": "node scripts/sync-codex.mjs",
     "check:nadpisy": "node scripts/check-nadpisy-onepage.mjs",
     "check:popupy": "node scripts/check-popupy.mjs",
+    "check:klavesnica": "node scripts/check-klavesnica.mjs",
     "prechod": "node scripts/prechod.mjs",
     "app:sync": "npm run build && npx cap sync",
     "capacitor:copy:after": "node scripts/app-bez-poi.mjs",

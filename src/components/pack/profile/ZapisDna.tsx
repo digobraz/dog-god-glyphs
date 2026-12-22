@@ -181,7 +181,7 @@ html.papyrus3d .zd-dy{width:auto;min-width:56px;padding:0 ${S.xs}px;letter-spaci
   font:inherit;font-weight:500;font-size:${TX.label}px;color:${T.inkStrong};}
 .zd-chip.on{${pickTintCSS(LAPIS.edge, PICK_INK.lapis)}}
 .zd-ask{display:flex;align-items:center;gap:${S.sm}px;margin:${S.sm}px 0 0;}
-.zd-ask input{flex:1;min-width:0;}
+.zd-ask input{flex:1;min-width:0;padding:${S.sm}px ${S.md}px;}
 .zd-ask b{font-family:${FONT_UI};font-weight:600;font-size:${TX.micro}px;letter-spacing:.14em;text-transform:uppercase;color:${T.inkWarm};}
 .zd-foot{flex:none;padding:${S.md}px ${S.lg}px calc(env(safe-area-inset-bottom,0px) + ${S.md}px);border-top:1px solid ${T.hairline};}
 .zd-save{display:flex;align-items:center;justify-content:center;width:100%;height:52px;padding:0 ${S.lg}px;border-radius:${PACK_R.field}px;cursor:pointer;
@@ -449,7 +449,11 @@ export function ZapisDna({ onClose, pickDay: pickDayProp = false, den }: { onClo
     } catch { setPlans([]); }
   };
 
+  /** Dlaždica, ktorú človek práve ťukol a pýta si text (míľnik, váha) → pole dostane kurzor hneď (Matej 22. 12. 2026: „kliknem míľnik a mám písať“).
+   *  Uložený míľnik pri otvorení dňa klávesnicu nevysunie. */
+  const askRef = useRef<string | null>(null);
   const hit = (tile: ZTile) => {
+    askRef.current = tile.id;
     if (tile.special === 'trip') {
       setSel((p) => ({ ...p, trip: p.trip ? 0 : 1 }));
       if (!plans) void loadPlans();
@@ -739,12 +743,12 @@ export function ZapisDna({ onClose, pickDay: pickDayProp = false, den }: { onClo
             {(sel.weight ?? 0) > 0 && (
               <div className="zd-ask">
                 <b>{primary?.name ?? ''}</b>
-                <input className="pf-field" inputMode="decimal" value={kg} placeholder={tx('pack.zd.kg', 'Weight in kg')} onChange={(e) => setKg(e.target.value)} />
+                <input className="pf-field" autoFocus={askRef.current === 'weight'} inputMode="decimal" value={kg} placeholder={tx('pack.zd.kg', 'Weight in kg')} onChange={(e) => setKg(e.target.value)} />
               </div>
             )}
             {hasMile && (
               <div className="zd-ask">
-                <input className="pf-field" maxLength={200} value={miles} placeholder={tx('pack.zd.mile', 'What was the milestone?')} onChange={(e) => setMiles(e.target.value)} />
+                <input className="pf-field" autoFocus={askRef.current === 'milestone'} maxLength={200} value={miles} placeholder={tx('pack.zd.mile', 'What was the milestone?')} onChange={(e) => setMiles(e.target.value)} />
               </div>
             )}
             {(sel.trip ?? 0) > 0 && (

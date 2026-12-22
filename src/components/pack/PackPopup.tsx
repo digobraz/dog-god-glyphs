@@ -36,6 +36,8 @@ ${GRAB_CSS}
 /* overflow-x:hidden — Matej 11. 11. 2026: „obsah sa dá celý pohybovať aj mimo obrazovky, ako keby všetko plávalo".
    overflow-y:auto bez neho pustí aj vodorovné rolovanie, keď niečo vnútri pretečie (pole mesiaca v hodnotení výletu). */
 .ppu-body{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 ${S.lg}px calc(env(safe-area-inset-bottom,0px) + ${S.xl}px);}
+/* Klávesnica: šuplík sa zdvihne nad ňu a skráti (--kb z lib/vidnoPole.ts), inak by spodok s poľom ostal pod ňou. */
+@media (max-width:767px){.ppu-root.pk-veil{padding-bottom:var(--kb,0px);}.ppu-sheet{max-height:calc(${MODAL_MAX_H} - var(--kb,0px));}}
 @media (min-width:768px){
   .ppu-root.pk-veil{align-items:center;padding:${S.xl}px;}
   .ppu-sheet{width:640px;max-height:86dvh;border:2px solid ${T.cardEdge};border-radius:${PACK_R.card}px;}
