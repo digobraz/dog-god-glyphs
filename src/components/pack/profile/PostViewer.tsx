@@ -322,7 +322,7 @@ export function PostViewer({ post, name, avatar, dogs, mine, lang, onClose, auth
           </button>
           <span className="sp" />
           <button type="button" className={`save${soc.saved || wished ? ' on' : ''}${soc.saves > 0 ? '' : ' zero'}`} onClick={() => setSaveOpen(true)} aria-label={tx('pack.post.save', 'Save')}>
-            <SaveMark on={soc.saved || wished} n={soc.saves} />{soc.saves > 0 && soc.saves}
+            <SaveMark on={soc.saved || wished} />{soc.saves > 0 && soc.saves}
           </button>
         </div>
         {likers.length > 0 && lead && (

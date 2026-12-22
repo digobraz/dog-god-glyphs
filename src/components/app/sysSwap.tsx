@@ -25,8 +25,8 @@ export const LikeIc = ({ size = 16, on, color, style }: P & { on?: boolean; colo
   APP_NEW ? <SysIcon name="lajk" size={big(size)} off={!on} style={style} /> : <HandPaw size={size} on={on} color={color} style={style} />;
 export const LikeHeartIc = ({ size = 16, on, style }: P & { on?: boolean }) =>
   APP_NEW ? <SysIcon name="lajk" size={big(size)} off={!on} style={style} /> : <HandHeart size={size} on={on} style={style} />;
-export const SaveIc = ({ size = 16, filled, n, style }: P & { filled?: boolean; n?: number }) =>
-  APP_NEW ? <SysIcon name="ulozit" size={big(size)} off={n === undefined ? !filled : n === 0 && !filled} style={style} /> : <HandStar size={size} filled={filled} style={style} />;
+export const SaveIc = ({ size = 16, filled, style }: P & { filled?: boolean }) =>
+  APP_NEW ? <SysIcon name="ulozit" size={big(size)} off={!filled} style={style} /> : <HandStar size={size} filled={filled} style={style} />;
 export const PencilIc = ({ size = 16, style }: P) =>
   APP_NEW ? <SysIcon name="ceruzka" size={big(size)} style={style} /> : <HandPencil size={size} style={style} />;
 export const AlertIc = ({ size = 16, style }: P) =>

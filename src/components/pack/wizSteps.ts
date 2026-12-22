@@ -114,6 +114,7 @@ export const WIZ_SCREENS: WizScreen[] = [
   { key: 'nature', routes: ['/pack/nature'], basket: 2, status: 'caka', steps: [] },
   // ── KÔŠ 3 a technické routy — wizard nikdy ──
   { key: 'sosNew', routes: ['/pack/sos/new'], basket: 3, status: 'nie', why: 'úloha — vyhlásenie straty, pokyn nesie formulár', steps: [] },
+  { key: 'sosFound', routes: ['/pack/sos/nasiel'], basket: 3, status: 'nie', why: 'úloha — našiel som psa, v núdzi sa nič nevysvetľuje, kroky nesie formulár', steps: [] },
   { key: 'sosFlyer', routes: ['/pack/sos/:slug/letak'], basket: 3, status: 'nie', why: 'úloha — editor letáku', steps: [] },
   { key: 'sosVet', routes: ['/pack/sos/pohotovost'], basket: 2, status: 'nie', why: 'veterinárna pohotovosť — v núdzi sa nič nevysvetľuje, zoznam a volanie', steps: [] },
   { key: 'klinika', routes: ['/pack/klinika/:cid'], basket: 2, status: 'nie', why: 'profil kliniky — čítanie, volanie a postrehy; nič na vysvetlenie', steps: [] },

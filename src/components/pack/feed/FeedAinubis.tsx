@@ -125,7 +125,7 @@ function AiActs({ liked, saved, onLike, onSave, labels, onComment, onShare, comm
         </button>
       )}
       <button type="button" data-k="save" className={`zv-act${saved ? ' is-on' : ''}`} onClick={onSave} aria-pressed={saved} aria-label={labels.save}>
-        <SaveIc size={20} filled={saved} n={saves} />
+        <SaveIc size={20} filled={saved} />
         <span className="zv-n">{saves}</span>
       </button>
     </div>

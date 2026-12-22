@@ -523,7 +523,7 @@ export function ScrollActions({ id, lang, onTalk, lock, onShare }: {
         <Ic ic={talk > 0 ? 'chat-right-full' : 'chat'} off={talk === 0} /><span className="zv-n">{talk}</span>
       </button>
       {onShare && <button type="button" data-k="share" className="zv-act" onClick={lock ?? onShare} aria-label={u.share}><ShareMark /></button>}
-      <button type="button" data-k="save" className={`zv-act${saved ? ' is-on' : ''}`} onClick={lock ?? (() => toggleSaved(id))} aria-label={u.save}><SaveIc size={20} filled={saved} n={saves} /><span className="zv-n">{saves}</span></button>
+      <button type="button" data-k="save" className={`zv-act${saved ? ' is-on' : ''}`} onClick={lock ?? (() => toggleSaved(id))} aria-label={u.save}><SaveIc size={20} filled={saved} /><span className="zv-n">{saves}</span></button>
     </div>
   );
 }
