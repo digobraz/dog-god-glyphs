@@ -14,6 +14,7 @@ import { readLocalTrails } from './tripShared';
 import { readLocalTrailMeta } from '@/lib/packStore';
 import { FONT_TITLE, FONT_UI, PACK_R, PACK_SPACE, PACK_TEXT, PROGRESS_CSS } from './packTheme';
 import type { PackDog } from './usePackIdentity';
+import { todayKey } from './diary/diaryModel';
 
 // ════════════════════════════════════════════════════════════════════════════
 // SYSTÉM KOMNÁT (17. 11. 2026, v2 18. 11. 2026) — prehliadka appky pod `KOMNATY_ON` (testovací kanál).
@@ -84,7 +85,8 @@ const maVlastnyVylet = () => {
 const K_ZVITOK = 'dogypt_k_zvitok';
 const dogidPct = () => Number(ls.get(K_DOGID) ?? '0') || 0;
 
-const dnes = () => new Date().toISOString().slice(0, 10);
+// MIESTNY deň, nie UTC — inak sa „dnes“ medzi polnocou a 1:00/2:00 ráta ako včera.
+const dnes = todayKey;
 const ls = {
   get(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* súkromné okno */ } },
