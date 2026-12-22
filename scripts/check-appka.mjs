@@ -38,6 +38,7 @@ const VEDOME = [
   { subor: 'src/components/PageTopBar.tsx', obsahuje: '/heroglyph/', dovod: 'len porovnanie cesty na vzhľad lišty, nič neotvára' },
   { subor: 'src/components/PageTopBar.tsx', obsahuje: "'/checkout'", dovod: 'len porovnanie cesty na vzhľad lišty, nič neotvára' },
   { subor: 'src/components/ainubis/AinubisWidget.tsx', obsahuje: '/heroglyph/', dovod: 'skrýva widget na nákupných cestách, nič neotvára' },
+  { subor: 'src/lib/krstFlag.ts', obsahuje: "KRST_SUMMARY = '/heroglyph/ziskal'", dovod: 'sumár po krste zadarmo; výber hodnosti a platba v KrstGainScreen sú pod !IS_APP (overené 22. 12. 2026)' },
   { subor: 'src/lib/flowMode.ts', obsahuje: 'FLOW_FIRST_STEP', dovod: 'konštanta; používajú ju len obrazovky nákupného toku' },
   { subor: 'src/components/gods/PhotoInvite.tsx', obsahuje: "navigate('/heroglyph/name')", dovod: 'výzvu otvára len openPhotoInvite z /magnet a dielní (overuje kontrola nižšie)' },
   { subor: 'src/components/pack/magnetPreview.tsx', obsahuje: '', dovod: 'beží len na /magnet/* (nie je app cesta; overuje kontrola nižšie)' },

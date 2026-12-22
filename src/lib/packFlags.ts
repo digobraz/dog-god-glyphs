@@ -37,6 +37,7 @@
 // ============================================================================
 import { SUPABASE_URL, TEST_BUILD } from '@/lib/env';
 import { IS_APP } from '@/lib/isApp';
+import { ONBOARD_V2 } from '@/lib/flowMode';
 
 /** Účty, ktoré vidia plný `/pack` aj v produkčnom builde. Prázdne pole = výnimka vypnutá. */
 export const FULL_PACK_EMAILS = ['hekthorsk@gmail.com'];
@@ -251,4 +252,4 @@ export const CARE_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 
 export const WEEK_STREAK_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
 /** 🚪 PORADIE APPKY (13. 12. 2026, Matej: „dohodnime sa že toto bude 1. a nie brána… brána je až pred krstom“ +
  *  „ano ale iba na deve“): prvá obrazovka = Stoj! Kto ide?, dvere a dotyk ruka–labka až pred úvodom krstu. LIVE = staré poradie. */
-export const GATE_BEFORE_KRST: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
+export const GATE_BEFORE_KRST: boolean = ONBOARD_V2; // 22. 12. 2026: ide na LIVE spolu s novým onboardingom, jeden vypínač (Matej: „nový onboarding a všetko ako na dev“)
