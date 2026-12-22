@@ -68,9 +68,8 @@ export const VIZIA_ON = true; // FLIP 23. 11. 2026: migrácia + seed na LIVE (K4
 // Zhasni spolu s ostrým odosielaním, nie s `DANGER_ON`.
 // NÁLEZ PSA „Našiel som psa“ (14. 12. 2026): druhá strana „Stratil sa mi pes“ — tok nálezcu v `/pack/sos/nasiel`, verejná `/nasiel-som-psa`,
 // karta nálezu vo FEEDe, opačná zhoda pri strate, doplnky Pohotovosti a Týrania („Dovolal si sa?“, „Deje sa to práve teraz?“).
-// Len testovací kanál (DEV, testovacia appka); ostrá appka a dogypt.com nič neukážu ani nezavolajú. LIVE až s Matejovým „ostro“
-// a po nasadení migrácie 20261214_found_dogs + edge `found-dog` + `notify-sos`.
-export const FOUND_ON = TEST_BUILD;
+// ✅ LIVE 22. 12. 2026 (Matej: „nasad“): migrácie 20261214 · b · c + 20270117, edge `found-dog` + `notify-sos`.
+export const FOUND_ON = true;
 export const DANGER_TEST_NOTE = TEST_BUILD || IS_APP; // text bez slova „test“ (Apple 2.2), 24. 11. 2026
 // MOMENTY (15. 11. 2026, hárok Zážitok appky + prehliadka momentov): spoločný komponent odmeny `MomentHost`.
 // Rozostavané ⇒ len testovací kanál. Do obchodnej appky (`|| IS_APP`) až na Matejovo „ostro“.
