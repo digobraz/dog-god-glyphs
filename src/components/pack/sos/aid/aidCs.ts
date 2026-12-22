@@ -40,7 +40,7 @@ export const AID_CS: AidCard[] = [
       'Otevři tlamu a podívej se. Co vidíš, vyndej pinzetou nebo kleštěmi. Ne prsty.',
       'Nejde to: postav se za psa, pěst pod žebra, 5 prudkých stlačení dovnitř a nahoru. Malého psa drž zády k sobě.',
       'Pořád nic: zvedni mu zadek, hlava dolů, 5 úderů dlaní mezi lopatky. Opakuj.',
-      'Ztratil vědomí: teď už vyndej prsty, co je v krku.',
+      'Ztratil vědomí: teď už smíš sáhnout prsty do krku a vytáhnout, co tam je.',
       'Míček v krku a pes v bezvědomí: polož ho na záda, natáhni krk, palci zvenku pod čelistí tlač míček směrem k tlamě.',
       'Nedýchá: pokračuj kartou NEDÝCHÁ.',
       'I když předmět vyšel, jeď k veterináři. Krk může otéct.',
@@ -64,7 +64,7 @@ export const AID_CS: AidCard[] = [
       'Prosáklo to? Nic nesundávej. Přidej další vrstvu a tlač dál.',
       'Jeď k veterináři, tlak drž celou cestu.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Až když nic jiného nepomáhá: škrtidlo', t: 'široký pruh látky NAD ránou, pevně uvázat. Zapiš si čas a už ho nepovoluj.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Až když nic jiného nepomáhá: škrtidlo', t: 'široký pruh látky mezi ránou a tělem, pevně uvázat. Zapiš si čas a už ho nepovoluj.' },
     extra: [
       { h: 'Zapíchnutý předmět (větev, sklo)', t: 'nevytahuj. Obvaž kolem něj.' },
       { h: 'Dráp, ucho, tlapka', t: 'krvácejí hodně, vypadají hůř, než jsou. Tlač 5 až 10 minut bez dívání. Pokud nepřestane do 15 minut, pohotovost.' },

@@ -715,7 +715,7 @@ export const cs: Partial<Dict> = {
   'welcome.cta.preparing': 'PŘIPRAVUJU TVOJE MÍSTO…',
   'welcome.cta.forging': 'KUJU TVŮJ HEROGLYPH…',
   'welcome.cta.enter': 'VSTUP MEZI BOHY',
-  'welcome.emailHint': 'Tvůj certifikát je na cestě — zkontroluj si e-mail.',
+  'welcome.emailHint': "Děkujeme, díky tobě je DOGYPT o chlup lepší.",
   // password step (set-pack-password flow)
   'welcome.password.title': 'Tvůj účet: {email}',
   'welcome.password.placeholder': 'Heslo (min. 8 znaků)',
