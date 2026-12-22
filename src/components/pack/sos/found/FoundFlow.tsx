@@ -628,8 +628,9 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   }
   return (
     <div className={`${SP_PAPER} min-h-screen flex flex-col`}>
-      {/* noindex je TESTOVACÍ stav, kým je FOUND_ON za flagom. Pri ostrom zapnutí sa `noindex` ZRUŠÍ (verejná stránka sa má nájsť vo vyhľadávaní). */}
-      <Seo title={s('pack.sos.found.title')} description={s('pack.sos.found.seo')} path="/nasiel-som-psa" noindex />
+      {/* Stránka SA MÁ nájsť vo vyhľadávaní (22. 12. 2026) ⇒ bez `noindex`. Titulok = to, čo ľudia hľadajú („našiel som psa“).
+          Náhľad pre siete bez JS robí `HEADS` v scripts/prerender.mjs z tých istých dvoch textov. */}
+      <Seo title={`${s('pack.sos.found.btn')} | DOGYPT`} description={s('pack.sos.found.seo')} path="/nasiel-som-psa" ogImage="https://dogypt.com/og-nasiel-som-psa.jpg" />
       <style>{SMALL_P3D_CSS + CSS + `.fnd-web{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;padding:${PAGE_AIR.min}px ${PAGE_AIR.side}px ${S.xxxl}px;}.fnd-web>div{width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:${S.lg}px;}`}</style>
       <SosStyles />
       <SmallTop onBack={back} backLabel={s('pack.sos.back')} />

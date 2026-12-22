@@ -1833,6 +1833,8 @@ body:has(.aw){overflow:auto!important;overflow-x:hidden!important}
 @media(hover:hover){.aw .tr-dot.vid:hover .tip{opacity:1;transform:translate(-50%,0)}}
 /* SOS: riadky sa držia v jednom riadku */
 .aw .fmore.dense li{white-space:nowrap}
+/* riadok s odkazom (Našiel som psa): zlaté podčiarknutie, ťuk má plochu 32 px, rad ostáva rovnako vysoký */
+.aw .fmore li a{display:inline-block;padding:var(--s-sm) var(--s-sm) var(--s-sm) 0;margin:calc(-1*var(--s-sm)) 0;color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--card-edge);text-underline-offset:3px}
 /* bez CTA ostáva mapa + hamburger vpravo, nie nalepené na logo */
 @media(max-width:999px){.aw .top.v2:not(.stuck):not(.mm-open) .wrap>.trips-btn{margin-left:auto}}
 /* zlaté slovo = text s background-clip: pri line-height 1 vyčnieva mäkčeň/dĺžeň („POČÍTA“) nad rámik a Safari ho orezáva —

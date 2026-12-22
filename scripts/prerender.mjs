@@ -28,7 +28,7 @@
  */
 import { setriCloudinary } from './setri-cloudinary.mjs';
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -59,6 +59,12 @@ const PAGES = [
   // Do HTML ide len hlavička + hero (prune), zvyšok dokreslí appka.
   { path: '/', file: 'index.html', ready: '#root .aw .hero h1 .deco', page: '.aw', skipAuth: true, onlyPath: '/', prune: 'main > :not(.hero)', home: true, waitFonts: true },
 ];
+
+// ── NÁHĽAD PRE SIETE (22. 12. 2026) ─────────────────────────────────────────────────────────
+// Facebook, WhatsApp a Messenger JS nespúšťajú, vidia len hlavičku súboru. `/nasiel-som-psa` sa zdieľa v skupinách nájdených psov
+// a ukazovala sa ako „Every poop counts!“. Bez kódu Workera: Cloudflare servíruje /x z x.html sám, zadarmo.
+// Telo je čistý index.html (tok je nástroj, šablóna by len zdržala). Texty z i18n podľa jazyka adresy, sem sa nepíšu.
+const HEADS = [{ path: '/nasiel-som-psa', file: 'nasiel-som-psa.html', lang: 'sk', title: 'pack.sos.found.btn', desc: 'pack.sos.found.seo', image: '/og-nasiel-som-psa.jpg' }];
 
 // ── PSY ─────────────────────────────────────────────────────────────────────────────────────
 // 🔴 PODPIS = údaje, ktoré stránka psa ukazuje. Kópia v scripts/cloudflare/worker.js (DOG_SIG) —
@@ -331,9 +337,29 @@ async function render(browser, page, base, fontsCss) {
   return html;
 }
 
+function writeHeads(base) {
+  for (const h of HEADS) {
+    const dict = readFileSync(resolve(ROOT, `src/i18n/locales/${h.lang}.ts`), 'utf8');
+    const text = (k) => { const m = dict.match(new RegExp(`^\\s*"${k.replace(/\./g, '\\.')}": ("(?:[^"\\\\]|\\\\.)*"),?$`, 'm')); if (!m) throw new Error(`${h.path}: chýba text ${k} (${h.lang})`); return JSON.parse(m[1]); };
+    if (!existsSync(resolve(DIST, `.${h.image}`))) throw new Error(`${h.path}: chýba obrázok ${h.image}`);
+    const title = escAttr(`${text(h.title)} | DOGYPT`), desc = escAttr(text(h.desc)), url = `https://dogypt.com${h.path}`;
+    let html = base;
+    const swap = (rx, to) => { if (!rx.test(html)) throw new Error(`${h.path}: v index.html chýba ${rx}`); html = html.replace(rx, to); };
+    swap(/<html lang="[^"]*"/, `<html lang="${h.lang}"`);
+    swap(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+    for (const [attr, name, val] of [['property', 'og:title', title], ['name', 'twitter:title', title], ['name', 'description', desc], ['property', 'og:description', desc], ['name', 'twitter:description', desc], ['property', 'og:image', `https://dogypt.com${h.image}`], ['name', 'twitter:image', `https://dogypt.com${h.image}`]])
+      swap(new RegExp(`<meta data-static-seo ${attr}="${name}" content="[^"]*"\\s*/?>`), `<meta data-static-seo ${attr}="${name}" content="${val}">`);
+    swap(/<\/head>/, `<meta data-static-seo property="og:url" content="${url}"></head>`);
+    writeFileSync(resolve(DIST, h.file), html);
+    console.log(`  ✓ náhľad ${h.path} → dist/${h.file} („${text(h.title)}“)`);
+  }
+}
+
 async function main() {
   const base = readFileSync(resolve(DIST, 'index.html'), 'utf8');
   if (!base.includes('<div id="root"></div>')) throw new Error('dist/index.html nemá <div id="root"></div>');
+  writeHeads(base);
+  if (process.argv.includes('--len-nahlady')) { kill(); return; }   // rýchla skúška bez vykresľovania stránok
   // Písmo = to isté, čo dá papyrus3d za behu (25. 11. 2026, audit písma): Cinzel/Decorative/LT Museum → museum-black,
   // Space Grotesk → Fira (FIRA_UI_FACES z src/lib/firaUi.ts). Starý fonts-v1.css (Cinzel + Space Grotesk z Googlu) už nie.
   const museum = ['Cinzel', 'Cinzel Decorative', 'LT Museum'].flatMap((r) => [400, 500, 600, 700, 800, 900]

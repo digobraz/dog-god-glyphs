@@ -232,7 +232,7 @@ const PackSosCard = lazyPack(() => import("@/components/pack/dogCard/PackSosCard
 const PackDogCard = lazyPack(() => import("@/components/pack/dogCard/PackDogCard")); // kôš 3
 const LostPublic = lazy(() => import("./pages/LostPublic.tsx")); // verejná, bez prihlásenia, noindex
 const MarketPublic = lazy(() => import("./pages/MarketPublic.tsx")); // MARKET — verejný inzerát bez prihlásenia, noindex (13. 12. 2026)
-const FoundPublic = lazy(() => import("./pages/FoundPublic.tsx")); // verejná „Našiel som psa“ bez prihlásenia, noindex (FOUND_ON, 14. 12. 2026)
+const FoundPublic = lazy(() => import("./pages/FoundPublic.tsx")); // verejná „Našiel som psa“ bez prihlásenia, má sa nájsť cez Google (FOUND_ON, LIVE 22. 12. 2026)
 const DangerPublic = lazy(() => import("./pages/DangerPublic.tsx")); // verejná, bez prihlásenia, noindex (DANGER_ON)
 const PackAinubis = lazyPack(() => import("./pages/PackAinubis.tsx")); // kostra AINUBISA — `/pack/ainubis` (rozhodnutia 4A+5A, 21. 9. 2026)
 const PackDogQuiz = lazyPack(() => import("./pages/PackDogQuiz.tsx")); // fullscreen kvíz (zadanie-mypack-petpas-2026-08-06 §6)
