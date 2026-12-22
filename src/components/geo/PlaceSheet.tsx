@@ -22,7 +22,7 @@
 // (*„prečo ich robíš v kruhu???"*).
 // ============================================================================
 import { SysIcon } from '@/components/pack/SysIcon';
-import { APP_NEW } from '@/lib/packFlags';
+import { APP_NEW, SLUZBY_ON } from '@/lib/packFlags';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase as db } from '@/integrations/supabase/client';
@@ -42,10 +42,10 @@ import { LAPIS, LAPIS_BTN_SHADOW, PICK_INK, pickTintCSS } from '@/components/pac
 import { FONT_EMOJI, POI_EMOJI, sleepEmoji } from '@/components/pack/mapnotes/markEmoji';
 import { SLEEP_CHIPS } from '@/components/pack/sleepChips';
 import {
-  addPlacePost, alreadyScoredHere, deletePlacePost, pawsAverage, uploadPlaceFile,
+  addPlacePost, alreadyScoredHere, deletePlacePost, pawsAverage, reportPlacePost, uploadPlaceFile,
   type PlaceKind, type PlacePost,
 } from './placePosts';
-import { ShelterBlock, SuggestFix } from './ShelterBlock';
+import { ShelterBlock, SuggestFix, shelterAt, useShelters } from './ShelterBlock';
 import { getSessionUser } from '@/lib/sharedFetch';
 import { sizedUrl } from '@/services/cloudinaryService';
 
@@ -354,6 +354,10 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
   const visitors = new Set(posts.map((p) => `${p.authorFirst}#${p.packNumber}`)).size;
   const [idx, setIdx] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
+  // Útulok si kontakt upravuje sám v profile — karta ukáže ten, nie starý z dlaždice (22. 12. 2026).
+  const own = shelterAt(useShelters(point.t === 'svc_utulok'), point);
+  const phone = own && point.t === 'svc_utulok' ? own.phone : point.phone;
+  const web = own && point.t === 'svc_utulok' ? own.web : point.web;
 
   const chips = useMemo(() => {
     const ids = new Set(posts.flatMap((p) => p.chips));
@@ -424,13 +428,13 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
           {point.elev != null && (
             <div><img src={iconImg('mountain')} style={iconImgStyle('mountain', 18)} alt="" aria-hidden /><span>{tx('pack.place.elev', { m: point.elev.toLocaleString(intlLocale(lang)) })}</span></div>
           )}
-          {point.phone && (
-            <div><img src={ICON('chat')} alt="" aria-hidden /><a className="plc-link plc-link--l" href={`tel:${point.phone.replace(/\s+/g, '')}`}>{point.phone}</a></div>
+          {phone && (
+            <div><img src={ICON('chat')} alt="" aria-hidden /><a className="plc-link plc-link--l" href={`tel:${phone.replace(/\s+/g, '')}`}>{phone}</a></div>
           )}
-          {point.web && (
+          {web && (
             <div><img src={iconImg('link')} style={iconImgStyle('link', 18)} alt="" aria-hidden />
-              <a className="plc-link plc-link--l" href={point.web.startsWith('http') ? point.web : `https://${point.web}`} target="_blank" rel="noopener noreferrer">
-                {point.web.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+              <a className="plc-link plc-link--l" href={/^https?:\/\//i.test(web) ? web : `https://${web}`} target="_blank" rel="noopener noreferrer">
+                {web.replace(/^https?:\/\//, '').replace(/\/$/, '')}
               </a>
             </div>
           )}
@@ -473,6 +477,7 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
 
 function PostRow({ p, tx, lang }: { p: PlacePost; tx: Tx; lang: string }) {
   const [busy, setBusy] = useState(false);
+  const [rep, setRep] = useState<'' | 'ok' | 'err'>('');
   const date = new Date(p.createdAt).toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'numeric', year: 'numeric' });
   return (
     <article className="plc-post" style={{ ...PACK_BOX.row }}>
@@ -496,6 +501,15 @@ function PostRow({ p, tx, lang }: { p: PlacePost; tx: Tx; lang: string }) {
             {tx('pack.place.delete')}
           </button>
         )}
+        {/* Nahlásiť cudzie hodnotenie (22. 12. 2026, App Store 1.2) — ten istý ťuk ako pri veterinárovi; 3 nahlásenia = skryté. Server od 20270119. */}
+        {SLUZBY_ON && !p.isMine && rep !== 'ok' && (
+          <button type="button" className="plc-link plc-del" disabled={busy}
+            onClick={async () => { setBusy(true); try { await reportPlacePost(p.id); setRep('ok'); } catch { setRep('err'); } finally { setBusy(false); } }}>
+            {tx('pack.sos.er.clReport')}
+          </button>
+        )}
+        {rep === 'ok' && <div className="plc-note">{tx('pack.sos.er.clReported')}</div>}
+        {rep === 'err' && <div className="plc-note plc-note--bad">{tx('pack.sos.error')}</div>}
       </div>
     </article>
   );

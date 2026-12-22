@@ -2,9 +2,11 @@
 // PROFIL ÚTULKU V KARTE MIESTA + NÁVRH OPRAVY (13. 12. 2026, `20261213b_utulky.sql`)
 // Matej: „aplikujme to všetko aj my… aby sme mali to isté a lepšie" (vzor labkanato.org).
 //
-// Bod `svc_utulok` z dlaždíc sa k riadku `shelters` páruje GEOMETRICKY (do 300 m) — dlaždice id nenesú.
+// Bod `svc_utulok` z dlaždíc nenesie id, k riadku `shelters` sa páruje MENOM a polohou (`shelterAt`). Len poloha nestačí:
+// dva útulky vedľa seba by sa zamenili aj s číslom účtu (22. 12. 2026). Dlaždice preto kreslia útulky z tej istej tabuľky.
 // Útulkov je ~100, preto sa načítajú RAZ za život stránky celé (jeden select, žiadny dopyt na ťuk).
-// 💶 Peniaze cez DOGYPT nejdú: účet sa ukáže LEN so zdrojom, kde ho útulok sám zverejnil.
+// 💶 Peniaze cez DOGYPT nejdú: účet sa ukáže LEN so zdrojom, kde ho útulok sám zverejnil, a až keď ho DOGYPT potvrdí
+//    (návrh správcu čaká v `shelter_money`, migrácia 20270119).
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -28,11 +30,13 @@ export interface Shelter {
   volunteers: boolean; volunteer_hours: string | null; volunteer_note: string | null;
   verified_at: string | null; email: string | null; claimed_at: string | null;
   phone: string | null; web: string | null;
+  /** Presnú adresu nemáme, bod stojí v strede obce. */
+  approx: boolean;
 }
 
 let all: Promise<Shelter[]> | null = null;
 export function loadShelters(): Promise<Shelter[]> {
-  all ||= sb.from('shelters').select('sid,name,kind,lat,lon,town,svps,ico,iban,iban_source,needs,needs_at,volunteers,volunteer_hours,volunteer_note,verified_at,email,claimed_at,phone,web')
+  all ||= sb.from('shelters').select('sid,name,kind,lat,lon,town,svps,ico,iban,iban_source,needs,needs_at,volunteers,volunteer_hours,volunteer_note,verified_at,email,claimed_at,phone,web,approx')
     .then(({ data, error }: { data: Shelter[] | null; error: unknown }) => {
       if (error) { all = null; return []; }
       return data ?? [];
@@ -42,11 +46,16 @@ export function loadShelters(): Promise<Shelter[]> {
 
 const dist = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
   Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 111320 * Math.cos((a.lat * Math.PI) / 180));
-export const shelterAt = (list: Shelter[], p: { lat: number; lon: number }) => {
-  let best: Shelter | null = null;
-  for (const s of list) if (dist(s, p) < 300 && (!best || dist(s, p) < dist(best, p))) best = s;
-  return best;
+const plain = (v?: string | null) => (v ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Profil k bodu na mape: to isté meno do 500 m. Bod bez mena smie dostať len jediný útulok do 60 m. Radšej žiadny profil než cudzí. */
+export const shelterAt = (list: Shelter[], p: { lat: number; lon: number; name?: string }): Shelter | null => {
+  const name = plain(p.name);
+  const near = list.filter((s) => dist(s, p) < (name ? 500 : 60) && (!name || plain(s.name) === name)).sort((a, b) => dist(a, p) - dist(b, p));
+  return name || near.length === 1 ? near[0] ?? null : null;
 };
+/** Odkaz do `href` len http(s) — DB to stráži tiež, toto je druhá poistka proti `javascript:`. */
+const safeUrl = (u?: string | null) => (u && /^https?:\/\//i.test(u) ? u : undefined);
+const ibanText = (v: string) => v.replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 ');
 
 /** Útulky, ktoré práve hľadajú dobrovoľníkov — pre značku na mape. */
 export function useShelters(enabled = true): Shelter[] {
@@ -59,7 +68,7 @@ export function useShelters(enabled = true): Shelter[] {
 let mine: Promise<Set<string>> | null = null;
 const loadMine = () => (mine ||= sb.rpc('my_shelters').then(({ data }: { data: string[] | null }) => new Set(data ?? [])));
 
-export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: number }; tx: Tx; lang: string }) {
+export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: number; name?: string }; tx: Tx; lang: string }) {
   const list = useShelters();
   const { toast } = useToast();
   const [canEdit, setCanEdit] = useState(false);
@@ -96,6 +105,7 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
         {s.svps && <span className="plc-chip"><i><SysIcon name="certifikat" size={16} /></i>{tx('pack.shelter.svps')} · {s.svps}</span>}
         {s.volunteers && <span className="plc-chip"><i><SysIcon name="pridaj-cloveka" size={16} /></i>{tx('pack.shelter.wantsVolunteers')}</span>}
       </div>
+      {s.approx && <p className="plc-about"><SysIcon name="pozor" size={16} style={INL} /> {tx('pack.shelter.approx')}</p>}
 
       <div className="plc-btns plc-btns--row">
         <button type="button" className="plc-link" aria-pressed={!!follow?.mine} onClick={toggleFollow}>
@@ -123,13 +133,13 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
         </section>
       )}
 
-      {(s.ico || (s.iban && s.iban_source)) && (
+      {(s.ico || (s.iban && safeUrl(s.iban_source))) && (
         <section>
           <div className="plc-eb">{tx('pack.shelter.moneyTitle')}</div>
           <div className="plc-info" style={{ ...PACK_BOX.subblock }}>
-            {s.iban && s.iban_source && (
+            {s.iban && safeUrl(s.iban_source) && (
               <div>
-                <span><SysIcon name="peniaze" size={16} /> {s.iban}</span>
+                <span><SysIcon name="peniaze" size={16} /> {ibanText(s.iban)}</span>
                 <button type="button" className="plc-link" onClick={() => copy(s.iban!)}>{tx('pack.place.copy')}</button>
               </div>
             )}
@@ -139,9 +149,9 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
                 <button type="button" className="plc-link" onClick={() => copy(s.ico!)}>{tx('pack.place.copy')}</button>
               </div>
             )}
-            {s.iban && s.iban_source && <PayQr iban={s.iban} name={s.name} tx={tx} />}
-            {s.iban && s.iban_source && (
-              <div><a className="plc-link plc-link--l" href={s.iban_source} target="_blank" rel="noopener noreferrer">{tx('pack.shelter.ibanSource')}</a></div>
+            {s.iban && safeUrl(s.iban_source) && <PayQr iban={s.iban} name={s.name} tx={tx} />}
+            {s.iban && safeUrl(s.iban_source) && (
+              <div><a className="plc-link plc-link--l" href={safeUrl(s.iban_source)} target="_blank" rel="noopener noreferrer">{tx('pack.shelter.ibanSource')}</a></div>
             )}
           </div>
           <p className="plc-empty">{tx('pack.shelter.moneyDirect')}</p>
@@ -155,7 +165,7 @@ export function ShelterBlock({ point, tx, lang }: { point: { lat: number; lon: n
           {canEdit ? <><SysIcon name="ceruzka" size={16} /> {tx('pack.shelter.edit')}</> : <><SysIcon name="doma" size={16} /> {tx('pack.shelter.claim')}</>}
         </button>
       )}
-      {panel === 'edit' && <ShelterEditor s={s} tx={tx} onDone={(n) => { if (n) { setS(n); all = null; } setPanel(''); }} />}
+      {panel === 'edit' && <ShelterEditor s={s} tx={tx} onDone={(n) => { if (n) setS(n); setPanel(''); }} />}
       {panel === 'claim' && <ShelterClaim s={s} tx={tx} onDone={() => setPanel('')} />}
     </>
   );
@@ -242,21 +252,42 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState('');
   const { toast } = useToast();
+  // Navrhnutý účet čaká na DOGYPT: polia ukážu návrh, nie starú hodnotu, a pod nimi veta, prečo ho na profile ešte niet.
+  const [wait, setWait] = useState<{ iban: string | null; iban_source: string | null; ico: string | null } | null>(null);
+  useEffect(() => {
+    sb.from('shelter_money').select('iban,iban_source,ico').eq('shelter_id', s.sid).maybeSingle().then(({ data }: { data: typeof wait }) => {
+      if (!data) return;
+      setWait(data);
+      setV((o) => ({ ...o, iban: data.iban ?? '', iban_source: data.iban_source ?? '', ico: data.ico ?? '' }));
+    });
+  }, [s.sid]);
   const sendAlert = async () => {
     setBusy(true);
     const { error } = await sb.rpc('shelter_alert', { p_sid: s.sid, p_text: alert });
     setBusy(false);
-    toast({ description: tx(!error ? 'pack.shelter.alertSent' : /daily_limit/.test(error.message) ? 'pack.shelter.alertLimit' : 'pack.suggest.fail') });
+    toast({ description: tx(!error ? 'pack.shelter.alertSent' : /daily_limit/.test(error.message) ? 'pack.shelter.alertLimit' : /bad_text/.test(error.message) ? 'pack.shelter.badText' : 'pack.suggest.fail') });
     if (!error) { setNeeds([{ t: alert.trim(), u: true }, ...needs]); setAlert(''); }
   };
   const save = async () => {
     setBusy(true);
-    const patch = { needs, ...v };
-    const { error } = await sb.rpc('shelter_update', { p_sid: s.sid, p_patch: patch });
+    // Posiela sa LEN to, čo sa zmenilo — nedotknutý účet tak nezruší návrh, ktorý čaká na kontrolu.
+    const was = { ...s, iban: wait ? wait.iban : s.iban, iban_source: wait ? wait.iban_source : s.iban_source, ico: wait ? wait.ico : s.ico } as Shelter;
+    const patch: Record<string, unknown> = JSON.stringify(needs) === JSON.stringify(s.needs) ? {} : { needs };
+    for (const k of Object.keys(v) as (keyof typeof v)[]) if (v[k] !== (was[k] ?? '')) patch[k] = v[k];
+    if ('iban' in patch || 'iban_source' in patch || 'ico' in patch) Object.assign(patch, { iban: v.iban, iban_source: v.iban_source, ico: v.ico });
+    const { data, error } = await sb.rpc('shelter_update', { p_sid: s.sid, p_patch: patch });
     setBusy(false);
-    if (error) { toast({ description: tx(/iban/i.test(error.message) ? 'pack.shelter.badIban' : 'pack.suggest.fail') }); return; }
-    toast({ description: tx('pack.shelter.saved') });
-    onDone({ ...s, ...v, needs, iban: v.iban.toUpperCase() || null, verified_at: new Date().toISOString() } as Shelter);
+    if (error) {
+      const bad = error.message.match(/bad_(phone|email|web|ico)/)?.[1];
+      toast({ description: bad ? tx('pack.shelter.badField', { f: tx(`pack.shelter.f.${bad}`) }) : tx(/bad_text/.test(error.message) ? 'pack.shelter.badText'
+        : /iban_source/.test(error.message) ? 'pack.shelter.f.ibanSource' : /iban/i.test(error.message) ? 'pack.shelter.badIban' : 'pack.suggest.fail') });
+      return;
+    }
+    toast({ description: tx(data === 'money_pending' ? 'pack.shelter.moneyPending' : 'pack.shelter.saved') });
+    // Profil si vezme skutočný stav zo servera (odkazy upravuje DB, účet môže čakať).
+    all = null;
+    const fresh = (await loadShelters()).find((x) => x.sid === s.sid);
+    onDone(fresh ?? ({ ...s, needs } as Shelter));
   };
   const inp = (k: keyof typeof v, ph: string, type = 'text') => (
     <input className="pf-field" type={type} value={String(v[k])} placeholder={tx(ph)}
@@ -296,6 +327,7 @@ function ShelterEditor({ s, tx, onDone }: { s: Shelter; tx: Tx; onDone: (n: Shel
       {inp('iban', 'pack.shelter.f.iban')}
       {inp('iban_source', 'pack.shelter.f.ibanSource', 'url')}
       {inp('ico', 'pack.shelter.f.ico')}
+      {wait && <p className="plc-empty">{tx('pack.shelter.moneyPending')}</p>}
 
       <div className="plc-eb">{tx('pack.shelter.contact')}</div>
       {inp('phone', 'pack.shelter.f.phone', 'tel')}

@@ -179,6 +179,12 @@ export async function addPlacePost(n: NewPlacePost): Promise<{ id: string; score
   return { id: row.id, scored: !!row.scored };
 }
 
+/** Nahlási cudzie hodnotenie; po troch nezávislých hlasoch ho server skryje do rozhodnutia (`report_place_post`, 20270119). */
+export async function reportPlacePost(id: string): Promise<void> {
+  const { error } = await rpc('report_place_post', { p_post: id, p_reason: 'other', p_note: null });
+  if (error) throw error;
+}
+
 export async function deletePlacePost(id: string): Promise<void> {
   const { error } = await rpc('delete_place_post', { p_id: id });
   if (error) throw error;
