@@ -93,7 +93,7 @@ export const AID_FRA: AidCard[] = [
       'Traversé par le sang ? N\'enlève rien. Ajoute une autre couche et continue d\'appuyer.',
       'Va chez le vétérinaire en gardant la pression tout le trajet.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Seulement quand rien d\'autre ne marche : garrot', t: 'une large bande de tissu AU-DESSUS de la plaie, serrée fort. Note l\'heure et ne le desserre jamais.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Seulement quand rien d\'autre ne marche : garrot', t: 'une large bande de tissu entre la plaie et le corps, serrée fort. Note l\'heure et ne le desserre jamais.' },
     extra: [
       { h: 'Objet planté dans la plaie (branche, verre)', t: 'ne le retire pas. Bande tout autour.' },
       { h: 'Griffe, oreille, coussinet', t: 'saignent beaucoup et paraissent pires qu\'ils ne sont. Appuie 5 à 10 minutes sans regarder. Si ça ne s\'arrête pas en 15 minutes, vétérinaire d\'urgence.' },

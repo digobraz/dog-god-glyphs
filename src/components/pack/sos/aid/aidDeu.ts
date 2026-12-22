@@ -93,7 +93,7 @@ export const AID_DEU: AidCard[] = [
       'Durchgeblutet? Nimm nichts ab. Leg eine weitere Schicht darüber und drück weiter.',
       'Fahr zum Tierarzt und halte den Druck die ganze Fahrt über.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Nur wenn nichts anderes hilft: Abbinden', t: 'ein breiter Stoffstreifen OBERHALB der Wunde, fest verknotet. Notiere die Uhrzeit und löse ihn nie.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Nur wenn nichts anderes hilft: Abbinden', t: 'ein breiter Stoffstreifen zwischen Wunde und Körper, fest verknotet. Notiere die Uhrzeit und löse ihn nie.' },
     extra: [
       { h: 'Gegenstand steckt in der Wunde (Ast, Glas)', t: 'zieh ihn nicht heraus. Verbinde um ihn herum.' },
       { h: 'Kralle, Ohr, Pfote', t: 'bluten stark und sehen schlimmer aus, als sie sind. Drück 5 bis 10 Minuten, ohne nachzuschauen. Hört es nicht innerhalb von 15 Minuten auf, zum Tierarzt-Notdienst.' },

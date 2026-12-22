@@ -93,7 +93,7 @@ export const AID_SK: AidCard[] = [
   posledne: {
    img: "/prva-pomoc/krvaca-skrtidlo.webp",
    h: "Až keď nič iné nepomáha: škrtidlo",
-   t: "široký pás látky NAD ranou, pevne uviazať. Zapíš si čas a už ho nepovoľuj."
+   t: "široký pás látky medzi ranou a telom, pevne uviazať. Zapíš si čas a už ho nepovoľuj."
   },
   fotky: [
    {

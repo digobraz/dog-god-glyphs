@@ -64,7 +64,7 @@ export const AID_POL: AidCard[] = [
       'Przesiąkło? Niczego nie zdejmuj. Dołóż kolejną warstwę i dalej uciskaj.',
       'Jedź do weterynarza, cały czas utrzymując ucisk.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Tylko gdy nic innego nie działa: opaska uciskowa', t: 'szeroki pas materiału POWYŻEJ rany, zawiązany mocno. Zapisz godzinę i nigdy go nie luzuj.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Tylko gdy nic innego nie działa: opaska uciskowa', t: 'szeroki pas materiału między raną a tułowiem, zawiązany mocno. Zapisz godzinę i nigdy go nie luzuj.' },
     extra: [
       { h: 'Przedmiot tkwi w ranie (gałąź, szkło)', t: 'nie wyciągaj go. Zabandażuj wokół niego.' },
       { h: 'Pazur, ucho, łapa', t: 'mocno krwawią i wyglądają gorzej, niż są. Uciskaj 5 do 10 minut, nie zaglądając. Jeśli nie ustanie w ciągu 15 minut, całodobowy weterynarz.' },

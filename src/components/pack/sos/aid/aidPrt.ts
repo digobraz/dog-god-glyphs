@@ -64,7 +64,7 @@ export const AID_PRT: AidCard[] = [
       'Encharcou? Não tires nada. Acrescenta outra camada e continua a pressionar.',
       'Vai ao veterinário, mantendo a pressão durante todo o caminho.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Só quando nada mais resulta: garrote', t: 'uma tira larga de pano ACIMA da ferida, bem apertada. Anota a hora e nunca o desapertes.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Só quando nada mais resulta: garrote', t: 'uma tira larga de pano entre a ferida e o corpo, bem apertada. Anota a hora e nunca o desapertes.' },
     extra: [
       { h: 'Objeto espetado na ferida (ramo, vidro)', t: 'não o retires. Ata à volta dele.' },
       { h: 'Unha, orelha, almofada', t: 'sangram muito e parecem pior do que são. Pressiona 5 a 10 minutos sem espreitar. Se não parar em 15 minutos, veterinário de urgência.' },

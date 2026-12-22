@@ -89,7 +89,7 @@ export const AID_ESP: AidCard[] = [
       '¿Se ha empapado? No quites nada. Añade otra capa y sigue presionando.',
       'Ve al veterinario y mantén la presión todo el camino.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Solo cuando nada más funciona: torniquete', t: 'una tira ancha de tela POR ENCIMA de la herida, atada fuerte. Anota la hora y no lo aflojes nunca.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Solo cuando nada más funciona: torniquete', t: 'una tira ancha de tela entre la herida y el cuerpo, atada fuerte. Anota la hora y no lo aflojes nunca.' },
     extra: [
       { h: 'Objeto clavado en la herida (rama, cristal)', t: 'no lo saques. Venda alrededor.' },
       { h: 'Uña, oreja, almohadilla', t: 'sangran mucho y parecen peor de lo que son. Presiona de 5 a 10 minutos sin mirar. Si no para en 15 minutos, urgencias veterinarias.' },

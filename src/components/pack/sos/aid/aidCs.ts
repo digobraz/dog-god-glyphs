@@ -64,7 +64,7 @@ export const AID_CS: AidCard[] = [
       'Prosáklo to? Nic nesundávej. Přidej další vrstvu a tlač dál.',
       'Jeď k veterináři, tlak drž celou cestu.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Až když nic jiného nepomáhá: škrtidlo', t: 'široký pruh látky NAD ránou, pevně uvázat. Zapiš si čas a už ho nepovoluj.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Až když nic jiného nepomáhá: škrtidlo', t: 'široký pruh látky mezi ránou a tělem, pevně uvázat. Zapiš si čas a už ho nepovoluj.' },
     extra: [
       { h: 'Zapíchnutý předmět (větev, sklo)', t: 'nevytahuj. Obvaž kolem něj.' },
       { h: 'Dráp, ucho, tlapka', t: 'krvácejí hodně, vypadají hůř, než jsou. Tlač 5 až 10 minut bez dívání. Pokud nepřestane do 15 minut, pohotovost.' },

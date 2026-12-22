@@ -89,7 +89,7 @@ export const AID_NLD: AidCard[] = [
       'Doorweekt? Haal niets weg. Voeg nog een laag toe en blijf drukken.',
       'Ga naar de dierenarts en houd de druk de hele weg vast.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Alleen als niets anders werkt: tourniquet', t: 'een brede reep stof BOVEN de wond, strak vastgeknoopt. Noteer het tijdstip en maak hem nooit los.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Alleen als niets anders werkt: tourniquet', t: 'een brede reep stof tussen de wond en het lichaam, strak vastgeknoopt. Noteer het tijdstip en maak hem nooit los.' },
     extra: [
       { h: 'Voorwerp in de wond (tak, glas)', t: 'trek het er niet uit. Verbind eromheen.' },
       { h: 'Nagel, oor, zoolkussen', t: 'bloeden veel en zien er erger uit dan ze zijn. Druk 5 tot 10 minuten zonder te kijken. Stopt het niet binnen 15 minuten, ga dan naar de spoedeisende dierenarts.' },

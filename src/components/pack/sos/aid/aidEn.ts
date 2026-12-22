@@ -65,7 +65,7 @@ export const AID_EN: AidCard[] = [
       'Soaked through? Do not take anything off. Add another layer and keep pressing.',
       'Go to the vet, keep the pressure the whole way.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Only when nothing else works: tourniquet', t: 'a wide strip of cloth ABOVE the wound, tied tight. Note the time and never loosen it.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Only when nothing else works: tourniquet', t: 'a wide strip of cloth between the wound and the body, tied tight. Note the time and never loosen it.' },
     extra: [
       { h: 'Object stuck in the wound (branch, glass)', t: 'do not pull it out. Bandage around it.' },
       { h: 'Claw, ear, paw', t: 'bleed a lot and look worse than they are. Press 5 to 10 minutes without looking. If it does not stop within 15 minutes, emergency vet.' },
