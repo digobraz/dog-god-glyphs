@@ -8852,7 +8852,7 @@ export const esp: Partial<Dict> = {
   "pack.sos.er.showSk": "Mostrar las clínicas de Eslovaquia y Praga",
   "pack.sos.er.showFar": "Mostrar clínicas más lejanas",
   "pack.sos.er.hideSk": "Ocultar la lista",
-  "pack.sos.er.searchMaps": "BUSCAR «VET EMERGENCY» EN MAPAS",
+  "pack.sos.er.searchMaps": "BUSCAR «URGENCIAS VETERINARIAS» EN MAPAS",
   "pack.sos.er.homeNonstop": "24 h, a domicilio",
   "pack.sos.er.myLoc": "Mi ubicación",
   "pack.sos.aid.offline": "Funciona sin cobertura",

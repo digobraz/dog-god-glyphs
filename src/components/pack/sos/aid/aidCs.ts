@@ -40,7 +40,7 @@ export const AID_CS: AidCard[] = [
       'Otevři tlamu a podívej se. Co vidíš, vyndej pinzetou nebo kleštěmi. Ne prsty.',
       'Nejde to: postav se za psa, pěst pod žebra, 5 prudkých stlačení dovnitř a nahoru. Malého psa drž zády k sobě.',
       'Pořád nic: zvedni mu zadek, hlava dolů, 5 úderů dlaní mezi lopatky. Opakuj.',
-      'Ztratil vědomí: teď už vyndej prsty, co je v krku.',
+      'Ztratil vědomí: teď už smíš sáhnout prsty do krku a vytáhnout, co tam je.',
       'Míček v krku a pes v bezvědomí: polož ho na záda, natáhni krk, palci zvenku pod čelistí tlač míček směrem k tlamě.',
       'Nedýchá: pokračuj kartou NEDÝCHÁ.',
       'I když předmět vyšel, jeď k veterináři. Krk může otéct.',

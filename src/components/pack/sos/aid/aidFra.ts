@@ -330,7 +330,7 @@ export const AID_FRA: AidCard[] = [
     tile: 'Hypothermie',
     title: 'Hypothermie',
     img: '/prva-pomoc/podchladenie.webp',
-    imgCap: 'isolant sous le chien, enveloppe-le, bouteille chaude contre le thorax',
+    imgCap: 'isolant sous le chien, enveloppe-le, bouteille tiède contre le thorax',
     fotky: [
       { src: '/prva-pomoc/pes-zabaleny-v-deke.webp', cap: 'chien enveloppé dans une couverture (CC0)' },
     ],
@@ -342,7 +342,7 @@ export const AID_FRA: AidCard[] = [
       'Abrite-le du vent, dans un endroit sec. Enlève un harnais mouillé.',
       'Sèche-le et couche-le sur quelque chose d\'isolant (tapis de sol, sac à dos).',
       'Enveloppe-le, aussi par-dessous. Serre-le contre ton corps.',
-      'Enveloppe une bouteille d\'eau chaude dans un tissu et pose-la contre son thorax et son ventre.',
+      'Enveloppe une bouteille d\'eau tiède dans un tissu et pose-la contre son thorax et son ventre.',
       'S\'il boit, donne de l\'eau tiède.',
       'Chez le vétérinaire, même s\'il se remet.',
     ],
@@ -350,7 +350,7 @@ export const AID_FRA: AidCard[] = [
       { h: 'Gelures (oreilles, queue, coussinets pâles et durs)', t: 'ne frotte pas. Réchauffe-les seulement là où elles ne regeleront pas, avec de l\'eau assez tiède pour que tu y laisses la main.' },
     ],
     nikdy: [
-      'eau chaude, sèche-cheveux, frotter avec de la neige',
+      'eau très chaude, sèche-cheveux, frotter avec de la neige',
       'un objet chaud directement sur la peau',
     ],
   },
@@ -409,7 +409,7 @@ export const AID_FRA: AidCard[] = [
     nikdy: [
       'analgésiques pour humains. L\'ibuprofène et le paracétamol empoisonnent les chiens.',
     ],
-    bezSignalu: 's\'il doit marcher seul, lentement et sur trois pattes. Sous le coude ou le genou, tu peux légèrement caler la patte avec un tapis de sol roulé. Jamais la cuisse ni le haut du bras.',
+    bezSignalu: 's\'il doit marcher seul, lentement et sur trois pattes. Sous le coude ou le genou, tu peux légèrement entourer la patte d\'un tapis de sol roulé. Jamais la cuisse ni le haut du bras.',
   },
   {
     id: 'labka',

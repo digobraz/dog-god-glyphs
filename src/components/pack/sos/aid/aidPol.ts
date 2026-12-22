@@ -259,7 +259,7 @@ export const AID_POL: AidCard[] = [
       'Od razu do weterynarza.',
     ],
     nikdy: ['ludzkie leki przeciwbólowe. Ibuprofen i paracetamol zatruwają psy.'],
-    bezSignalu: 'jeśli musi iść sam, to powoli i na trzech łapach. Poniżej łokcia lub kolana możesz lekko podłożyć zwiniętą matę. Nigdy uda ani ramienia.',
+    bezSignalu: 'jeśli musi iść sam, to powoli i na trzech łapach. Poniżej łokcia lub kolana możesz lekko obłożyć łapę zwiniętą matą. Nigdy uda ani ramienia.',
   },
   {
     id: 'labka', group: 'C', tile: 'Łapa',
