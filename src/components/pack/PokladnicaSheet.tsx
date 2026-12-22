@@ -192,7 +192,7 @@ export function PokladnicaSheet(p: Props) {
       <style>{CSS}</style>
       <div className="kp" style={{ ...PACK_BOX.panel, borderRadius: PACK_R.card }}>
         <div className="kp-top">
-          <BackButton tone="pale" onClick={p.onClose} label={tx('pack.network.close', 'Close')} />
+          <BackButton tone={APP_NEW ? 'lapis' : 'pale'} onClick={p.onClose} label={tx('pack.network.close', 'Close')} />
           <h2>{p.title}</h2>
         </div>
         <div className="kp-body">{p.suplik === 'rozvoj' ? rozvoj : p.suplik === 'pomoc' ? pomoc : miska}</div>

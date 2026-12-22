@@ -400,7 +400,7 @@ export const NotifSheet = forwardRef<HTMLDivElement, Props>(function NotifSheet(
         <div className="ntf-top">
           {/* Brandová šípka (`BackButton`), chvost v hlavičke zanikol (Matej 23. 10.: „šípka dozadu nie je
               v brande a ten chvost daj preč na tom paneli ho netreba"). */}
-          <BackButton tone="pale" label={t('pack.notif.back')}
+          <BackButton tone={APP_NEW ? 'lapis' : 'pale'} label={t('pack.notif.back')}
             onClick={() => (view === 'stats' ? setView('list') : onClose())} />
           <span className="ntf-ttl">{view === 'stats' ? t('pack.notif.allStats') : t('pack.notif.sheetTitle')}</span>
         </div>

@@ -24,7 +24,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { HandArrowLeft, HandForward } from '@/components/pack/HandIcons';
 import { PACK_THEME } from '@/components/pack/packTheme';
-import { PALE } from '@/components/pack/navGoldSkin';
+import { LAPIS, PALE } from '@/components/pack/navGoldSkin';
 import { AINUBIS } from '@/components/pack/ainubisSkin';
 import { APP_NEW } from '@/lib/packFlags';
 import { ThinArrow } from '@/components/pack/ThinArrow';
@@ -59,7 +59,8 @@ export const BACK = {
  *          šat ako `.akw-back`/`.akc-back` VAULTU, ale rozmer z `BACK` (Matej 4. 10. 2026: „šípka
  *          dozadu by mala sedieť s brandom (ainubis…)" — bledá papyrusová na cyan doske nesedela)
  */
-export type BackTone = 'pale' | 'dark' | 'scrim' | 'ainubis';
+/* `lapis` = panel upozornení: lapisové tlačidlo so zlatým lemom a zlatou šípkou. */
+export type BackTone = 'pale' | 'dark' | 'scrim' | 'ainubis' | 'lapis';
 
 const TONE: Record<BackTone, { bg: string; border: string; ink: string; hoverBg: string; hoverBorder: string; hoverInk: string }> = {
   pale: {
@@ -73,6 +74,10 @@ const TONE: Record<BackTone, { bg: string; border: string; ink: string; hoverBg:
   scrim: {
     bg: 'rgba(0,0,0,0.55)', border: 'rgba(255,255,255,0.28)', ink: '#fff',
     hoverBg: 'rgba(0,0,0,0.72)', hoverBorder: 'rgba(255,255,255,0.5)', hoverInk: '#fff',
+  },
+  lapis: {
+    bg: LAPIS.grad, border: LAPIS.ink, ink: LAPIS.ink,
+    hoverBg: LAPIS.gradHover, hoverBorder: LAPIS.ink, hoverInk: LAPIS.ink,
   },
   ainubis: {
     bg: AINUBIS.raised, border: AINUBIS.edge, ink: AINUBIS.cyan,
@@ -89,8 +94,13 @@ const BACK_3D = {
     bg: 'linear-gradient(180deg,#16324A,#0A1622)', border: 'var(--ai-edge)', ink: AINUBIS.ink,
     shadow: `inset 0 2px 0 rgba(${AINUBIS.cyanRGB},.32),inset 0 -3px 0 rgba(0,0,0,.18),0 4px 0 #020509,0 7px 9px var(--ai-sh)`,
   },
+  // Rovnaké hodnoty ako `.pk-b3--lapis` (lib/papyrus3d.ts). Matej 22. 12. 2026: *„pri upozorneniach je šípka dozadu v zlom brande“*.
+  lapis: {
+    bg: `linear-gradient(180deg,color-mix(in srgb,${LAPIS.edge} 72%,white),${LAPIS.deep})`, border: LAPIS.ink, ink: LAPIS.ink,
+    shadow: `inset 0 2px 0 rgba(255,255,255,.28),0 4px 0 color-mix(in srgb,${LAPIS.deep} 60%,black),0 7px 9px rgba(0,0,0,.35)`,
+  },
 } as const;
-const back3d = (tone: BackTone) => (tone === 'ainubis' ? BACK_3D.ainubis : BACK_3D.paper);
+const back3d = (tone: BackTone) => (tone === 'ainubis' || tone === 'lapis' ? BACK_3D[tone] : BACK_3D.paper);
 
 /**
  * CSS telo kruhu pre miesto, ktoré si svoju triedu musí nechať. Vracia deklarácie BEZ
