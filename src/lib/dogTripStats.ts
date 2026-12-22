@@ -17,8 +17,9 @@
 // (`visibleLocalTrails` + `HERO_JOURNEYS` + `HERO_TRAILS`) — keby sa rozišli,
 // psí profil by hlásil iné km než mapa nad tými istými výletmi.
 // ─────────────────────────────────────────────────────────────────────────────
-import { HERO_TRAILS, type HeroTrail } from '@/data/heroTrails.generated';
-import { HERO_JOURNEYS } from '@/data/heroJourneys';
+// Úzky index (id, km, názov…), nie plné dáta výletov — DOG ID mapu nekreslí (audit výkonu 22. 12. 2026).
+import type { HeroTrail } from '@/data/heroTrails.generated';
+import { TRAIL_INDEX } from '@/data/trailIndex.generated';
 import { visibleLocalTrails, readLocalTrails } from '@/components/pack/tripShared';
 import { readDogTrips } from '@/lib/packStore';
 
@@ -39,7 +40,7 @@ export function dogTripStats(dogId: string | null | undefined): DogTripStats {
   if (!dogId) return { trips: 0, km: 0, trails: [] };
   const slugs = new Set(readDogTrips()[dogId] ?? []);
   if (!slugs.size) return { trips: 0, km: 0, trails: [] };
-  const all = [...visibleLocalTrails(readLocalTrails()), ...HERO_JOURNEYS, ...HERO_TRAILS];
+  const all = [...visibleLocalTrails(readLocalTrails()), ...TRAIL_INDEX];
   const trails = all.filter((tr) => slugs.has(tr.id));
   const km = trails.reduce((s, tr) => s + (Number(tr.km) || 0), 0);
   return { trips: trails.length, km, trails };

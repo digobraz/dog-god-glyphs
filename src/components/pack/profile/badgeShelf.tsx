@@ -15,8 +15,8 @@ import { PACK_R, PACK_SPACE as S, PACK_TEXT, FONT_UI } from '@/components/pack/p
 import { BrandIcon } from '@/components/pack/BrandIcon';
 import { BackButton } from '@/components/pack/BackButton';
 import { APP_NEW } from '@/lib/packFlags';
-import { HERO_TRAILS } from '@/data/heroTrails.generated';
-import { HERO_JOURNEYS } from '@/data/heroJourneys';
+// Úzky index: odznak potrebuje len id → krajina (audit výkonu 22. 12. 2026).
+import { TRAIL_INDEX } from '@/data/trailIndex.generated';
 import { trailCountry } from '@/lib/countryGeo';
 import { BADGE_FAMILIES, badgeTier, badgeImg, type BadgeFamily } from './badgeRegister';
 
@@ -125,7 +125,7 @@ export function loadMyActivity(): Promise<MyActivity | null> {
     for (const r of di) days.add(day(r.recorded_at));
     const slugs = [...new Set(tw.map((r) => r.trip_slug))];
     const known = new Map<string, string>();
-    for (const tr of [...HERO_JOURNEYS, ...HERO_TRAILS] as { id: string; country?: string; path?: readonly (readonly number[])[] }[]) known.set(tr.id, trailCountry(tr));
+    for (const tr of TRAIL_INDEX) known.set(tr.id, trailCountry(tr));
     const own = slugs.filter((x) => !known.has(x));
     for (let i = 0; i < own.length; i += 200) {
       const { data: pt, error } = await db.from('pack_trips').select('slug, country').in('slug', own.slice(i, i + 200));
