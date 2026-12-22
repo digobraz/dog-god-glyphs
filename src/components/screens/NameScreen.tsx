@@ -444,7 +444,9 @@ export function NameScreen() {
             cely displaj, centruj ten blok na stred normalne"). Stĺpec má preto
             obsahovú výšku v oboch fázach a na stred ho dáva `justify-center`
             rodiča — blok v príchode vyrastie len o to, čo si vypýta veľká fotka. */}
-        <div className="w-full max-w-xl flex flex-col items-center gap-3 md:gap-4 min-h-0">
+        {/* ⚠️ Bez `min-h-0` (22. 12. 2026): s ním sa obsah pri klávesnici na malom telefóne stlačil namiesto toho, aby `.hf-stage`
+            rolovala, a POKRAČOVAŤ ostalo ležať na poli s menom (iPhone SE: vidno 22 z 52 px). */}
+        <div className="w-full max-w-xl flex flex-col items-center gap-3 md:gap-4">
 
           {/* Speech bubble — v príchodovej fáze je len VYŠŠIA (veľká fotka),
               nie roztiahnutá cez displej, a stojí v strede obrazovky.

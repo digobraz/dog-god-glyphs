@@ -12,11 +12,17 @@
 // potom vonkajšie · 2. keď niet kam rolovať, pridá dole dočasný priestor · 3. pevné okno bez rolovania posunie hore.
 // Po zatvorení klávesnice všetko vráti. Nový formulár preto NIČ nepotrebuje.
 // `--kb` na <html> = koľko px obrazovky berie klávesnica (PackPopup sa ňou skracuje sám).
+// ANDROID APPKA je iná (23. 12. 2026, zmerané v emulátore so skutočnou klávesnicou): klávesnica okno ZMENŠÍ a `--kb` ostane 0.
+// Okno sa skráti 0,1 až 1,5 s po ťuku, teda často až po kontrole z `focusin`, a keď človek klávesnicu zavrie a ťukne do toho
+// istého poľa znova, `focusin` ani nepríde. Preto sa pole kontroluje aj pri zmene výšky okna. Kto posúva: celú stránku si Android
+// doroluje sám (my počkáme, naraz s ním pole preletelo o 500 px hore a späť), pole v šuplíku s vlastným rolovaním nechá schované
+// (míľnik) → tam zasiahneme hneď.
 // Stráž: `npm run check:klavesnica`.
 import { keyboardInset } from '@/lib/keyboardInset';
 
 const AIR = 12;        // vzduch okolo poľa
 const SETTLE_MS = 140; // ticho po poslednej zmene okna = klávesnica dosadla
+const NATIVE_MS = 600; // Android appka, roluje celá stránka: pole posunie systém sám do 0,25–0,45 s po skrátení okna, my sme len poistka
 const NOT_TEXT = /^(checkbox|radio|file|button|submit|reset|range|color|image|hidden|date|time|month|week|datetime-local)$/;
 
 type Band = { top: number; bottom: number };
@@ -107,7 +113,7 @@ function scrollMore(box: HTMLElement, delta: number, smooth: boolean): number {
   const max = box.scrollHeight - box.clientHeight;
   const to = Math.max(0, Math.min(max, box.scrollTop + delta));
   const done = to - box.scrollTop;
-  if (Math.abs(done) >= 1) box.scrollTo({ top: to, behavior: smooth ? 'smooth' : 'auto' });
+  if (Math.abs(done) >= 1) box.scrollTo({ top: to, behavior: smooth ? 'smooth' : 'instant' }); // `auto` by na <html> prevzalo plynulé rolovanie z index.css
   return delta - done;
 }
 
@@ -139,24 +145,38 @@ export function startVidnoPole() {
   const vv = window.visualViewport;
   if (!vv || !window.matchMedia?.('(pointer: coarse)').matches) return; // počítač s myšou nemá klávesnicu na obraze
   let field: HTMLElement | null = null;
-  let timer = 0, tries = 0, kb = 0, frame = 0;
+  let timer = 0, tries = 0, kb = 0, frame = 0, win = window.innerHeight, lastTop = NaN;
+  let system = false; // Android appka a roluje celá stránka: pole posúva systém
 
   const check = () => {
     if (!field?.isConnected || document.activeElement !== field) return;
     if (poleVidno(field) || tries >= 3) return;
-    show(field, tries === 0);
+    if (system) { // hýbe sa ešte? Nechaj ho dokončiť.
+      const top = Math.round(field.getBoundingClientRect().top);
+      if (top !== lastTop) { lastTop = top; timer = window.setTimeout(check, 100); return; }
+    }
+    show(field, tries === 0 && kb > 0); // Android naraz, nie plynule: plynulý posun sa v prekresľovaní okna stratil a pole bolo 0,8 s schované
     tries += 1;
     timer = window.setTimeout(check, 420); // plynulý posun dobehol — over výsledok, prípadne dorovnaj naraz
   };
-  const plan = (ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(check, ms); };
+  const plan = (ms: number) => { window.clearTimeout(timer); lastTop = NaN; timer = window.setTimeout(check, ms); };
 
   const onView = () => {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      const now = keyboardInset();
-      if (now === kb) return;
+      const now = keyboardInset(), h = window.innerHeight, resized = h !== win;
+      win = h;
+      if (now === kb) { // Android appka: zmenilo sa len okno
+        if (!resized || !field) return;
+        const c = chain(field);
+        system = !c.fixed && !c.scrolls.length;
+        tries = 0;
+        plan(system ? NATIVE_MS : SETTLE_MS);
+        return;
+      }
       kb = now;
+      system = false;
       document.documentElement.style.setProperty('--kb', `${kb}px`);
       tries = 0;
       if (kb === 0) restore();
