@@ -16,10 +16,20 @@ import { sendPushGeoOnce } from '@/lib/appPushGeo';
 // `push_tokens` a `register_push_token` ešte nie sú v generovaných typoch (types.ts sa nepíše ručne).
 const db = supabase as unknown as {
   rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: unknown }>;
-  from: (t: string) => { delete: () => { eq: (c: string, v: string) => Promise<unknown> } };
+  from: (t: string) => { delete: () => { eq: (c: string, v: string) => Promise<{ error?: unknown } | null | undefined> } };
 };
 
 const TOKEN_KEY = 'dogypt_push_token';
+/** Token, ktorý sa pri odhlásení NEPODARILO zmazať zo servera — ďalší štart to skúsi znova. */
+const FORGET_KEY = 'dogypt_push_forget';
+
+/** Zmaže riadok tokenu. `true` len keď server potvrdil (supabase-js chybu vracia, nehádže). */
+async function deleteToken(token: string): Promise<boolean> {
+  try {
+    const res = await db.from('push_tokens').delete().eq('token', token);
+    return !res?.error;
+  } catch { return false; }
+}
 let started = false;
 
 // iPhone ostrá appka = com.dogypt.ios (com.dogypt.app zabral 20. 10. osobný Apple tím); APNs topic = bundle ID.
@@ -51,7 +61,7 @@ async function register() {
       const { error } = await db.rpc('register_push_token', {
         p_token: value, p_platform: APP_PLATFORM, p_app_id: appId(),
       });
-      if (!error) { localStorage.setItem(TOKEN_KEY, value); void sendPushGeoOnce(); }
+      if (!error) { localStorage.setItem(TOKEN_KEY, value); localStorage.removeItem(FORGET_KEY); void sendPushGeoOnce(); }
     } catch { /* ďalší štart skúsi znova */ }
   });
   await PushNotifications.addListener('registrationError', () => { /* bez kľúčov (FCM/APNs) je to očakávané */ });
@@ -83,11 +93,16 @@ export function startAppPush() {
   started = true;
   supabase.auth.onAuthStateChange((event, session) => {
     if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN') return;
+    // Nedokončené zmazanie z posledného odhlásenia: RLS pustí len vlastný riadok, takže to ide
+    // až s prihlásením. Nové `register()` nižšie token aj tak prepíše na aktuálneho človeka.
+    // Čaká sa naň PRED registráciou, nech oneskorený delete nezmaže práve obnovený riadok.
+    const pre = session ? retryForget() : Promise.resolve();
     const perm = (session?.user?.user_metadata as { app_perm?: { push?: boolean } } | undefined)?.app_perm;
-    if (perm?.push === true) { void register().catch(() => {}); return; }
+    if (perm?.push === true) { void pre.then(() => register()).catch(() => {}); return; }
     // Povolené v telefóne (aj mimo prvého otvorenia) = súhlas; bez neho sa nepýtame (30. 10. 2026:
     // token mal 1 človek, hoci iOS povolenie dalo viac ľudí).
     void (async () => {
+      await pre;
       if (!(await pushReady())) return;
       const { PushNotifications } = await import('@capacitor/push-notifications');
       if ((await PushNotifications.checkPermissions()).receive === 'granted') await register();
@@ -101,7 +116,29 @@ export async function forgetPushToken() {
   try {
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) return;
-    await db.from('push_tokens').delete().eq('token', token);
-    localStorage.removeItem(TOKEN_KEY);
+    // Do 22. 12. 2026 sa `{ error }` nečítal: pri páde siete ostal riadok v DB, lokálny token sa
+    // zmazal a odhlásené zariadenie ďalej dostávalo upozornenia toho človeka.
+    if ((await deleteToken(token)) || (await deleteToken(token))) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(FORGET_KEY);
+      return;
+    }
+    // Server nepotvrdil → token si pamätáme na ďalší pokus a zariadenie odhlásime aspoň v OS
+    // (APNs/FCM prestane doručovať; `register()` po ďalšom prihlásení ho zapne späť).
+    localStorage.setItem(FORGET_KEY, token);
+    try {
+      const { PushNotifications } = await import('@capacitor/push-notifications');
+      await PushNotifications.unregister();
+    } catch { /* staršia appka bez pluginu */ }
   } catch { /* token zmaže send-push, keď ho APNs/FCM odmietne */ }
+}
+
+async function retryForget(): Promise<void> {
+  try {
+    const token = localStorage.getItem(FORGET_KEY);
+    if (!token) return;
+    if (!(await deleteToken(token))) return;
+    localStorage.removeItem(FORGET_KEY);
+    // Ten istý token medzitým mohol znova zaregistrovať `register()` — vtedy TOKEN_KEY ostáva.
+  } catch { /* ďalší štart */ }
 }

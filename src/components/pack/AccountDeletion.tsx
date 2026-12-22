@@ -164,6 +164,7 @@ export function AccountDeletionGate() {
   // Zánik po odchode pawmata (K4c) sa zrušiť nedá — DB to odmietne, tak tlačidlo ani neukážeme.
   const [pawmate, setPawmate] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
 
   useEffect(() => {
     let zrusene = false;
@@ -179,26 +180,35 @@ export function AccountDeletionGate() {
       const r = (rows as { purge_after: string; reason: string | null }[] | null)?.[0];
       if (!zrusene) { setKedy(r?.purge_after ?? null); setPawmate(r?.reason === 'pawmate'); }
     };
-    void over();
-    const { data: sub } = supabase.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') void over(); });
+    // Sieťový pád tu nesmie skončiť ako nezachytené odmietnutie — brána ostane v poslednom známom stave.
+    const overSafe = () => { over().catch(() => { /* skúsi sa pri ďalšej zmene prihlásenia */ }); };
+    overSafe();
+    const { data: sub } = supabase.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') overSafe(); });
     return () => { zrusene = true; sub.subscription.unsubscribe(); };
   }, []);
 
   // Núdza má prednosť (21. 11. 2026): prvá pomoc, pohotovosť a SOS rozcestník sa nezakrývajú ani počas 30-dňovej lehoty. Inde brána ostáva.
   if (!kedy || /^\/pack\/sos(\/prva-pomoc(\/.*)?|\/pohotovost)?\/?$/.test(pathname)) return null;
 
+  const chyba = () => setErr(tx('pack.settings.deleteErr', 'Something went wrong. Try again in a moment.'));
   const zrus = async () => {
-    setBusy(true);
-    const { error } = await supabase.rpc('cancel_account_deletion' as never);
-    if (!error) setKedy(null);
-    setBusy(false);
+    if (busy) return;
+    setBusy(true); setErr('');
+    try {
+      const { error } = await supabase.rpc('cancel_account_deletion' as never);
+      if (error) chyba(); else setKedy(null);
+    } catch { chyba(); } finally { setBusy(false); }
   };
   const odhlas = async () => {
-    setBusy(true);
-    await forgetPushToken();
-    clearCardDrafts();
-    await supabase.auth.signOut();
-    window.location.assign('/login');
+    if (busy) return;
+    setBusy(true); setErr('');
+    try {
+      await forgetPushToken();
+      clearCardDrafts();
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      window.location.assign('/login');
+    } catch { chyba(); setBusy(false); }
   };
 
   return (
@@ -215,6 +225,7 @@ export function AccountDeletionGate() {
           {tx('pack.deletion.cancel', 'Keep my account')}
         </button>
       </>}
+      {err && <span role="alert" style={{ fontFamily: FONT_UI, fontSize: PACK_TEXT.label, color: '#B25640' }}>{err}</span>}
       <button type="button" onClick={odhlas} disabled={busy} className={APP_NEW ? 'pk-b3 pk-b3--red' : undefined} style={APP_NEW ? { width: '100%' } : { ...btnSecondary, justifyContent: 'center' }}>
         {tx('pack.settings.signOut', 'Sign out')}
       </button>
