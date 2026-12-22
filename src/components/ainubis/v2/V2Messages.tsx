@@ -179,10 +179,10 @@ function Actions({ m, a }: { m: V2Msg; a: MsgActions }) {
         {rateable && (
           <>
             <button type="button" className={`pk-b3 pk-b3--ai-nt${m.rating === 'up' ? ' on' : ''}`} aria-pressed={m.rating === 'up'} onClick={() => a.onRate(m, 'up')}>
-              <SysIcon name="lajk" size={22} />{a.c('helped')}
+              <SysIcon name="lajk" size={22} off={m.rating !== 'up'} />{a.c('helped')}
             </button>
             <button type="button" className={`pk-b3 pk-b3--ai-nt${m.rating === 'down' ? ' on' : ''}`} aria-pressed={m.rating === 'down'} onClick={() => a.onRate(m, 'down')}>
-              <SysIcon name="lajk" size={22} style={{ transform: 'scaleY(-1)' }} />{a.c('notHelped')}
+              <SysIcon name="lajk" size={22} off={m.rating !== 'down'} style={{ transform: 'scaleY(-1)' }} />{a.c('notHelped')}
             </button>
             {!m.reported && (
               <button type="button" className="pk-b3 pk-b3--ai-nt" aria-expanded={reporting} onClick={() => setReporting((v) => !v)}>

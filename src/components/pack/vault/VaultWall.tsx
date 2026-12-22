@@ -871,7 +871,7 @@ function Post({ post, onOpen }: { post: WallPost; onOpen: () => void }) {
         </div>
       </div>
       <div className="akw-met">
-        <s><LikeIc size={13} on={false} n={post.paws} /><b>{post.paws}</b></s>
+        <s><LikeIc size={13} on={false} /><b>{post.paws}</b></s>
         {/* ODPOVEDE — Matej 24. 9. 2026 vybral z kitu `chat` nad skutočnou kartou
             (`ik-chat.png`). Do vtedy tu stálo holé slovo „replies“, lebo kresba
             neexistovala a brand lock zakazuje siahnuť po lucide.
@@ -975,7 +975,7 @@ function PostFull({ post, onLibrary, onClose }: {
       <div className="akw-foot">
         <button type="button" className={`akw-act${paw ? ' is-on' : ''}`} onClick={() => setPaw((v) => !v)}
           aria-label="Paws">
-          <LikeIc size={14} on={paw} n={post.paws + (paw ? 1 : 0)} /><b>{post.paws + (paw ? 1 : 0)}</b>
+          <LikeIc size={14} on={paw} /><b>{post.paws + (paw ? 1 : 0)}</b>
         </button>
         <button type="button" className={`akw-act${saved ? ' is-on' : ''}`} onClick={() => setSaved((v) => !v)}
           aria-label="Save"><SaveIc size={14} filled={saved} /></button>
@@ -1135,7 +1135,7 @@ export function VaultWall({ onBack, tab, onTab, post, onPost }: {
     <section className="akw-root" aria-label="Board">
       <header className="akw-head">
         {/* APPKA: horný rad ako všade v /pack (Matej 11. 11. 2026) — AINUBIS vľavo, šípka v strede, ikonky vpravo. */}
-        {APP_NEW && <PackTopRow onBack={onBack} backLabel={u.back} />}
+        {APP_NEW && <PackTopRow backTone="ainubis" onBack={onBack} backLabel={u.back} />}
         <div className="akw-hin">
         <div className="akw-htop">
           {!APP_NEW && <button type="button" className="akw-back" onClick={onBack} aria-label={u.back}>

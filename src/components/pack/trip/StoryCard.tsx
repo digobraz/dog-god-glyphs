@@ -15,14 +15,13 @@
 // schválenú výnimku — ibaže na papyruse ich kreslí operačný systém: `↗️` je MODRÝ
 // ŠTVOREC a `🔖` čmáranica, na každom zariadení iná. Matej po snímke vybral kit:
 // `HandPlus` · `HandForward` · `HandStar` · `HandLink` — jeden inkoust, farba textu.
-// ✅ SRDCE JE Z KITU od 22. 9. 2026 — `HandHeart` (kit „HEART SYMBOL OUTLINE").
-// Dočasná kresba, ktorá tu stála jedno popoludnie, je zmazaná aj v `StoryView`.
-// ⚠️ Stav `on` nesie HRÚBKA ŤAHU, nie výplň: kresba je hotový obrys a `fill` ju
-// nevyplní. Farbu dvíha trieda `--on` (LAPIS) — voľba človeka, nie nábytok.
+// ✅ SRDCE = `LikeIc`, to isté ako vo FEEDe (22. 12. 2026, dovtedy `HandHeart` z kitu):
+// červené = lajkol som ja, šedé = nelajkol. Pri ostatných akciách farbu dvíha trieda `--on` (LAPIS) — voľba človeka, nie nábytok.
 // ============================================================================
 import { PACK_BOX, PACK_R, PACK_SPACE, PACK_TEXT, PACK_HEAD, PACK_SHADOW, PACK_THEME, FONT_TITLE, FONT_UI } from '../packTheme';
 import { LAPIS } from '../navGoldSkin';
-import { HandPlus, HandForward, HandStar, HandLink, HandHeart } from '../HandIcons';
+import { HandPlus, HandForward, HandStar, HandLink } from '../HandIcons';
+import { LikeIc } from '@/components/app/sysSwap';
 import type { TripStory } from '../story/storyData';
 import { sizedUrl } from '@/services/cloudinaryService';
 
@@ -185,7 +184,7 @@ export function StoryCard({ story, locale, onOpen, onLike, onSave, onUse, onShar
         <div className="pst-acts">
           <button type="button" className={`pst-act${story.liked ? ' pst-act--on' : ''}`}
             onClick={act(onLike)} aria-label={labels.like}>
-            <HandHeart size={14} on={story.liked} />{story.likes > 0 && <b>{story.likes}</b>}
+            <LikeIc size={16} on={story.liked} />{story.likes > 0 && <b>{story.likes}</b>}
           </button>
           <button type="button" className={`pst-act${story.saved ? ' pst-act--on' : ''}`}
             onClick={act(onSave)} aria-label={labels.save}><HandStar size={14} /></button>
