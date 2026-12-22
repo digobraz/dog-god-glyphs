@@ -463,6 +463,25 @@ if (typeof document !== 'undefined') {
   });
 }
 
+// ── ZMENA ÚČTU (audit 22. 12. 2026, 2. kolo) ──
+// Odhlásenie a prihlásenie ide cez navigate (bez reloadu) → identita, DM vlákna a kanál
+// predošlého účtu by prežili: B by videl súkromné DM účtu A a `sendMessage` by posielal
+// so `sender_id` účtu A (RLS odmietne, B nevie písať do reštartu appky).
+// Poslucháč je synchrónny a nevolá Supabase (vnútri onAuthStateChange by to zamklo auth).
+function resetForAccount(): void {
+  stopRealtime();
+  meCache = fallbackMe(); meHydration = null; dmHydration = null;
+  for (const [id, conv] of Object.entries(cache.conversations)) if (conv.kind === 'dm') delete cache.conversations[id];
+  emitChange();
+}
+try {
+  supabase?.auth?.onAuthStateChange?.((event, session) => {
+    const uid = session?.user?.id ?? null;
+    if (event === 'SIGNED_OUT') { if (meCache.id !== 'me' || dmHydration) resetForAccount(); return; }
+    if (uid && meCache.id !== 'me' && meCache.id !== uid) resetForAccount();
+  });
+} catch { /* test / prostredie bez auth */ }
+
 /**
  * Založí (alebo nájde) DM vlákno nad výletom. Cudzí `user_id` appka nemá a mať
  * nemá — adresátom je buď ORGANIZÁTOR (`packNumber` vynechaný), alebo účastník

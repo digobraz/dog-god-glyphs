@@ -173,8 +173,13 @@ const isFounderAccount = () => (cachedEmail ?? '').toLowerCase() === FOUNDER_EMA
  * Rovnaké pravidlo ako `if (!error.code) throw error` vo fronte výletov nižšie.
  */
 const AUTH_CODES = new Set(['PGRST301', 'PGRST302', 'PGRST303']);
-function isDbRejection(error: { code?: unknown }): boolean {
+// Audit 22. 12. 2026 (2. kolo): trvalá chyba BEZ kódu (413, ne-JSON telo z brány) by hlavu fronty
+// držala navždy a všetko za ňou by stálo. HTTP status to rozlíši: pád siete má status 0,
+// 4xx (okrem 401/408/429 = token, timeout, limit) je trvalé odmietnutie.
+const RETRY_STATUS = new Set([401, 408, 429]);
+function isDbRejection(error: { code?: unknown }, status?: number): boolean {
   const code = typeof error?.code === 'string' ? error.code : '';
+  if (code === '' && typeof status === 'number' && status >= 400 && status < 500 && !RETRY_STATUS.has(status)) return true;
   return code !== '' && !AUTH_CODES.has(code);
 }
 
@@ -198,16 +203,16 @@ export async function flushQueue(): Promise<number> {
       const ownCol = op.own ?? 'user_id';
       try {
         if (op.kind === 'upsert') {
-          const { error } = await (supabase as any)
+          const { error, status } = await (supabase as any)
             .from(op.tbl)
             .upsert({ ...op.row, [ownCol]: uid }, op.onConflict ? { onConflict: op.onConflict } : undefined);
-          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error) });
+          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error, status) });
         } else {
-          const { error } = await (supabase as any)
+          const { error, status } = await (supabase as any)
             .from(op.tbl)
             .delete()
             .match({ ...op.match, [ownCol]: uid });
-          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error) });
+          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error, status) });
         }
         sent += 1;
         q = readQueue().slice(1);          // znovu prečítať: medzitým mohol pribudnúť zápis
@@ -1286,11 +1291,30 @@ function wipeUserState(): void {
   } catch { /* private mode */ }
 }
 
+// Audit 22. 12. 2026 (2. kolo): koncepty, vlákno AINUBISA a fronta udalostí psa tiež patria
+// človeku. Mažú sa LEN pri prihlásení INÉHO účtu (nie pri SIGNED_OUT) — vypršaný token toho
+// istého človeka mu rozpísaný koncept nezoberie. Bez toho B dostal predvyplnený denník účtu A,
+// otvoril jeho rozhovor s AINUBISOM a fronta `dogEvents` s riadkami A zhodila aj zápisy B.
+const LAST_UID_KEY = 'trp-last-uid-v1';
+const OTHER_USER_KEYS = [
+  'dogypt-diary-draft-v1', 'dogypt-deed-draft-v1', 'trp-addtrip-draft', 'trp-addtrip-notes',
+  'dogypt.dogEvents.v1', 'ainubis.conv', 'ainubis.tok', 'ainubis.email', 'dogypt_seen_day',
+];
+function wipeOtherUserDrafts(): void {
+  for (const k of OTHER_USER_KEYS) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
+  void bigDel('bazaar-draft-v1').catch(() => undefined);
+  try { indexedDB.deleteDatabase('dogypt-addtrip'); } catch { /* bez IndexedDB */ }
+}
+
 /** Prihlásený `uid` preberá lokálny stav; ak patril inému účtu, najprv sa zmaže. */
 function adoptOwner(uid: string): void {
   try {
     const prev = packStorage.getItem(OWNER_KEY);
     if (prev && prev !== uid) { wipeUserState(); cachedUserId = uid; }
+    // Koncepty: porovnáva sa s POSLEDNÝM účtom na zariadení — OWNER_KEY po odhlásení zmizne.
+    const last = packStorage.getItem(LAST_UID_KEY);
+    if (last && last !== uid) wipeOtherUserDrafts();
+    if (last !== uid) packStorage.setItem(LAST_UID_KEY, uid);
     if (prev !== uid) packStorage.setItem(OWNER_KEY, uid);
   } catch { /* private mode */ }
 }
@@ -1298,12 +1322,11 @@ function adoptOwner(uid: string): void {
 /** Jadro poslucháča auth — exportované kvôli testu, appka ho nevolá. */
 export function handleAuthChange(event: string, uid: string | null, email: string | null = null): void {
   if (event === 'SIGNED_OUT') {
-    let owner: string | null = null;
-    try { owner = packStorage.getItem(OWNER_KEY); } catch { /* private mode */ }
-    // Návštevník bez účtu (lokálny režim) majiteľa nemá — jeho stav sa nemaže.
-    if (owner || cachedUserId) wipeUserState();
-    cachedUserId = null; cachedEmail = null; hydrating = null;
-    try { packStorage.removeItem(OWNER_KEY); } catch { /* private mode */ }
+    // Audit 22. 12. 2026 (2. kolo, regresia 1. kola): SIGNED_OUT NEMAŽE úložisko. Supabase ho
+    // posiela aj sám (neobnoviteľný token, odhlásenie z iného zariadenia) — mazanie zahodilo
+    // offline frontu a čakajúci výlet a pull po prihlásení ich prepísal natrvalo. Stav i fronta
+    // patria `OWNER_KEY`; zmaže ich až prihlásenie INÉHO účtu (`adoptOwner`). Tu len pamäť modulu.
+    cachedUserId = null; cachedEmail = null; hydrating = null; hydrated = false; hasSession = false;
     return;
   }
   if (!uid) return;

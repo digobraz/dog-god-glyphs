@@ -119,13 +119,24 @@ describe('packStore — zmena účtu', () => {
     expect(localStorage.getItem(PACK_KEYS.walked)).toBe('["a"]');
   });
 
-  it('SIGNED_OUT zmaže frontu a stav človeka, verejnú cache a preferencie nechá', async () => {
+  it('SIGNED_OUT (aj vypršaný token) frontu a stav NEZMAŽE — ten istý človek ich po prihlásení odošle', async () => {
     await fill();
     handleAuthChange('SIGNED_OUT', null);
+    expect(pendingSyncCount()).toBe(1);
+    expect(localStorage.getItem(PACK_KEYS.walked)).toBe('["a"]');
+    expect(localStorage.getItem(OWNER)).toBe('user-a');
+    handleAuthChange('SIGNED_IN', 'user-a');
+    expect(pendingSyncCount()).toBe(1);
+  });
+
+  it('odhlásenie A a prihlásenie B: fronta a stav A zmiznú, verejná cache a preferencie ostanú', async () => {
+    await fill();
+    handleAuthChange('SIGNED_OUT', null);
+    handleAuthChange('SIGNED_IN', 'user-b');
     expect(pendingSyncCount()).toBe(0);
     expect(localStorage.getItem(PACK_KEYS.walked)).toBeNull();
     expect(localStorage.getItem(PACK_KEYS.triplist)).toBeNull();
-    expect(localStorage.getItem(OWNER)).toBeNull();
+    expect(localStorage.getItem(OWNER)).toBe('user-b');
     expect(localStorage.getItem(PACK_KEYS.localTrails)).toBe('[{"id":"verejny"}]');
     expect(localStorage.getItem(PACK_KEYS.openTripsCollapsed)).toBe('1');
   });
@@ -147,5 +158,26 @@ describe('packStore — zmena účtu', () => {
     localStorage.setItem(PACK_KEYS.walked, '["x"]');
     handleAuthChange('SIGNED_OUT', null);
     expect(localStorage.getItem(PACK_KEYS.walked)).toBe('["x"]');
+  });
+});
+
+describe('packStore — koncepty pri zmene účtu (2. kolo auditu)', () => {
+  beforeEach(() => {
+    handleAuthChange('SIGNED_OUT', null);
+    localStorage.clear();
+  });
+
+  it('odhlásenie toho istého človeka koncept NEZMAŽE, prihlásenie iného áno', () => {
+    handleAuthChange('SIGNED_IN', 'user-a');
+    localStorage.setItem('dogypt-diary-draft-v1', '{"text":"A píše"}');
+    localStorage.setItem('ainubis.conv', 'conv-a');
+    handleAuthChange('SIGNED_OUT', null);              // napr. vypršaný token
+    expect(localStorage.getItem('dogypt-diary-draft-v1')).toBe('{"text":"A píše"}');
+    handleAuthChange('SIGNED_IN', 'user-a');           // ten istý späť → koncept ostáva
+    expect(localStorage.getItem('dogypt-diary-draft-v1')).toBe('{"text":"A píše"}');
+    handleAuthChange('SIGNED_OUT', null);
+    handleAuthChange('SIGNED_IN', 'user-b');           // iný človek → koncept aj vlákno A preč
+    expect(localStorage.getItem('dogypt-diary-draft-v1')).toBeNull();
+    expect(localStorage.getItem('ainubis.conv')).toBeNull();
   });
 });
