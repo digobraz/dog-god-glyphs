@@ -337,6 +337,7 @@ export function ZapisDna({ onClose, pickDay: pickDayProp = false, den }: { onClo
   const { lang } = useLang();
   const tx = (key: string, fallback: string) => { const v = t(key); return v === key ? fallback : v; };
   const [today, setToday] = useState<Today | null>(null);
+  const [loadErr, setLoadErr] = useState(false);
   const [pick, setPick] = useState<string[]>([]);
   const [sel, setSel] = useState<Record<string, number>>({});
   const [sub, setSub] = useState<Record<string, string | null>>({});
@@ -380,8 +381,12 @@ export function ZapisDna({ onClose, pickDay: pickDayProp = false, den }: { onClo
   useBackClose(popClose);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('devotion_today' as never);
-    if (error || !data) { setToday({ day: '', dogs: [] }); return; }
+    setLoadErr(false);
+    let data: unknown = null, error: unknown = null;
+    try { ({ data, error } = await supabase.rpc('devotion_today' as never)); } catch (e) { error = e; }
+    // Chyba NIE JE „nemáš psov“ — dovtedy tu sieťový pád ukázal prázdnu svorku bez cesty späť.
+    if (error) { setLoadErr(true); return; }
+    if (!data) { setToday({ day: '', dogs: [] }); return; }
     const d = data as unknown as Today;
     setToday(d);
     setPick((p) => (p.length ? p.filter((id) => d.dogs.some((g) => g.id === id)) : d.dogs.map((g) => g.id)));
@@ -514,17 +519,28 @@ export function ZapisDna({ onClose, pickDay: pickDayProp = false, den }: { onClo
       // 📖 text, míľnik a váha → `dog_events` (Kronika a kalendár). Zlyhanie nezhodí zápis dlaždíc — vlastná hláška.
       const events = [];
       const urls: string[] = [];
+      let photoLost = false;
       for (const x of photos) {
         let url = x.url;
-        if (primary && x.forDog !== primary.id) {   // pes sa medzitým zmenil → fotka do priečinka toho správneho
-          try { url = (await uploadDogDiaryPhoto(x.blob, primary.id, `${day}-${Date.now()}-${x.key}`)).secureUrl; } catch { url = null; }
+        // Pes sa medzitým zmenil → fotka do priečinka toho správneho. Nahrávanie predtým ZLYHALO
+        // (`url` null) → ešte jeden pokus z odloženého blobu, nech zápis neodíde ticho bez fotky.
+        const dogId = primary?.id ?? x.forDog;
+        if (!url || dogId !== x.forDog) {
+          try { url = (await uploadDogDiaryPhoto(x.blob, dogId, `${day}-${Date.now()}-${x.key}`)).secureUrl; } catch { url = null; }
         }
-        if (url) urls.push(url);
+        if (url) urls.push(url); else photoLost = true;
       }
       const noteOn = !!(text.trim() || urls.length);
       if (noteOn) for (const id of ids) events.push(diaryEvent(id, chipOf('note'), day, { text: text.trim(), photos: urls }));
       if (hasMile) for (const id of ids) events.push(diaryEvent(id, chipOf('milestone'), day, { text: miles.trim() }));
       if (hasWeight && primary) events.push(diaryEvent(primary.id, chipOf('weight'), day, { text: '', number: kgNum }));
+      // Jediné, čo sa malo zapísať, bola fotka a tá neprešla → žiadna pečať nad prázdnym zápisom.
+      if (!items.length && !events.length) {
+        toast({ title: tx('pack.zd.photoLost', 'The photo could not be uploaded, so nothing was saved. Try again.'), variant: 'destructive' });
+        setBusy(false);
+        return;
+      }
+      if (photoLost) toast({ title: tx('pack.diary.photoFailed', 'The photo could not be uploaded. You can save the entry without it.'), variant: 'destructive' });
       if (events.length) {
         try { await appendDogEvents(events); } catch {
           toast({ title: tx('pack.zd.diaryFail', 'Saved, but the note did not reach the chronicle.'), variant: 'destructive' });
@@ -697,7 +713,14 @@ export function ZapisDna({ onClose, pickDay: pickDayProp = false, den }: { onClo
             </div>
           )}
 
-          {today === null ? <div className="zd-empty">…</div> : dogs.length === 0 ? (
+          {loadErr ? (
+            <div className="zd-empty">
+              <div>{tx('pack.zd.loadFail', 'Could not load your pack. Check your connection.')}</div>
+              <div style={{ marginTop: S.md }}>
+                <button type="button" className="zd-chip on" onClick={() => void load()}>{tx('pack.zd.retry', 'Try again')}</button>
+              </div>
+            </div>
+          ) : today === null ? <div className="zd-empty">…</div> : dogs.length === 0 ? (
             <div className="zd-empty">{tx('pack.zd.noDogs', 'The log is kept for living dogs in the pack.')}</div>
           ) : (<>
             <div className="zd-grid">

@@ -55,6 +55,8 @@ import { needsKrst, needsKrstSummary, setKrst, KRST_START, KRST_SUMMARY } from '
 type Step = 'wait' | 'gate' | 'touch' | 'roz' | 'number' | 'code' | 'welcome' | 'rules' | 'perm';
 
 /** Povolenia sa pýtajú raz na zariadení — potom už len DOMOV. */
+/** Po koľkých ms sa „Poslať kód znova“ odomkne. */
+const RESEND_COOLDOWN_MS = 30_000;
 const PERM_KEY = 'dogypt_app_perm_v1';
 const permAsked = () => { try { return localStorage.getItem(PERM_KEY) === '1'; } catch { return false; } };
 const markPermAsked = () => { try { localStorage.setItem(PERM_KEY, '1'); } catch { /* súkromné okno */ } };
@@ -332,12 +334,25 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
     }
   };
 
-  const resend = async () => {
+  // `callLogin` pri 429/5xx NEHÁDŽE — vracia `{status,data}`. Bez kontroly sa „Poslané“ ukázalo
+  // aj nad odmietnutým pokusom a tlačidlo ostalo vypnuté navždy. Teraz: chyba podľa stavu
+  // a po RESEND_COOLDOWN_MS sa dá poslať znova.
+  const againTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (againTimer.current) window.clearTimeout(againTimer.current); }, []);
+  const resend = async (): Promise<boolean> => {
+    if (again) return true;   // kód práve odišiel — druhý sa neposiela
     setErr('');
+    setAgain(true);
+    let ok = false;
     try {
-      await callLogin({ action: 'send', lang, ...who });
-      setAgain(true);
+      const { status, data } = await callLogin({ action: 'send', lang, ...who });
+      ok = status >= 200 && status < 300 && data.ok !== false;
+      if (!ok) setErr(status === 429 ? t('appEntry.err.rate') : t('appEntry.err.net'));
     } catch { setErr(t('appEntry.err.net')); }
+    if (againTimer.current) window.clearTimeout(againTimer.current);
+    if (ok) againTimer.current = window.setTimeout(() => setAgain(false), RESEND_COOLDOWN_MS);
+    else setAgain(false);
+    return ok;
   };
 
   // Oprava e-mailu: edge prepíše e-mail hosťovských psov, ak príde id psa + pôvodný e-mail
@@ -347,14 +362,20 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) || busy) { setErr(t('appEntry.save.badMail')); return; }
     setBusy(true); setErr('');
     if (m.toLowerCase() === (sent.email ?? '').toLowerCase()) {
-      await resend(); setFix(false); setBusy(false); return;
+      // Zlyhané poslanie necháva opravu otvorenú s chybou — inak by zmizla aj s hláškou.
+      try { if (await resend()) setFix(false); } finally { setBusy(false); }
+      return;
     }
     useDogyptStore.getState().setEmail(m);
-    const r = await registerFreeInApp(lang);
+    let r: Awaited<ReturnType<typeof registerFreeInApp>>;
+    try { r = await registerFreeInApp(lang); } catch { setErr(t('appEntry.err.net')); setBusy(false); return; }
     if (r.ok) {
       const p = readPending();
       if (p) onSent(p);
       setFix(false); setAgain(true); setCode('');
+      // Audit 22. 12. 2026 (2. kolo): bez časovača ostalo „Poslať kód znova" po oprave adresy mŕtve.
+      if (againTimer.current) window.clearTimeout(againTimer.current);
+      againTimer.current = window.setTimeout(() => setAgain(false), RESEND_COOLDOWN_MS);
     } else {
       setErr(t(r.error === 'lost' ? 'appEntry.save.lost' : r.error === 'email' ? 'appEntry.save.badMail' : 'appEntry.err.net'));
     }
@@ -408,7 +429,7 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
         )}
         {err && <p className="ae-err" role="alert">{err}</p>}
         <button type="submit" className="ae-cta" disabled={code.length !== N || busy}>{sent.save ? t('appEntry.save.confirm') : t('appEntry.code.enter')}</button>
-        <button type="button" className="ae-link" onClick={resend} disabled={again}>
+        <button type="button" className="ae-link" onClick={() => void resend()} disabled={again}>
           {again ? t('appEntry.code.sent') : t('appEntry.code.again')}
         </button>
         {/* Krok sa po návrate z mailu otvorí sám — bez tohto by preklep v čísle zamkol človeka na hodinu. */}
@@ -435,7 +456,10 @@ function PermStep({ onDone }: { onDone: () => void }) {
   // 🔴 APPLE 5.1.1(iv) (zamietnutie 3. 12. 2026): po vysvetlení MUSÍ prísť systémové okno — žiadne „Neskôr“
   //    a žiadny vypínač, ktorý by ho preskočil. Áno/Nie povie človek až v systémovom okne iOS/Androidu.
   //    Vypínač ostáva len AINUBISOVI — to je súhlas v appke, nie systémové povolenie.
+  const finishing = useRef(false);   // dvojitý ťuk = dve systémové okná a dva zápisy
   const finish = async () => {
+    if (finishing.current) return;
+    finishing.current = true;
     const choice = { push: true, geo: true, ai: on.ai };
     markPermAsked();
     // Voľba ide do `user_metadata` — miesto, ktoré už existuje (CLAUDE.md §Identita), nie nové.

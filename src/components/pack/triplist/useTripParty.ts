@@ -12,6 +12,7 @@
 // o CUDZOM členovi ho appka fyzicky nemá odkiaľ prečítať.
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { mapLimit } from '@/lib/sharedFetch';
 
 export type PartyRole = 'organizer' | 'joiner' | 'requested';
 
@@ -115,7 +116,8 @@ export function useTripParties(
     if (!list.length) { setMap({}); return; }
     (async () => {
       if (!(await supabase.auth.getSession()).data.session) { if (alive) setMap({}); return; }
-      const entries = await Promise.all(list.map(async (k) => {
+      // Jedno RPC na výlet — najviac 6 naraz (audit spotreby 22. 12. 2026).
+      const entries = await mapLimit(list, 6, async (k) => {
         const [slug, organizerId] = k.split('|');
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { data, error } = await (supabase as any).rpc('get_trip_party', {
@@ -133,7 +135,7 @@ export function useTripParties(
           requests: rows.filter((r) => r.role === 'requested'),
           loading: false,
         }] as const;
-      }));
+      });
       if (alive) setMap(Object.fromEntries(entries));
     })();
     return () => { alive = false; };

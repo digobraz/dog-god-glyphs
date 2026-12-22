@@ -863,7 +863,8 @@ function hasContent(p: CentralProfile): boolean {
 async function migrateLocalToServer(uid: string, local: CentralProfile): Promise<void> {
   if (!hasContent(local)) return;
 
-  await db.from('pack_profiles').upsert({ user_id: uid, human: local.human }, { onConflict: 'user_id' });
+  const { error: hErr } = await db.from('pack_profiles').upsert({ user_id: uid, human: local.human }, { onConflict: 'user_id' });
+  if (hErr) return; // MIGRATED_KEY sa nezapíše — skúsi sa pri ďalšom načítaní
 
   const dogIds = Object.keys(local.dogs);
   if (dogIds.length) {
@@ -873,7 +874,10 @@ async function migrateLocalToServer(uid: string, local: CentralProfile): Promise
     const rows = dogIds
       .filter((id) => ownIds.has(id))
       .map((id) => ({ dog_id: id, user_id: uid, attrs: local.dogs[id] as unknown as Record<string, unknown> }));
-    if (rows.length) await db.from('dog_profiles').upsert(rows, { onConflict: 'dog_id' });
+    if (rows.length) {
+      const { error: dErr } = await db.from('dog_profiles').upsert(rows, { onConflict: 'dog_id' });
+      if (dErr) return;
+    }
   }
 
   try { localStorage.setItem(MIGRATED_KEY, '1'); } catch { /* non-fatal */ }
@@ -884,12 +888,17 @@ async function hydrate(): Promise<CentralProfile> {
   const uid = await currentUserId();
   if (!uid) { hydrated = true; return local; } // odhlásený / DEV_NOAUTH — beží sa z pamäte, ako predtým
 
-  const [{ data: humanRow }, { data: dogRows }] = await Promise.all([
+  const [{ data: humanRow, error: humanErr }, { data: dogRows, error: dogErr }] = await Promise.all([
     db.from('pack_profiles').select('user_id,human,avatar_url,updated_at').eq('user_id', uid).maybeSingle(),
     // Podľa PRÁVA čítať (RLS: majiteľ psa + pawtner s `dogid.edit`), nie podľa `user_id` riadku — pawtnerov zápis
     // by sa pod jeho vlastným `user_id` nenašiel a karta psa, ktorú upravil, by mu po obnovení zmizla.
     db.from('dog_profiles').select('dog_id,attrs'),
   ]);
+
+  // Audit 22. 12. 2026 (2. kolo): chyba čítania NIE JE „server je prázdny" — inak by sa spustila
+  // migrácia a stará lokálna kópia by prepísala novší server. Beží sa z lokálu, `hydrated` ostáva
+  // false, takže ďalšie otvorenie skúsi čítať znova.
+  if (humanErr || dogErr) return local;
 
   const alreadyMigrated = (() => { try { return localStorage.getItem(MIGRATED_KEY) === '1'; } catch { return false; } })();
   if (!humanRow && !alreadyMigrated) {

@@ -35,18 +35,6 @@
     "cinzel": 1,
     "tucny": 0
   },
-  "components/pack/DailyPrayers.tsx": {
-    "radius": 0,
-    "font": 0,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 1,
-    "cinzel": 7,
-    "tucny": 0
-  },
   "components/pack/DeleteButton.tsx": {
     "radius": 1,
     "font": 1,
@@ -57,18 +45,6 @@
     "pismenka": 2,
     "odsadenie": 4,
     "cinzel": 0,
-    "tucny": 0
-  },
-  "components/pack/DevotionPanel.tsx": {
-    "radius": 0,
-    "font": 4,
-    "zavoj": 0,
-    "progres": 1,
-    "ram": 1,
-    "tien": 1,
-    "pismenka": 2,
-    "odsadenie": 1,
-    "cinzel": 1,
     "tucny": 0
   },
   "components/pack/DogOrderEditor.tsx": {
@@ -93,30 +69,6 @@
     "pismenka": 0,
     "odsadenie": 0,
     "cinzel": 1,
-    "tucny": 0
-  },
-  "components/pack/DogStats.tsx": {
-    "radius": 0,
-    "font": 0,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 0,
-    "cinzel": 2,
-    "tucny": 0
-  },
-  "components/pack/FeatureSurveyCard.tsx": {
-    "radius": 0,
-    "font": 0,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 1,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 0,
-    "cinzel": 2,
     "tucny": 0
   },
   "components/pack/FlagCircle.tsx": {
@@ -227,30 +179,6 @@
     "cinzel": 0,
     "tucny": 0
   },
-  "components/pack/NatureShareCard.tsx": {
-    "radius": 0,
-    "font": 3,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 1,
-    "pismenka": 1,
-    "odsadenie": 2,
-    "cinzel": 0,
-    "tucny": 0
-  },
-  "components/pack/NextTripCard.tsx": {
-    "radius": 1,
-    "font": 3,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 1,
-    "odsadenie": 3,
-    "cinzel": 2,
-    "tucny": 0
-  },
   "components/pack/NotifSheet.tsx": {
     "radius": 0,
     "font": 0,
@@ -323,18 +251,6 @@
     "cinzel": 2,
     "tucny": 0
   },
-  "components/pack/PackTree.tsx": {
-    "radius": 3,
-    "font": 14,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 4,
-    "tien": 3,
-    "pismenka": 10,
-    "odsadenie": 17,
-    "cinzel": 5,
-    "tucny": 0
-  },
   "components/pack/PackWizard.tsx": {
     "radius": 0,
     "font": 0,
@@ -345,30 +261,6 @@
     "pismenka": 0,
     "odsadenie": 0,
     "cinzel": 2,
-    "tucny": 0
-  },
-  "components/pack/PawmatePanel.tsx": {
-    "radius": 0,
-    "font": 0,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 0,
-    "cinzel": 4,
-    "tucny": 0
-  },
-  "components/pack/PawmatesSection.tsx": {
-    "radius": 0,
-    "font": 0,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 0,
-    "cinzel": 8,
     "tucny": 0
   },
   "components/pack/PlanAskCard.tsx": {
@@ -404,18 +296,6 @@
     "tien": 0,
     "pismenka": 0,
     "odsadenie": 0,
-    "cinzel": 1,
-    "tucny": 0
-  },
-  "components/pack/QuickTiles.tsx": {
-    "radius": 0,
-    "font": 1,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 5,
     "cinzel": 1,
     "tucny": 0
   },
@@ -729,18 +609,6 @@
     "pismenka": 0,
     "odsadenie": 0,
     "cinzel": 1,
-    "tucny": 0
-  },
-  "components/pack/level/LevelPill.tsx": {
-    "radius": 0,
-    "font": 1,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 4,
-    "cinzel": 0,
     "tucny": 0
   },
   "components/pack/level/PointsBreakdown.tsx": {
@@ -1173,18 +1041,6 @@
     "pismenka": 0,
     "odsadenie": 0,
     "cinzel": 5,
-    "tucny": 0
-  },
-  "components/pack/vault/VaultChat.tsx": {
-    "radius": 0,
-    "font": 0,
-    "zavoj": 0,
-    "progres": 0,
-    "ram": 0,
-    "tien": 0,
-    "pismenka": 0,
-    "odsadenie": 0,
-    "cinzel": 6,
     "tucny": 0
   },
   "components/pack/vault/VaultWall.tsx": {

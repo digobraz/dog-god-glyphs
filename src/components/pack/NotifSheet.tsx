@@ -33,6 +33,7 @@ import { supabase } from '@/integrations/supabase/client';
 import ainubisHead from '@/assets/ainubis-head.webp';
 import hlava2026 from '@/assets/app/hlava-2026.svg';
 import { FRESH_NEWS } from '@/data/freshNews';
+import { todayKey } from './diary/diaryModel';
 import { gridFetch, GRID_URL_ALL } from '@/lib/earlyFetch';
 import { sizedUrl } from '@/services/cloudinaryService';
 import { dogPagePath } from '@/lib/dogSlug';
@@ -357,7 +358,7 @@ export const NotifSheet = forwardRef<HTMLDivElement, Props>(function NotifSheet(
   const numLen = Math.max(3, fmt(dogs).length, fmt(stats?.total ?? 0).length);
   // BEŽIACI PÁS „FRESH NEWS" (Matej 21. 10.: „aspoň 3 neustále rotovať v loope ako pri hlavných
   // správach") — rýchle štatistiky + naše oznamy (`data/freshNews.ts`, cyan bodka = hlas AINUBISa).
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   const news = FRESH_NEWS.filter((n) => !n.until || n.until >= today);
   const lk = (lang === 'sk' || lang === 'cs') ? lang : 'en';
   const pillsOld: React.ReactNode[] = stats ? [

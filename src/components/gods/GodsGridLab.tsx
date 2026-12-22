@@ -23,7 +23,7 @@ import { useT, useLang } from '@/i18n/LanguageContext';
 import { useDogyptStore } from '@/store/dogyptStore';
 import LanguagePicker from '../LanguagePicker';
 import { photoPositions, photos } from './godsData';
-import { LIVE_EDGE_BASE, EDGE_BASE, SUPABASE_ANON_KEY } from '@/lib/env';
+import { LIVE_EDGE_BASE, EDGE_BASE, SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env';
 import { WallSearchResults, matchDogs, isNameQuery, type WallSearchDog } from './wallSearch';
 import {
   NAV_R, NAV_GOLD, NAV_FRAME_BG, NAV_FRAME_BLEND, NAV_PLATE_BG, NAV_PLATE_BLEND,
@@ -277,19 +277,34 @@ function countryToISO2(country?: string | null): string {
 }
 
 function esc(s: string): string {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // Only http(s) URLs and same-origin relative paths. Blocks javascript:/data: and
 // any value that could break out of a CSS url()/HTML attribute. Returns '' if unsafe.
+// `URL.href` nechá v ceste `'`, `(`, `)` a `;` — v `style="background-image:url('…')"` by nimi
+// cudzia adresa (z DB aj z `?photoUrl=`) vyskočila z `url()` a pridala vlastné CSS (audit 22. 12. 2026).
+// Preto sa percentami kódujú aj tie; platnú adresu to nemení.
 function safeUrl(u: string): string {
   if (!u) return '';
   try {
     const url = new URL(u, window.location.origin);
-    return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    return url.href.replace(/[\s'"()\\;<>`]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
   } catch {
     return '';
   }
+}
+
+// Adresy obrázkov z ADRESY STRÁNKY (`?photoUrl=`, `?heroglyphUrl=`, `?heroglyphVUrl=`): odkaz si vie
+// poskladať ktokoľvek, preto len náš Cloudinary a súbory z vlastnej domény. Iné = prázdne (karta padne
+// na kartuš s menom, odhalenie na logo).
+const REVEAL_CDN = 'https://res.cloudinary.com/dz8lolmod/';
+function revealUrl(u: string | null): string {
+  const url = safeUrl(u || '');
+  if (!url) return '';
+  // + verejné Storage nášho Supabase: heroglyf renderovaný serverom (generate-pdfs) žije tam (audit 22. 12., 2. kolo).
+  return url.startsWith(REVEAL_CDN) || url.startsWith(window.location.origin + '/') || url.startsWith(`${SUPABASE_URL}/storage/v1/object/public/`) ? url : '';
 }
 
 // Vytiahne Cloudinary public_id z uloženej secure_url (`.../image/upload/v123/tmp/<session>/main.jpg`
@@ -537,7 +552,7 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
   const [revealShareCardUrl, setRevealShareCardUrl] = useState<string | null>(null);
   const [shareBusy, setShareBusy] = useState<'share' | 'download' | null>(null);
   const [revealStep, setRevealStep] = useState<0|1|2|3|4>(0);
-  const [revealSymbol, setRevealSymbol] = useState(() => new URLSearchParams(window.location.search).get('heroglyphUrl') || REVEAL_SYMBOL);
+  const [revealSymbol, setRevealSymbol] = useState(() => revealUrl(new URLSearchParams(window.location.search).get('heroglyphUrl')) || REVEAL_SYMBOL);
   const [dogsReady, setDogsReady] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   // LAB: planéta psov — overlay nad stenou, otvára ju tretia ikonka v spodnom nave.
@@ -669,12 +684,12 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
     return {
       active,
       dogName: isDemo ? 'Toby' : (params.get('dogName') || 'Your Dog'),
-      photoUrl: isDemo ? '/dogs/toby.jpg' : (params.get('photoUrl') || ''),
+      photoUrl: isDemo ? '/dogs/toby.jpg' : revealUrl(params.get('photoUrl')),
       packNumber: isDemo ? String(photos.length) : (params.get('packNumber') || String(photos.length + 1)),
-      heroglyphUrl: params.get('heroglyphUrl') || '',
+      heroglyphUrl: revealUrl(params.get('heroglyphUrl')),
       // Zvislý heroglyf (pipeline po platbe ho od 16. 10. 2026 fotí zvlášť). Chýba ⇒
       // odhalenie spáli horizontálny ako doteraz.
-      heroglyphVUrl: params.get('heroglyphVUrl') || '',
+      heroglyphVUrl: revealUrl(params.get('heroglyphVUrl')),
     };
   }, []);
 
@@ -1008,15 +1023,18 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
   // Share Card race: pipeline generuje share_card_url ~pár sekúnd po platbe, takže
   // v momente prvého get-grid-dogs fetchu (spustí sa hneď pri reveale) často ešte
   // nie je hotová. Kým je WhatNext popup otvorený a URL stále chýba, dopytuj znova
-  // (max 20×, každé 4s ≈ 80s) — nový pes: share karta sa generuje v pipeline
-  // ~30-60s po platbe (heroglyph → toPng → upload → PATCH), 32s okno to tesne
-  // minulo. Prvý poll skoro (1.5s) nech hotová karta naskočí hneď.
+  // — nový pes: share karta sa generuje v pipeline ~30-60s po platbe
+  // (heroglyph → toPng → upload → PATCH).
+  // Spotreba (audit 22. 12. 2026): 20× celá stena (~200 KB z DB) á 4 s → najviac 6 pokusov
+  // s rastúcim odstupom 2/4/8/15/30 s (≈ 60 s okno). Zámerne PRIAMO, nie cez `/api/dogs` —
+  // kópia na okraji je 10–60 min stará a čerstvú `share_card_url` by nikdy neukázala.
   useEffect(() => {
     if (!revealData.active || revealShareCardUrl || !showWhatNext) return;
     let alive = true;
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout>;
-    const MAX = 20;
+    const WAITS = [2000, 4000, 8000, 15000, 30000];
+    const MAX = WAITS.length + 1;
     const packNum = parseInt(revealData.packNumber, 10);
     const poll = () => {
       attempts += 1;
@@ -1028,10 +1046,10 @@ export function GodsGridLab({ embedded = false, ctaMode = false, ctaLabel, ctaHr
           if (found?.share_card_url) {
             setRevealShareCardUrl(found.share_card_url);
           } else if (attempts < MAX) {
-            timer = setTimeout(poll, 4000);
+            timer = setTimeout(poll, WAITS[attempts - 1]);
           }
         })
-        .catch(() => { if (alive && attempts < MAX) timer = setTimeout(poll, 4000); });
+        .catch(() => { if (alive && attempts < MAX) timer = setTimeout(poll, WAITS[attempts - 1]); });
     };
     timer = setTimeout(poll, 1500);
     return () => { alive = false; clearTimeout(timer); };

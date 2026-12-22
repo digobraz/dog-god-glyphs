@@ -12,6 +12,7 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n/LanguageContext';
+import { todayKey } from '../diary/diaryModel';
 import {
   PACK_BOX, PACK_R, PACK_SPACE, PACK_TEXT, PACK_HEAD,
   PACK_THEME, PF_FIELD_CSS, FONT_TITLE, FONT_UI,
@@ -219,7 +220,7 @@ export function StoryWrite({ slug, requireDate = false, onClose, onSaved }: Stor
               <label className="psw-lbl" htmlFor="psw-when">{t('pack.trip.stories.write.when')}</label>
               <input id="psw-when" className="psw-in pf-field" type="date"
                 value={happenedAt ?? ''}
-                max={new Date().toISOString().slice(0, 10)}
+                max={todayKey()}
                 onChange={(e) => setHappenedAt(e.target.value || null)} />
             </>
           )}

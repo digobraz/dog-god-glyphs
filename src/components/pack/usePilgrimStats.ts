@@ -4,8 +4,8 @@
 import { useEffect, useMemo } from 'react';
 import { saveHuman, useProfile, type HumanProfile } from '@/components/pack/profile/packProfile';
 import type { HeroTrail } from '@/data/heroTrails.generated';
-import { HERO_TRAILS } from '@/data/heroTrails.generated';
-import { HERO_JOURNEYS } from '@/data/heroJourneys';
+// Úzky index, nie plné dáta výletov: level, km a krajiny čiaru ani fotky nepotrebujú (audit výkonu 22. 12. 2026).
+import { TRAIL_INDEX } from '@/data/trailIndex.generated';
 import { readLocalTrails, readWalkedIds, visibleLocalTrails } from './tripShared';
 import { profileLevelFor, readVotes, walkedCountries } from './packCommunity';
 import { useMyNotePoints } from './mapnotes/useMyNotePoints';
@@ -24,7 +24,7 @@ export function usePilgrimStats(email: string, ownerName: string) {
   // ostal na nule a zverejnenie by ostatným prepísalo skutočné čísla nulou (audit 26. 10. 2026).
   const storeEpoch = usePackStoreEpoch();
   return useMemo(() => {
-    const all: HeroTrail[] = [...visibleLocalTrails(readLocalTrails()), ...HERO_JOURNEYS, ...HERO_TRAILS];
+    const all: HeroTrail[] = [...visibleLocalTrails(readLocalTrails()), ...TRAIL_INDEX];
     const walked = readWalkedIds();
     /* ⚠️ Počet aj km z JEDNEJ množiny (mapa, UX audit 14. 9. 2026). */
     const walkedTrails = all.filter((tr) => walked.has(tr.id));

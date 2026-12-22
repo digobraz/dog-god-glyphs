@@ -156,6 +156,7 @@ async function currentUserId(): Promise<string | null> {
     const { data } = await supabase.auth.getSession();
     cachedUserId = data.session?.user?.id ?? null;
     cachedEmail = data.session?.user?.email ?? null;
+    if (cachedUserId) adoptOwner(cachedUserId);
     return cachedUserId;
   } catch { return null; }
 }
@@ -164,6 +165,23 @@ async function currentUserId(): Promise<string | null> {
 // Rovnaká adresa ako admin allowlist v pack_members policy — jeden zdroj, žiadny nový flag.
 const FOUNDER_EMAIL = 'hekthorsk@gmail.com';
 const isFounderAccount = () => (cachedEmail ?? '').toLowerCase() === FOUNDER_EMAIL;
+
+/**
+ * Odmietla to DB (RLS, tvar dát), alebo to len neprešlo? postgrest-js vracia aj PÁD SIETE ako
+ * `{ error }` — vtedy má `code` prázdny (''). Prázdny kód teda NIE JE odmietnutie a operácia
+ * musí ostať vo fronte. To isté vypršaný/neplatný token (PGRST301–303): po obnove prejde.
+ * Rovnaké pravidlo ako `if (!error.code) throw error` vo fronte výletov nižšie.
+ */
+const AUTH_CODES = new Set(['PGRST301', 'PGRST302', 'PGRST303']);
+// Audit 22. 12. 2026 (2. kolo): trvalá chyba BEZ kódu (413, ne-JSON telo z brány) by hlavu fronty
+// držala navždy a všetko za ňou by stálo. HTTP status to rozlíši: pád siete má status 0,
+// 4xx (okrem 401/408/429 = token, timeout, limit) je trvalé odmietnutie.
+const RETRY_STATUS = new Set([401, 408, 429]);
+function isDbRejection(error: { code?: unknown }, status?: number): boolean {
+  const code = typeof error?.code === 'string' ? error.code : '';
+  if (code === '' && typeof status === 'number' && status >= 400 && status < 500 && !RETRY_STATUS.has(status)) return true;
+  return code !== '' && !AUTH_CODES.has(code);
+}
 
 /**
  * Odošle frontu. Vracia počet odoslaných operácií.
@@ -185,16 +203,16 @@ export async function flushQueue(): Promise<number> {
       const ownCol = op.own ?? 'user_id';
       try {
         if (op.kind === 'upsert') {
-          const { error } = await (supabase as any)
+          const { error, status } = await (supabase as any)
             .from(op.tbl)
             .upsert({ ...op.row, [ownCol]: uid }, op.onConflict ? { onConflict: op.onConflict } : undefined);
-          if (error) throw Object.assign(new Error(error.message), { pg: true });
+          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error, status) });
         } else {
-          const { error } = await (supabase as any)
+          const { error, status } = await (supabase as any)
             .from(op.tbl)
             .delete()
             .match({ ...op.match, [ownCol]: uid });
-          if (error) throw Object.assign(new Error(error.message), { pg: true });
+          if (error) throw Object.assign(new Error(error.message), { pg: isDbRejection(error, status) });
         }
         sent += 1;
         q = readQueue().slice(1);          // znovu prečítať: medzitým mohol pribudnúť zápis
@@ -1243,3 +1261,84 @@ function applyHeroBadgeBackfill(badges: { id: string; trips: number }[]): void {
 
 /** Diagnostika pre dev konzolu — koľko zápisov ešte čaká na odoslanie. */
 export const pendingSyncCount = () => readQueue().length;
+
+// ── ZMENA ÚČTU (audit 22. 12. 2026) ─────────────────────────────────────────
+// Fronta zápisov je zámerne bez `user_id` (dopĺňa sa pri odoslaní) a lokálny stav nemá
+// majiteľa. Bez tohto bloku by po odhlásení a prihlásení INÉHO človeka na tom istom
+// zariadení odišli čakajúce zápisy prvého pod id druhého a druhý by do prvej hydratácie
+// (offline navždy) videl cudzie prejdené, triplist a hodnotenia.
+// `OWNER_KEY` drží, komu lokálny stav patrí — pamäť modulu (`cachedUserId`) reload neprežije.
+// ⚠️ TOKEN_REFRESHED / INITIAL_SESSION s tým istým uid nesmie zmazať nič — rozhoduje LEN
+// iné uid alebo SIGNED_OUT. Guardy „raz na prehliadač" (seed, backfill, migrácie) a verejná
+// cache (`localTrails`, `trailOverrides`, preferencie zobrazenia) ostávajú.
+const OWNER_KEY = 'trp-owner-uid-v1';
+const PER_USER_KEYS: string[] = [
+  QUEUE_KEY, TRIP_PENDING_KEY, OVR_PENDING_KEY, MY_CLAIMS_KEY, TRIPS_SIG_KEY, HERO_EARNED_KEY,
+  PACK_KEYS.walked, PACK_KEYS.walkedAt, PACK_KEYS.walkedBy, PACK_KEYS.fav, PACK_KEYS.votes,
+  PACK_KEYS.plans, PACK_KEYS.triplist, PACK_KEYS.dogTrips, PACK_KEYS.tripKinds,
+  PACK_KEYS.tripNights, PACK_KEYS.localTrailsMeta,
+];
+
+function wipeUserState(): void {
+  cachedUserId = null; cachedEmail = null;
+  hydrating = null; hydrated = false; hasSession = false;
+  try {
+    // Inzeráty: moje preč, cudzie a seed ostávajú (rovnaký filter ako hydratácia).
+    const ev = readJson<EventLike[]>(PACK_KEYS.events, []);
+    const notMine = ev.filter((e) => !(e.hostIsMe === true && !e.id.startsWith('seed-')));
+    if (notMine.length !== ev.length) writeJson(PACK_KEYS.events, notMine);
+    for (const k of PER_USER_KEYS) packStorage.removeItem(k);
+  } catch { /* private mode */ }
+}
+
+// Audit 22. 12. 2026 (2. kolo): koncepty, vlákno AINUBISA a fronta udalostí psa tiež patria
+// človeku. Mažú sa LEN pri prihlásení INÉHO účtu (nie pri SIGNED_OUT) — vypršaný token toho
+// istého človeka mu rozpísaný koncept nezoberie. Bez toho B dostal predvyplnený denník účtu A,
+// otvoril jeho rozhovor s AINUBISOM a fronta `dogEvents` s riadkami A zhodila aj zápisy B.
+const LAST_UID_KEY = 'trp-last-uid-v1';
+const OTHER_USER_KEYS = [
+  'dogypt-diary-draft-v1', 'dogypt-deed-draft-v1', 'trp-addtrip-draft', 'trp-addtrip-notes',
+  'dogypt.dogEvents.v1', 'ainubis.conv', 'ainubis.tok', 'ainubis.email', 'dogypt_seen_day',
+];
+function wipeOtherUserDrafts(): void {
+  for (const k of OTHER_USER_KEYS) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
+  void bigDel('bazaar-draft-v1').catch(() => undefined);
+  try { indexedDB.deleteDatabase('dogypt-addtrip'); } catch { /* bez IndexedDB */ }
+}
+
+/** Prihlásený `uid` preberá lokálny stav; ak patril inému účtu, najprv sa zmaže. */
+function adoptOwner(uid: string): void {
+  try {
+    const prev = packStorage.getItem(OWNER_KEY);
+    if (prev && prev !== uid) { wipeUserState(); cachedUserId = uid; }
+    // Koncepty: porovnáva sa s POSLEDNÝM účtom na zariadení — OWNER_KEY po odhlásení zmizne.
+    const last = packStorage.getItem(LAST_UID_KEY);
+    if (last && last !== uid) wipeOtherUserDrafts();
+    if (last !== uid) packStorage.setItem(LAST_UID_KEY, uid);
+    if (prev !== uid) packStorage.setItem(OWNER_KEY, uid);
+  } catch { /* private mode */ }
+}
+
+/** Jadro poslucháča auth — exportované kvôli testu, appka ho nevolá. */
+export function handleAuthChange(event: string, uid: string | null, email: string | null = null): void {
+  if (event === 'SIGNED_OUT') {
+    // Audit 22. 12. 2026 (2. kolo, regresia 1. kola): SIGNED_OUT NEMAŽE úložisko. Supabase ho
+    // posiela aj sám (neobnoviteľný token, odhlásenie z iného zariadenia) — mazanie zahodilo
+    // offline frontu a čakajúci výlet a pull po prihlásení ich prepísal natrvalo. Stav i fronta
+    // patria `OWNER_KEY`; zmaže ich až prihlásenie INÉHO účtu (`adoptOwner`). Tu len pamäť modulu.
+    cachedUserId = null; cachedEmail = null; hydrating = null; hydrated = false; hasSession = false;
+    return;
+  }
+  if (!uid) return;
+  if (cachedUserId && cachedUserId !== uid) wipeUserState();
+  adoptOwner(uid);
+  cachedUserId = uid;
+  if (email) cachedEmail = email;
+}
+
+// Poslucháč je synchrónny a nevolá Supabase — vnútri `onAuthStateChange` by to zamklo auth.
+try {
+  supabase?.auth?.onAuthStateChange?.((event, session) => {
+    handleAuthChange(event, session?.user?.id ?? null, session?.user?.email ?? null);
+  });
+} catch { /* test / prostredie bez auth */ }

@@ -14,18 +14,28 @@ import { startAppUpdate } from "./lib/appUpdate";
 import { startAppKeyboard } from "./lib/appKeyboard";
 import { startAppLinks } from "./lib/appLinks";
 import { afterLoad } from "./lib/afterLoad";
-// Testovacie dáta z dielne vstupu (`/lab/heroflow`) musia byť v store SKÔR, než
-// sa vykreslí prvá obrazovka — obrazovky flow si store kopírujú do lokálneho
-// stavu pri prvom renderi. Telo modulu je celé za `import.meta.env.DEV`.
-import "./lib/devSeedApply";
-// Robot v DEVe (webdriver) dostane fotky z Cloudinary zmenšené — telo za `import.meta.env.DEV`.
-import "./lib/devUsporneFoto";
-// Simulátor: prihlásenie bez mailu (scripts/appka/simulator.sh --login) — telo za `import.meta.env.DEV`.
-import "./lib/devSimLogin";
-// Simulátor: skicár — Matej kreslí, čo zmeniť; dev server odfotí do ~/AI/DOGYPT/.skice/.
-import "./lib/devSkicar";
 // Na LIVE idú fotky z Cloudinary cez cache Cloudflare (/cdn/*) — Free Cloudinary má 25 kreditov.
 import "./lib/cdnFoto";
+
+// ── MODULY LEN PRE DEV (audit 22. 12. 2026) ──────────────────────────────────
+// Do 22. 12. boli importované STATICKY a spoliehali sa, že Vite ich telo za
+// `import.meta.env.DEV` v builde vyškrtne. Teraz je za DEV už sám import, takže
+// v ostrom vstupnom chunku nie sú vôbec (ani ich závislosti).
+// ⚠️ Prvé dva MUSIA dobehnúť PRED prvým renderom — preto na `devReady` čaká
+//    `createRoot` aj editor nákresu nižšie:
+//    · devSeedApply   — testovacie dáta z dielne vstupu (`/lab/heroflow`) musia byť v store SKÔR,
+//                       než sa vykreslí prvá obrazovka (obrazovky flow si store kopírujú do
+//                       lokálneho stavu pri prvom renderi).
+//    · devUsporneFoto — robot v DEVe (webdriver) dostane fotky z Cloudinary zmenšené.
+// Zvyšné dva sú asynchrónne samy osebe (len simulátor appky):
+//    · devSimLogin    — prihlásenie bez mailu (scripts/appka/simulator.sh --login).
+//    · devSkicar      — skicár: Matej kreslí, čo zmeniť; dev server odfotí do ~/AI/DOGYPT/.skice/.
+let devReady: Promise<unknown> = Promise.resolve();
+if (import.meta.env.DEV) {
+  devReady = Promise.all([import("./lib/devSeedApply"), import("./lib/devUsporneFoto")]).catch((e) => { console.warn("[dev moduly]", e); });
+  void import("./lib/devSimLogin");
+  void import("./lib/devSkicar");
+}
 
 // Opona v index.html sa podľa tohto času rozhoduje, či film zlyhal (poistka „film nie je 6 s po štarte“).
 (window as Window & { __appBooted?: number }).__appBooted = Date.now();
@@ -126,9 +136,9 @@ if (import.meta.env.DEV && window.top !== window) {
   (window as Window & { __nakresSnap?: (pr: number) => Promise<string> }).__nakresSnap = (pr) => import("./lib/nakres/nakresSnimka").then((m) => m.snimka(pr));
 }
 if (import.meta.env.DEV && window.top === window && new URLSearchParams(location.search).has("nakres")) {
-  void import("./lib/nakres/NakresShell").then((m) => m.mountNakres());
+  void devReady.then(() => import("./lib/nakres/NakresShell")).then((m) => m.mountNakres());
 } else {
-  Promise.all([preloadActiveLang().catch(() => {}), IS_APP ? import("./lib/appSession").then((m) => m.restoreAppSession()) : Promise.resolve()]).finally(() => {
+  Promise.all([devReady, preloadActiveLang().catch(() => {}), IS_APP ? import("./lib/appSession").then((m) => m.restoreAppSession()) : Promise.resolve()]).finally(() => {
     createRoot(document.getElementById("root")!).render(<App />);
   });
 }

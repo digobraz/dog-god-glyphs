@@ -141,12 +141,13 @@ export function PackSettings({ bare = false, after }: { bare?: boolean; after?: 
       if (!uid) throw new Error('no session');
       // Zapisuje sa CELÝ `human` s jednou zmenenou vlastnosťou — upsert samotného
       // objektu by prepísal meno svorky a prezývku.
-      const { data: row } = await supabase
+      const { data: row, error: readErr } = await supabase
         .from('pack_profiles' as never)
         .select('human')
         .eq('user_id', uid)
         .maybeSingle();
-      const human = { ...((row as { human?: Record<string, unknown> } | null)?.human ?? {}), notifications_enabled: next };
+      if (readErr) throw readErr; // bez čítania by upsert zmazal zvyšok `human`
+      const human ={ ...((row as { human?: Record<string, unknown> } | null)?.human ?? {}), notifications_enabled: next };
       const { error } = await supabase
         .from('pack_profiles' as never)
         .upsert({ user_id: uid, human } as never, { onConflict: 'user_id' });

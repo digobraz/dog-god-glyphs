@@ -608,6 +608,7 @@ export async function writeDraftPhotos(photos: string[]): Promise<boolean> {
       if (photos.length) st.put(photos, PHOTO_KEY); else st.delete(PHOTO_KEY);
       tx.oncomplete = () => { db.close(); res(true); };
       tx.onerror = () => { db.close(); res(false); };
+      tx.onabort = () => { db.close(); res(false); };   // plná kvóta = abort, nie vždy `error`
     } catch { db.close(); res(false); }
   });
 }

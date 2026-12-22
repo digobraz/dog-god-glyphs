@@ -7,7 +7,7 @@
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Seo } from '@/components/Seo';
 import { useLang } from '@/i18n/LanguageContext';
-import { getPackStats } from '@/lib/sharedFetch';
+import { getPackStats, getWallFeed } from '@/lib/sharedFetch';
 import { LIVE_EDGE_BASE } from '@/lib/env';
 import { intlLocale } from '@/i18n/bcp47';
 import { COPY, COPY3, type Lang2 } from './appWeb/copy';
@@ -245,7 +245,7 @@ export default function StoryWeb() {
     /* Pätička ukazuje SKUTOČNÚ stenu aj v deve (Matej 13. 11.: „daj tu reálnu databázu, je ich 135“) — verejné,
        read-only endpointy, tie isté ako `/` a `/wall`; v produkcii je LIVE_EDGE_BASE totožný s EDGE_BASE. */
     (import.meta.env.DEV ? fetch(`${LIVE_EDGE_BASE}/get-pack-stats`).then((r) => r.json()) : getPackStats()).then((s: { dogs?: number; last30d?: number }) => { if (s.dogs) setLiveDogs(s.dogs); if (s.last30d != null) setNew30(s.last30d); }).catch(() => {});
-    fetch(`${LIVE_EDGE_BASE}/get-grid-dogs?tiers=all`).then((r) => r.json()).then((list: { pack_number: number | null; dog_name: string; cloudinary_main_url: string | null }[]) => {
+    getWallFeed<{ pack_number: number | null; dog_name: string; cloudinary_main_url: string | null }>().then((list) => {
       const last = list.filter((x) => x.pack_number && x.cloudinary_main_url).sort((a, b) => (b.pack_number ?? 0) - (a.pack_number ?? 0))[0];
       if (last) setLastDog({ n: last.pack_number!, name: last.dog_name, img: last.cloudinary_main_url!.replace(/\/upload\/(?:[a-z]_[^/]+\/)?/, '/upload/c_fill,g_auto,w_320,h_320,f_auto,q_auto/') });
     }).catch(() => {});

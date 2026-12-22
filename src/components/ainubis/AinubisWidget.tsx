@@ -27,13 +27,6 @@ import { captureViewport, targetContext, type TargetMark } from './ainubisTarget
 const AinubisChatV2 = lazy(() => import('./v2/AinubisChatV2').then((m) => ({ default: m.AinubisChatV2 })));
 
 /**
- * Dvere Podpora/Personalizácia, prepínač vetiev a návrhy tém. VYPNUTÉ od 26. 9. 2026
- * (Matej: „Podpora a personalizácia tie tlačítka daj preč"). Kód ostáva — vetvy na
- * serveri žijú ďalej, chat len štartuje v podpore.
- */
-const SHOW_BRANCH_UI = false;
-
-/**
  * APPKA MVP (31. 10. 2026, zadanie F): člen v `/pack` pod `APP_NEW` píše s plným AINUBISOM —
  * znalostná báza + zdravie (beta) + postoj DOGYPTU. Server dostane vetvu `personal`, UI ostáva v bežnej
  * (cyan) farbe: fialová `ainubis-panel--personal` je vizuál zrušených dverí. Web (dogypt.com) a hosť
@@ -163,6 +156,8 @@ interface AinubisMessage {
   created_at: string;
   meta?: AinubisMeta | null;
   imagePreviewUrl?: string;
+  /** Lokálna bublina človeka: text, ako ho dostal SERVER (s predponou témy) — podľa neho sa páruje kópia z pollu. */
+  sentAs?: string;
   /** Odpoveď sa týka komnaty prehliadky (edge `ainubis-chat`, 18. 11. 2026): pod správou tlačidlo „Ukáž komnatu“. */
   komnata?: { id: string; prejdena: boolean } | null;
 }
@@ -299,6 +294,9 @@ function isLocalId(id: string): boolean {
  * by potom preskočil skutočné správy (napr. Matejovu odpoveď) a tie by neprišli
  * nikdy.
  */
+/** Odstup pollu po odoslaní otázky pri otvorenom paneli; posledný stupeň drží do konca okna. */
+const POLL_BACKOFF_MS = [3000, 6000, 12000, 20000];
+
 function latestKnownAt(list: AinubisMessage[]): string | undefined {
   const fromServer = list.filter((m) => !isLocalId(m.id));
   if (fromServer.length === 0) return undefined;
@@ -622,6 +620,8 @@ function AinubisWidgetInner() {
   const pollNowRef = useRef<(() => void) | null>(null);
   /** Poll beží len kým člen čaká na odpoveď (po odoslaní správy, 5 min) — inak žiadne volania (audit 14. 11. 2026). */
   const waitUntilRef = useRef(0);
+  /** Stupeň odstupu pollu (3 → 6 → 12 → 20 s); nuluje ho odoslanie správy. */
+  const pollStepRef = useRef(0);
   const wakePollRef = useRef<(() => void) | null>(null);
   /** Beží uvítacia sekvencia — drží indikátor „…píše" medzi bublinami. */
   const [welcomeTyping, setWelcomeTyping] = useState(false);
@@ -1053,10 +1053,12 @@ function AinubisWidgetInner() {
     const serverUnread = typeof res.unread === 'number' ? res.unread : null;
     if (serverUnread !== null && !openRef.current) setUnreadCount(serverUnread);
     if (!res.messages || res.messages.length === 0) return;
-    let additions: AinubisWireMessage[] = [];
-    setMessages((prev) => {
-      const known = new Set(prev.map((m) => m.id));
-      additions = res.messages.filter((m) => {
+    // Prírastky sa rátajú TU, nie vnútri `setMessages` — updater React volá neskôr (a v StrictMode dvakrát),
+    // takže čítať jeho vedľajší výsledok hneď za volaním bola náhoda. Updater filtruje znova proti `prev`,
+    // aby správu pridanú medzitým nezdvojil.
+    const fresh = (list: AinubisMessage[]) => {
+      const known = new Set(list.map((m) => m.id));
+      return res.messages.filter((m) => {
         if (known.has(m.id)) return false;
         // Server nám vracia aj kópiu bubliny, ktorú už lokálne zobrazujeme
         // (optimistické vykreslenie po odoslaní) — bez tohto sa každá správa
@@ -1064,17 +1066,26 @@ function AinubisWidgetInner() {
         // má rozbehnutý typewriter a náhľad obrázka, ktoré by výmenou zmizli.
         // Porovnávame len proti lokálnym bublinám, aby sa neprehltla skutočná
         // druhá správa od Mateja s rovnakým textom.
-        return !prev.some((p) => isLocalId(p.id) && p.role === m.role && p.content === m.content);
+        return !list.some((p) => isLocalId(p.id) && p.role === m.role && (p.sentAs ?? p.content) === m.content);
       });
-      if (additions.length === 0) return prev;
-      return [...prev, ...additions].sort(
-        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      );
-    });
+    };
+    const additions: AinubisWireMessage[] = fresh(messagesRef.current);
+    if (additions.length > 0) {
+      setMessages((prev) => {
+        const add = fresh(prev);
+        if (add.length === 0) return prev;
+        return [...prev, ...add].sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+      });
+    }
     const fromGuardian = additions.filter((m) => m.role === 'assistant' || m.role === 'matej');
     // História sa vykreslí naraz — prepisovať poslednú starú správu po znakoch pri každom
     // otvorení vyzeralo ako blikanie a ako keby prišla nová odpoveď.
     if (initial || fromGuardian.length === 0) return;
+    // Odpoveď je tu: stroj už nič ďalšie nepošle ⇒ poll končí. Pri prevzatí (odpovedá človek) beží ďalej od 3 s.
+    if (res.takeover) pollStepRef.current = 0;
+    else waitUntilRef.current = 0;
     if (openRef.current) {
       const last = fromGuardian[fromGuardian.length - 1];
       startTypewriter(last.id, last.content);
@@ -1129,7 +1140,18 @@ function AinubisWidgetInner() {
         return;
       }
       if (Date.now() > waitUntilRef.current) { timer = undefined; return; } // nikto nečaká na odpoveď — nič sa nepýta
-      timer = window.setTimeout(runOnce, openRef.current ? 3000 : 20000);
+      // Spotreba (audit 22. 12. 2026): 3 s celých 5 min = 100 volaní na otázku. Odstup rastie 3 → 6 → 12 → 20 s
+      // a po odpovedi stroja (bez prevzatia) sa poll zastaví úplne (`waitUntilRef = 0`).
+      const step = POLL_BACKOFF_MS[Math.min(pollStepRef.current, POLL_BACKOFF_MS.length - 1)];
+      pollStepRef.current += 1;
+      timer = window.setTimeout(tick, openRef.current ? step : 20000);
+    }
+
+    /** Naplánovaný tik: medzičasom mohla prísť odpoveď cez `ainubis-chat` — vtedy sa už nepýta. */
+    function tick() {
+      timer = undefined;
+      if (Date.now() > waitUntilRef.current) return;
+      void runOnce();
     }
 
     async function runOnce() {
@@ -1223,6 +1245,8 @@ function AinubisWidgetInner() {
       safeLocalStorageSet(LS_CONV, res.conversation_id);
       safeLocalStorageSet(LS_TOK, res.session_token);
       setTakeoverActive(res.takeover);
+      // Odpoveď stroja prišla priamo tu — poll má zmysel len pri prevzatí (odpovie človek).
+      if (!res.takeover) waitUntilRef.current = 0;
 
       const replyId = `assistant-${Date.now()}`;
       setMessages((prev) => [
@@ -1241,6 +1265,7 @@ function AinubisWidgetInner() {
     if ((!text && !pendingImage) || sending) return;
     setSending(true);
     waitUntilRef.current = Date.now() + 5 * 60_000; // čakáme na odpoveď (aj ľudskú) — poll beží najviac 5 min
+    pollStepRef.current = 0;
     wakePollRef.current?.();
     const imageToSend = pendingImage;
     // Predpona témy ide na server len s PRVOU správou po voľbe.
@@ -1252,6 +1277,8 @@ function AinubisWidgetInner() {
         id: `user-${Date.now()}`,
         role: 'user',
         content: text,
+        // Server ukladá `outgoing` („téma — text“); bez tohto sa kópia z pollu nespárovala a bublina sa zdvojila.
+        sentAs: outgoing,
         created_at: new Date().toISOString(),
         imagePreviewUrl: imageToSend?.previewUrl,
       },
@@ -1305,6 +1332,7 @@ function AinubisWidgetInner() {
     if (!pending) return;
     setSending(true);
     waitUntilRef.current = Date.now() + 5 * 60_000;
+    pollStepRef.current = 0;
     wakePollRef.current?.();
     setWaitingReply(true);
     await sendToBackend(pending.text, pending.image, false);
@@ -1545,11 +1573,6 @@ function AinubisWidgetInner() {
     e.target.value = '';
   }
 
-  function handleSuggestionClick(text: string) {
-    setInput(text);
-    textareaRef.current?.focus();
-  }
-
   // ── História, nový rozhovor, koliesko (appka MVP) ─────────────────────────────
   function startNewConversation() {
     resetSession();
@@ -1665,10 +1688,6 @@ function AinubisWidgetInner() {
    * vetvu na serveri má, takže sa ho nemá čo pýtať znova.
    */
   const branchGate = !branch && !conversationId;
-  /** Návrhy tém dávajú zmysel až keď je vetva vybraná — inak sú to dve výzvy naraz. */
-  // Návrhy tém (Mám problém / nápad / otázku) zanikli spolu s dverami (Matej 26. 9. 2026:
-  // úvod = jedna bublina „a nič iné"). Render ostáva — vráti sa preklopením tohto riadku.
-  const showSuggestions = SHOW_BRANCH_UI && introReady && !!branch;
   /** Voľby tém vo verejnom chate — kým človek nič nenapísal ani nevybral. */
   const showTopics = onPublicRoute && introReady && !topic && !gatePending;
   useEffect(() => {
@@ -1941,22 +1960,6 @@ function AinubisWidgetInner() {
             )}
           </div>
 
-          {SHOW_BRANCH_UI && branch && (
-            <div className="ainubis-switch" role="group" aria-label={copy.branches.switchLabel}>
-              {(['support', 'personal'] as const).map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  className={`ainubis-switch__pill${b === branch ? ' ainubis-switch__pill--on' : ''}`}
-                  aria-pressed={b === branch}
-                  onClick={() => setBranch(b)}
-                >
-                  {copy.branches[b].label}
-                </button>
-              ))}
-            </div>
-          )}
-
           {showTopics && (
             <div className="ainubis-topics">
               {TOPICS.map((k) => (
@@ -1986,20 +1989,6 @@ function AinubisWidgetInner() {
               <button type="submit" className="ainubis-gate__btn">{copy.gate.send}</button>
               {gateError && <div className="ainubis-gate__err">{copy.gate.invalid}</div>}
             </form>
-          )}
-
-          {showSuggestions && (
-            <div className="ainubis-suggestions">
-              <button type="button" className="ainubis-suggestion" onClick={() => handleSuggestionClick(copy.suggestions.problem)}>
-                {copy.suggestions.problem}
-              </button>
-              <button type="button" className="ainubis-suggestion" onClick={() => handleSuggestionClick(copy.suggestions.idea)}>
-                {copy.suggestions.idea}
-              </button>
-              <button type="button" className="ainubis-suggestion" onClick={() => handleSuggestionClick(copy.suggestions.question)}>
-                {copy.suggestions.question}
-              </button>
-            </div>
           )}
 
           <div className={`ainubis-composer${dragOver ? ' ainubis-composer--dragover' : ''}`}>

@@ -41,7 +41,7 @@
 //    „ID" a „#1" si opticky konkurujú — vybral to s tým flagom pred sebou.
 //  • AINUBIS má meno ako nadpis + tagline; ostáva „Čoskoro" a NIKAM nevedie —
 //    plán sa nestavia. (Chat AINUBISA beží zvlášť ako plávajúci widget.)
-import { sizedUrl } from '@/services/cloudinaryService';
+import { sizedUrl, withTransform } from '@/services/cloudinaryService';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PackLayout } from '@/components/pack/PackLayout';
@@ -1060,7 +1060,7 @@ function DogBlock({
             {dog.heroglyph_png_url && !glyphBroken ? (
               <img
                 className="dogblk-glyph"
-                src={dog.heroglyph_png_url}
+                src={withTransform(dog.heroglyph_png_url, 'c_fit,w_800,f_auto,q_auto')}
                 alt=""
                 aria-hidden
                 onError={() => setGlyphBroken(true)}

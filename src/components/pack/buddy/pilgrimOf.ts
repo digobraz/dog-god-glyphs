@@ -7,14 +7,15 @@
 // TripSpotlight). Rozdiel je len v tom, ČO O CUDZOM ČLOVEKU NEVIEME: autorstvo výletu, jeho
 // hlasy/hodnotenia, odkazy, podujatia, priania — tie do funkcie nejdú (prázdne/nulové vstupy),
 // „pre cudzieho ber len výlety".
-import { HERO_TRAILS, type HeroTrail } from '@/data/heroTrails.generated';
-import { HERO_JOURNEYS } from '@/data/heroJourneys';
+// Úzky index, nie plné dáta výletov (audit výkonu 22. 12. 2026).
+import type { HeroTrail } from '@/data/heroTrails.generated';
+import { TRAIL_INDEX } from '@/data/trailIndex.generated';
 import { profileLevelFor } from '@/components/pack/packCommunity';
 
 // Vlastný index (nie ten v `snifferDeck.ts`) — ten súbor NEMENÍME a index nevyváža von.
 let trailIndex: Map<string, HeroTrail> | null = null;
 function catalog(): Map<string, HeroTrail> {
-  trailIndex ??= new Map([...HERO_JOURNEYS, ...HERO_TRAILS].map((tr) => [tr.id, tr]));
+  trailIndex ??= new Map(TRAIL_INDEX.map((tr) => [tr.id, tr]));
   return trailIndex;
 }
 

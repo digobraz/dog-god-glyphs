@@ -30,6 +30,7 @@ import { placeholderFor } from '@/lib/tripPlaceholder';
 import { PACK_THEME, PACK_BOX, FONT_TITLE, FONT_UI, GOLD_BTN } from './packTheme';
 import { LAPIS, LAPIS_BTN_SHADOW, PICK_INK, tintRGBA, PALE } from './navGoldSkin';
 import { useT } from '@/i18n/LanguageContext';
+import { todayKey } from './diary/diaryModel';
 
 const T = PACK_THEME;
 
@@ -54,7 +55,8 @@ function ensureCss(): void {
   document.head.appendChild(el);
 }
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+// MIESTNY deň, nie UTC (`toISOString()` by po polnoci v SR dal včerajšok).
+const todayISO = todayKey;
 
 export function PlanAskCard() {
   const t = useT();

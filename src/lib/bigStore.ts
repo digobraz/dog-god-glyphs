@@ -65,6 +65,7 @@ export async function bigDel(key: string): Promise<void> {
       tx.objectStore(STORE).delete(key);
       tx.oncomplete = () => res();
       tx.onerror = () => res();
+      tx.onabort = () => res();   // plná kvóta / zavretá DB = abort bez `error` → inak by sľub visel navždy
     } catch { res(); }
   });
 }
@@ -81,6 +82,7 @@ export async function bigDelPrefix(prefix: string): Promise<void> {
       tx.objectStore(STORE).delete(IDBKeyRange.bound(prefix, prefix + '￿'));
       tx.oncomplete = () => res();
       tx.onerror = () => res();
+      tx.onabort = () => res();   // plná kvóta / zavretá DB = abort bez `error` → inak by sľub visel navždy
     } catch { res(); }
   });
 }

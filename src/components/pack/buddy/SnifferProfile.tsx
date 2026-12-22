@@ -18,6 +18,7 @@
 //    ste SPOLU (zelený rám). Brána na serveri chce `buddyPhoto`, takže sa nemení.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { uploadBuddyPhoto, withTransform, bgImg } from '@/services/cloudinaryService';
+import { compressFile } from '@/lib/photoIntake';
 import { BackIc, NextIc } from '@/components/app/sysSwap';
 import { SnifferPinEditor, SnifferCountryChip, defaultCountry } from './SnifferPin';
 import {
@@ -687,8 +688,10 @@ export function PhotoSlots({ uid, photos, together, tx, suggest = [], note = tru
   const [err, setErr] = useState<string | null>(null);
   const [pick, setPick] = useState<string | null>(null);
 
+  // Audit 22. 12. 2026 (2. kolo): zápis už nie naslepo — fotky by boli vidieť a po reštarte zmizli.
   const write = (next: string[], nextTogether: string | null) =>
-    void saveHuman({ buddyPhotos: next, buddyPhoto: nextTogether ?? undefined });
+    void saveHuman({ buddyPhotos: next, buddyPhoto: nextTogether ?? undefined }, { throwOnError: true })
+      .catch(() => setErr(tx('pack.addEvent.submitError', "Couldn't save. Try again.")));
 
   return (
     <div className="sp-kv" style={{ paddingTop: PACK_SPACE.sm, display: 'flex', flexDirection: 'column', gap: PACK_SPACE.sm }}>
@@ -753,7 +756,9 @@ export function PhotoSlots({ uid, photos, together, tx, suggest = [], note = tru
           const stamp = Date.now();
           for (let i = 0; i < files.length; i++) {
             // Názov z času + poradia vo výbere: po odstránení fotky by samotné poradie trafilo existujúci súbor.
-            const r = await uploadBuddyPhoto(files[i], uid, stamp + i);
+            // Audit 22. 12. 2026 (2. kolo): zmenšiť pred nahratím — surové 10+ MB fotky na dátach padali na timeout.
+            const blob = await compressFile(files[i]).then((c) => c.blob, () => files[i]);
+            const r = await uploadBuddyPhoto(blob, uid, stamp + i);
             done.push(r.secureUrl);
           }
         } catch (x) {

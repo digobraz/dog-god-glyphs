@@ -533,6 +533,11 @@ export function OnboardFlow() {
   // `?nahlad=nodog` (len DEV) = rámik 3B v storyboarde onboardingu (Matej 14. 12.: *„tú obrazovku nevidím v onboardingu“*).
   // Zápis psov bežiaci na pozadí (`register`) — hook MUSÍ byť hore, nad podmienenými návratmi.
   const regRef = useRef<Promise<boolean> | null>(null);
+  const regSigRef = useRef<string | null>(null);
+  // „Poslať kód znova“: po úspechu 30 s zamknuté (hooky musia stáť pred skorým návratom nižšie).
+  const [resent, setResent] = useState(false);
+  const resentTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (resentTimer.current) window.clearTimeout(resentTimer.current); }, []);
   const [noDog, setNoDog] = useState(() => import.meta.env.DEV && new URLSearchParams(window.location.search).get('nahlad') === 'nodog');
   // Fotky pásu 3B sa stiahnu, kým človek číta Uvítanie (Matej 15. 12.: *„nech to neseká a nemusí načítavať“*).
   useEffect(() => { if (step === 'hello') preloadNoDogStrip(); }, [step]);
@@ -673,9 +678,12 @@ export function OnboardFlow() {
   // PLYNULO (Matej 14. 12. 2026): zápis beží NA POZADÍ, kým človek odpovedá na otázky; `toCode` naň počká.
   // Zlyhanie ho vráti na krok so psami s chybou (tam sa dá opraviť e-mail či meno).
   // Späť na krok so psami (`count`) s chybou; chybu nastav až po prechode, inak ju zmaže efekt `[step]`.
-  const backWithErr = (msg: string) => { regRef.current = null; go('count'); window.setTimeout(() => setErr(msg), 80); };
+  const backWithErr = (msg: string) => { regRef.current = null; regSigRef.current = null; go('count'); window.setTimeout(() => setErr(msg), 80); };
   const register = (next: Step | null = 'bond') => {
     const sig = regSig();
+    // Ten istý zápis ešte beží (alebo už prešiel) → nový sa nespúšťa, `toCode` počká na ten prvý.
+    if (regRef.current && regSigRef.current === sig) { if (next) go(next); return; }
+    regSigRef.current = sig;
     regRef.current = registerFreeInApp(lang, { onboard: true, sendCode: false }).then((r) => {
       if (!r.ok) {
         backWithErr(r.error === 'email' ? tx('errEmail', 'Check your e-mail address.') : r.error === 'photo' ? tx('errPhoto', 'The photo is still uploading. Try again in a moment.') : tx('errSave', 'Something went wrong. Try again.'));
@@ -725,9 +733,21 @@ export function OnboardFlow() {
     }
     setBusy(false);
   };
+  // `callLogin` pri 429/5xx nehádže — bez kontroly ťuk nepovedal nič, ani keď kód neodišiel.
   const resend = async () => {
     const pend = readPending();
-    if (pend?.email) await callLogin({ action: 'send', email: pend.email, lang }).catch(() => null);
+    if (!pend?.email || resent) return;
+    setResent(true); setErr(null);
+    let ok = false, status = 0;
+    try {
+      const r = await callLogin({ action: 'send', email: pend.email, lang });
+      status = r.status;
+      ok = r.status >= 200 && r.status < 300 && r.data.ok !== false;
+    } catch { /* sieť */ }
+    if (resentTimer.current) window.clearTimeout(resentTimer.current);
+    if (ok) { resentTimer.current = window.setTimeout(() => setResent(false), 30_000); return; }
+    setResent(false);
+    setErr(status === 429 ? tx('errRate', 'Too many attempts. Wait a moment and try again.') : tx('errSave', 'Something went wrong. Try again.'));
   };
 
   const main = cards[0];
@@ -974,7 +994,7 @@ export function OnboardFlow() {
         }}>{t('appEntry.code.paste')}</button>}
         {err && <p className="ob-err">{err}</p>}
         <button type="button" className="hf-cta hf-dock" disabled={busy || code.length < (pend?.codeLength || 6)} onClick={verify}>{tx('pack.cta3', 'Create account')}</button>
-        <button type="button" className="hf-skip" onClick={resend}>{tx('code.again', 'Send the code again')}</button>
+        <button type="button" className="hf-skip" onClick={() => void resend()} disabled={resent}>{resent ? tx('code.sentAgain', 'Code sent') : tx('code.again', 'Send the code again')}</button>
         {/* Preklep v e-maile: späť na Ja, psíčkar — po oprave nový zápis (iný podpis) a nový kód na správnu adresu. */}
         <button type="button" className="hf-skip" onClick={() => { savePending(null); setOnb({ mailFix: true }); go('pack'); }}>{tx('code.change', 'Change e-mail')}</button>
       </div></div>

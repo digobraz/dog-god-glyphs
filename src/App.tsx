@@ -6,7 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useSe
 import { APP_NEW, DEV_FULL, BAZAAR_ON, BUDDY_LIVE, POD_PLAYER_ON, hasStoredSessionOrAuthReturn } from "@/lib/packFlags";
 import { AID_ON, DANGER_ON, FOUND_ON, SOS_ON, VET_ER_ON, VIZIA_ON } from "@/lib/env";
 // Papyrusový podklad + zoznam prezlečených ciest — jeden zdroj, viď RouteFallback nižšie.
-import { PAPER_BG, usePaperRoute } from "@/components/pack/packTheme";
+import { PAPER_BG, usePaperRoute } from "@/components/pack/packPaperRoute";
 import { PackLoader } from "@/components/pack/PackLoader";
 import { LanguageProvider, useLang, ensurePackDict, isBootOnly } from "@/i18n/LanguageContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -865,6 +865,11 @@ const App = () => (
               ) : (
                 <Route path="/pack/sos/tyranie" element={<PackSosAbuse />} />
               )}
+              {/* VYHRADENÉ SLOVÁ pri vypnutom príznaku (audit 22. 12. 2026): bez týchto riadkov padli do
+                  `/pack/sos/:slug` a detail hľadal strateného psa menom „nasiel“. Cieľ = rozcestník, ak je. */}
+              {!FOUND_ON && <Route path="/pack/sos/nasiel" element={<Navigate to={(AID_ON || VET_ER_ON) ? "/pack/sos" : "/pack"} replace />} />}
+              {!DANGER_ON && <Route path="/pack/sos/nebezpecenstvo" element={<Navigate to={(AID_ON || VET_ER_ON) ? "/pack/sos" : "/pack"} replace />} />}
+              {!AID_ON && <Route path="/pack/sos/prva-pomoc" element={<Navigate to={(AID_ON || VET_ER_ON) ? "/pack/sos" : "/pack"} replace />} />}
               {SOS_ON && (
                 <>
                   <Route path="/pack/sos/new" element={<PackSosNew />} />

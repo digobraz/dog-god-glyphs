@@ -35,6 +35,7 @@ import type { MutableRefObject } from 'react';
 import L from 'leaflet';
 import type { LatLngTuple, Map as LeafletMap } from 'leaflet';
 import { useT, useLang } from '@/i18n/LanguageContext';
+import { todayKey } from '@/components/pack/diary/diaryModel';
 import { intlLocale } from '@/i18n/bcp47';
 import { PACK_THEME as T, FONT_TITLE, FONT_UI, GOLD_BTN, PACK_SHADOW, PAGE_AIR, PACK_HEAD, PACK_SPACE } from '@/components/pack/packTheme';
 import { useKeyboardLift } from '@/components/pack/diary/useKeyboardLift';
@@ -1172,7 +1173,8 @@ export function AddTripLog({ allTrails, authorName, myDogs, onSubmit, onClose, o
    * Porovnáva sa DEŇ, nie okamih: výlet naplánovaný na dnes večer je ešte plán a `new Date()`
    * s časom by ho o polnoci ticho preklopil na zápis.
    */
-  const todayISO = new Date().toISOString().slice(0, 10);
+  // MIESTNY deň (`todayKey`), nie UTC — `toISOString()` dá po polnoci v SR ešte včerajšok.
+  const todayISO = todayKey();
 
   /**
    * ── PRESNOSŤ PLÁNU ────────────────────────────────────────────────────────────────────
@@ -1964,11 +1966,14 @@ export function AddTripLog({ allTrails, authorName, myDogs, onSubmit, onClose, o
   // Fotky idú do IndexedDB zvlášť (addTripModel.ts → writeDraftPhotos) — len keď sa zmenia,
   // nie s každým písmenom v príbehu. Tie isté brzdy ako draft: ponuka obnovy na obrazovke
   // a dopĺňanie uloženého výletu nesmú prepísať fotky rozrobeného.
+  // `draftHasBody` je v závislostiach ako PRÍZNAK (nie `name`/`geometry` samotné): fotky pridané
+  // skôr než názov či trasa sa inak nezapísali nikdy, a s celým `name` by sa zapisovali s každým písmenom.
+  const draftHasBody = !!name || (geometry?.kind === 'route' && geometry.path.length > 0);
   useEffect(() => {
     if (restored || finishing) return;
-    if (!(name || (geometry?.kind === 'route' && geometry.path.length > 0))) return;
+    if (!draftHasBody) return;
     void writeDraftPhotos(photos);
-  }, [photos, restored]);
+  }, [photos, restored, finishing, draftHasBody]);
 
   /**
    * ── PREVÝŠENIE SA DOPOČÍTA EŠTE PRED ZÁPISOM (Matej 2026-08-25, Rokoš: „prevýšenie
@@ -2009,11 +2014,16 @@ export function AddTripLog({ allTrails, authorName, myDogs, onSubmit, onClose, o
     return missingElevationCount(sampled) < sampled.length ? calibratedAscent(path, elevAt) : null;
   };
 
+  // Poistka proti dvojitému ťuknutiu: `saving` je stav (ďalší render), druhý ťuk ho ešte nevidí.
+  const submittingRef = useRef(false);
   const doSubmit = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
     setSubmitError('');
     setSaving(true);
-    const ascentM = await resolveAscent();
-    setSaving(false);
+    let ascentM: number | null = null;
+    try { ascentM = await resolveAscent(); } finally { setSaving(false); }
     const finalDraft: AddTripDraft = {
       ...draft,
       approval: finalApproval,
@@ -2022,12 +2032,18 @@ export function AddTripLog({ allTrails, authorName, myDogs, onSubmit, onClose, o
       minutes: metricsRef.current.minutes ?? undefined,
     };
     const ok = onSubmit(finalDraft);
-    if (!ok) { setSubmitError("Couldn't save — storage might be full. Remove something and try again."); return; }
+    if (!ok) {
+      const k = 'pack.addTrip.saveFailed';
+      const v = t(k);
+      setSubmitError(v === k ? "Couldn't save — storage might be full. Remove something and try again." : v);
+      return;
+    }
     // Odoslané = už to nie je rozpracované. Bez tohto by sa pri ďalšom otvorení ponúkalo
     // obnoviť výlet, ktorý je dávno v zozname.
     // ⚠️ Pri dopĺňaní sa záloha NEMAŽE — patrí inému, naozaj rozrobenému výletu.
     if (!finishing) clearAddDraft();
     setShowDupWarning(false);
+    } finally { submittingRef.current = false; }
   };
   const handleSubmit = () => {
     if (!canSubmit || saving) return;

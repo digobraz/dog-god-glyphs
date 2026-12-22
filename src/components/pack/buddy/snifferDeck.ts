@@ -7,8 +7,8 @@
 // 💬 Správa pripnutá k ÁNO odíde až pri zhode (Matej 25. 9.) — drží ju server pri swipe.
 import { supabase } from '@/integrations/supabase/client';
 import type { HeroTrail } from '@/data/heroTrails.generated';
-import { HERO_TRAILS } from '@/data/heroTrails.generated';
-import { HERO_JOURNEYS } from '@/data/heroJourneys';
+// Úzky index, nie plné dáta výletov: karta chce len počet, km, krajiny a názvy (audit výkonu 22. 12. 2026).
+import { TRAIL_INDEX } from '@/data/trailIndex.generated';
 import { walkedCountries } from '@/components/pack/packCommunity';
 import type { HumanProfile } from '@/components/pack/profile/packProfile';
 
@@ -169,7 +169,7 @@ export async function unmatch(member: number): Promise<void> {
  *  z tej istej `profileLevelFor` ako jeho hlavička mapy (kolo 2). */
 let trailIndex: Map<string, HeroTrail> | null = null;
 export function pilgrimFromTrips(slugs: string[]): { count: number; km: number; countries: number } {
-  if (!trailIndex) trailIndex = new Map([...HERO_JOURNEYS, ...HERO_TRAILS].map((tr) => [tr.id, tr]));
+  if (!trailIndex) trailIndex = new Map(TRAIL_INDEX.map((tr) => [tr.id, tr]));
   const idx = trailIndex;
   const walked = slugs.map((s) => idx.get(s)).filter((tr): tr is HeroTrail => !!tr);
   const km = walked.reduce((s, tr) => s + (parseFloat(String(tr.km ?? '').replace(',', '.')) || 0), 0);
@@ -178,7 +178,7 @@ export function pilgrimFromTrips(slugs: string[]): { count: number; km: number; 
 
 /** TRIPLIST v celom profile — mená prejdených výletov z katalógu, v poradí zo servera. */
 export function tripNames(slugs: string[]): string[] {
-  if (!trailIndex) trailIndex = new Map([...HERO_JOURNEYS, ...HERO_TRAILS].map((tr) => [tr.id, tr]));
+  if (!trailIndex) trailIndex = new Map(TRAIL_INDEX.map((tr) => [tr.id, tr]));
   const idx = trailIndex;
   return slugs.map((s) => idx.get(s)?.name).filter((n): n is string => !!n);
 }

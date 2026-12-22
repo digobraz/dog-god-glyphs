@@ -12,7 +12,7 @@
 //
 // Od B2 (15. 11. 2026) sa pýta `list_map_notes(p_only_mine)` — len moje značky s príznakom `isMine`.
 import { useEffect, useState } from 'react';
-import { HERO_TRAILS, type HeroTrail } from '@/data/heroTrails.generated';
+import type { HeroTrail } from '@/data/heroTrails.generated';
 import { fetchMapNotes, forgetAllNotes, recentAllNotes, type MapNote } from './mapNotesData';
 import { nearestTrailId } from './mapNotesGeo';
 import { noteScoreFor } from '@/lib/tripPoints';
@@ -70,11 +70,18 @@ export function useMyNotePoints(enabled = true): number {
   useEffect(() => {
     if (!enabled) { setPoints(0); return; }
     let cancelled = false;
-    void loadNotes().then((notes) => {
+    void loadNotes().then(async (notes) => {
+      const my = notes.filter((n) => n.isMine);
+      // ČIARY VÝLETOV SA SŤAHUJÚ AŽ KEĎ ICH TREBA (audit výkonu 22. 12. 2026). Tento hook beží na profile, DOG ID
+      // aj u AINUBISA a statický import by im všetkým pribalil 226 kB dát mapy. Geometriou sa priraďuje len značka
+      // bez `pinnedSlug`; kto takú nemá (väčšina členov nemá žiadnu), dáta nestiahne vôbec.
+      // Zlyhané stiahnutie = body sa nezmenia; rátať bez čiar by dalo INÉ číslo (značky by prepadli do denného stropu).
+      let trails: HeroTrail[] = [];
+      if (my.some((n) => !n.pinnedSlug)) {
+        try { trails = (await import('@/data/heroTrails.generated')).HERO_TRAILS; } catch { return; }
+      }
       if (cancelled) return;
-      const mine = notes
-        .filter((n) => n.isMine)
-        .map((n) => ({ createdAt: n.createdAt, tripKey: tripKeyOf(n, HERO_TRAILS) }));
+      const mine = my.map((n) => ({ createdAt: n.createdAt, tripKey: tripKeyOf(n, trails) }));
       setPoints(noteScoreFor(mine));
     });
     return () => { cancelled = true; };

@@ -205,6 +205,18 @@ function WebLogin() {
   const [recoveryPassword, setRecoveryPassword] = useState("");
   const [recoverySending, setRecoverySending] = useState(false);
   const [recoverySuccess, setRecoverySuccess] = useState(false);
+  // Chyba pri obnove hesla (zabudnuté aj nové heslo) — do 22. 12. 2026 obe cesty zlyhávali POTICHU.
+  const [resetError, setResetError] = useState("");
+  const tx = (key: string, fallback: string) => { const v = t(key); return v === key ? fallback : v; };
+  const rateMsg = () => tx('login.rateLimit', 'Too many attempts. Wait a few minutes and try again.');
+  /** Sieť (status 0 / retryable fetch) alebo limit (429)? Iné chyby nie sú pre obrazovku — viď `handleForgotPassword`. */
+  const netOrRate = (error: unknown): string | null => {
+    const e = error as { status?: number; name?: string; code?: string } | null;
+    if (!e) return null;
+    if (e.status === 429 || (typeof e.code === 'string' && e.code.includes('rate_limit'))) return rateMsg();
+    if (!e.status || e.name === 'AuthRetryableFetchError') return t("login.password.networkError");
+    return null;
+  };
 
   // Supabase magic link callbacks may arrive in two shapes:
   //   1) Hash fragment: #access_token=...&refresh_token=...&type=magiclink
@@ -396,13 +408,20 @@ function WebLogin() {
     const email = forgotEmail.trim();
     if (!email) return;
     setForgotSending(true);
+    setResetError("");
     try {
-      await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/login?type=recovery`,
         captchaToken: (await turnstileToken("login_reset")) ?? undefined,
       });
+      // Zobrazí sa LEN sieť a limit. Akákoľvek iná chyba vyzerá ako úspech — obrazovka nesmie
+      // prezradiť, či adresu poznáme (to isté pravidlo ako pri odkaze na prihlásenie nižšie).
+      const msg = netOrRate(error);
+      if (msg) { setResetError(msg); return; }
       oznamZiadneKonto(email);
       setForgotSent(true);
+    } catch {
+      setResetError(t("login.password.networkError"));
     } finally {
       setForgotSending(false);
     }
@@ -412,12 +431,18 @@ function WebLogin() {
     e.preventDefault();
     if (recoveryPassword.length < 8) return;
     setRecoverySending(true);
+    setResetError("");
     try {
       const { error } = await supabase.auth.updateUser({ password: recoveryPassword });
       if (!error) {
         setRecoverySuccess(true);
         setTimeout(() => navigate("/pack", { replace: true }), 1500);
+      } else {
+        // Tu už človek prihlásený JE (odkaz z mailu), takže dôvod smie vidieť (slabé heslo, vypršaný odkaz).
+        setResetError(netOrRate(error) ?? error.message ?? tx('login.recovery.failed', 'The password could not be saved. Try again.'));
       }
+    } catch {
+      setResetError(t("login.password.networkError"));
     } finally {
       setRecoverySending(false);
     }
@@ -518,6 +543,7 @@ function WebLogin() {
                           autoComplete="email"
                           className={fieldCls}
                         />
+                        {resetError && <p className="hf-alert" role="alert">{resetError}</p>}
                         <button type="submit" disabled={forgotSending} className={ctaCls}>
                           {forgotSending ? t('login.forgot.submitting') : t('login.forgot.submit')}
                         </button>
@@ -606,9 +632,13 @@ function WebLogin() {
                             //    komukoľvek prezradilo, kto vo svorke je. Obrazovka teraz
                             //    hovorí v oboch prípadoch to isté; pravdu povie len mail,
                             //    ktorý pristane v tej schránke.
+                            // Sieť a limit sa povedať SMÚ — o adrese nehovoria nič.
+                            const msg = netOrRate(error);
+                            if (msg) { setPasswordError(msg); return; }
                             if (error) oznamZiadneKonto(emailInput.trim());
                             setEmailSent(true);
-                          }).finally(() => setEmailSending(false));
+                          }).catch(() => setPasswordError(t("login.password.networkError")))
+                            .finally(() => setEmailSending(false));
                         }}
                       >
                         {emailSending ? t('login.magicLink.submitting') : t('login.password.magicLinkAlt')}
@@ -643,6 +673,7 @@ function WebLogin() {
                         {eye(showRecoveryPassword)}
                       </button>
                     </div>
+                    {resetError && <p className="hf-alert" role="alert">{resetError}</p>}
                     <button type="submit" disabled={recoverySending || recoveryPassword.length < 8} className={ctaCls}>
                       {recoverySending ? t('login.recovery.submitting') : t('login.recovery.submit')}
                     </button>

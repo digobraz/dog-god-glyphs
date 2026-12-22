@@ -6,6 +6,7 @@ import fs from "fs";
 import { i18nSplit } from "./vite-plugin-i18n-split";
 import { gridSnapshot } from "./vite-plugin-grid-snapshot";
 import { nakresPlugin } from "./vite-plugin-nakres";
+import { cssLiteralMin } from "./vite-plugin-css-literal-min";
 
 // https://vitejs.dev/config/
 // 🔴 KAŽDÝ DEV SERVER MÁ VLASTNÚ CACHE PREDBALENÝCH ZÁVISLOSTÍ (8. 10. 2026).
@@ -20,6 +21,7 @@ const devPort = (() => {
 })();
 
 let stripOut = path.resolve(__dirname, "dist");
+let publicSrc = "";
 
 export default defineConfig(({ mode }) => ({
   cacheDir: path.resolve(__dirname, `node_modules/.vite-p${devPort}`),
@@ -62,7 +64,7 @@ export default defineConfig(({ mode }) => ({
   },
   // 6. 10. 2026 (perf/hygiena): `public/vault-demo` (97 MB) je len DEV ukážka VAULTU
   // (vaultScrolls.ts — v produkcii ide zvitky z DB). Do `dist` ani na Cloudflare nepatrí.
-  plugins: [i18nSplit(), gridSnapshot(), {
+  plugins: [i18nSplit(), cssLiteralMin(), gridSnapshot(), {
     // SIMULÁTOR (26. 11. 2026): jednorazový DEV token pre src/lib/devSimLogin.ts. Súbor píše
     // `scripts/appka/simulator.sh --login`, po prvom prečítaní sa maže. Len dev server.
     name: "sim-login",
@@ -112,7 +114,7 @@ export default defineConfig(({ mode }) => ({
     apply: "build" as const,
     transformIndexHtml: {
       order: "post" as const,
-      handler(html: string, ctx: { bundle?: Record<string, { type: string; facadeModuleId?: string | null; imports?: string[]; fileName: string; isEntry?: boolean }> }) {
+      handler(html: string, ctx: { bundle?: Record<string, { type: string; facadeModuleId?: string | null; moduleIds?: string[]; imports?: string[]; fileName: string; isEntry?: boolean }> }) {
         const re = /<script type="module" crossorigin src="([^"]+)"><\/script>/;
         const m = html.match(re);
         if (!m) throw new Error("start-app-after-curtain: nenašiel som vstupný <script type=module>");
@@ -123,6 +125,18 @@ export default defineConfig(({ mode }) => ({
         // ⚠️ Tabuľka ROUTES je ručná kópia ciest z App.tsx — chýbajúci modul ZHODÍ build
         //    (premenovaný súbor sa tak neprepadne ticho). Nová verejná stránka ⇒ pridaj riadok.
         const b = ctx.bundle ?? {};
+        // 🔴 STABILNÝ BALÍK `vendor` (22. 12. 2026) je statická závislosť hlavného balíka. Vite preň sám vloží
+        // <link rel=modulepreload> do <head> — tie by sa sťahovali PRED oponou, presne to, čomu tento plugin bráni.
+        // Preto sa z HTML vyberú a pýtajú sa až v `go` spolu s hlavným balíkom (nie až po jeho stiahnutí).
+        const entryDeps: string[] = [];
+        const addDep = (f: string) => {
+          const c = b[f];
+          if (!c || c.type !== "chunk" || c.isEntry || entryDeps.includes("/" + f)) return;
+          entryDeps.push("/" + f);
+          (c.imports ?? []).forEach(addDep);
+        };
+        Object.values(b).forEach((c) => { if (c.type === "chunk" && c.isEntry) (c.imports ?? []).forEach(addDep); });
+        html = html.replace(/[ \t]*<link rel="modulepreload" crossorigin href="[^"]+">\n?/g, "");
         // ⚠️ /pack* BEZ prihlásenia (žiadny `sb-*-auth-token` v localStorage) ukáže prihlásenie ⇒
         //    predsťahuje sa Login, nie 30 súborov appky (merané: /pack LCP 5,9 → 7,1 s, keď sa ťahala appka).
         const ROUTES: [string, RegExp, boolean, boolean?][] = [
@@ -149,7 +163,9 @@ export default defineConfig(({ mode }) => ({
             files.push("/" + f);
             (c.imports ?? []).forEach(add);
           };
-          Object.values(b).forEach((c) => { if (c.type === "chunk" && c.facadeModuleId && mod.test(c.facadeModuleId)) add(c.fileName); });
+          // `moduleIds`, nie len `facadeModuleId`: keď Rollup zleje stránku do balíka s fasádou iného modulu,
+          // stránka v ňom stále je a predsťahovať treba práve jeho.
+          Object.values(b).forEach((c) => { if (c.type === "chunk" && ((c.facadeModuleId && mod.test(c.facadeModuleId)) || (c.moduleIds ?? []).some((id) => mod.test(id)))) add(c.fileName); });
           if (!files.length) {
             if (optional) return [];
             throw new Error(`start-app-after-curtain: pre ${rx} som nenašiel balík ${mod} — premenovaný súbor?`);
@@ -170,16 +186,32 @@ export default defineConfig(({ mode }) => ({
         // nezoberú linku. Predtým čakali na vykonanie celého JS (main.tsx) a guľa na ne ďalších
         // až 1,5 s (DogPlanetLab: fonts.ready). Google (Inter, JetBrains) ostáva na main.tsx.
         const fonts = `document.querySelectorAll('link[data-late-fonts][href^="/fonts/"]').forEach(function(l){l.media='all'});`;
-        const pre = `var R=${JSON.stringify(table)},B=${JSON.stringify(bootD)},C=${JSON.stringify(core)},P=${JSON.stringify(packD)},L=${JSON.stringify(L)},F=[],pk=0,g=null,i;var pth=location.pathname,sess=0;try{for(i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i)))sess=1}catch(e){}if(/^\\/pack/.test(pth)&&!sess)pth='/login';for(i=0;i<R.length;i++)if(new RegExp(R[i][0]).test(pth)){F=R[i][1].slice();pk=R[i][2];break}try{g=localStorage.getItem('dogypt_lang')}catch(e){}if(!g){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];for(i=0;i<n.length&&!g;i++)g=n[i]&&L[n[i].toLowerCase().split('-')[0]]||null}g=g||'en';var bm=0;try{var cp=window.Capacitor;bm=!!(cp&&cp.isNativePlatform&&cp.isNativePlatform())&&(/^\\/(login|join|heroglyph\\/(krst|ziskal))(\\/|$)/.test(location.pathname)||(/^\\/pack\\/?$/.test(location.pathname)&&!sess))}catch(e){}if(g!=='en'&&B[g])F.push(B[g]);if(!bm){if(C[g])F.push(C[g]);if(g!=='en'&&C.en)F.push(C.en);if(pk&&P[g])F.push(P[g]);if(pk&&P.en&&g!=='en')F.push(P.en);}F.forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.crossOrigin='';l.href=h;document.head.appendChild(l);});`;
+        const pre = `var R=${JSON.stringify(table)},B=${JSON.stringify(bootD)},C=${JSON.stringify(core)},P=${JSON.stringify(packD)},L=${JSON.stringify(L)},E=${JSON.stringify(entryDeps)},F=[],pk=0,g=null,i;var pth=location.pathname,sess=0;try{for(i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i)))sess=1}catch(e){}if(/^\\/pack/.test(pth)&&!sess)pth='/login';for(i=0;i<R.length;i++)if(new RegExp(R[i][0]).test(pth)){F=R[i][1].slice();pk=R[i][2];break}F=E.concat(F.filter(function(h){return E.indexOf(h)<0}));try{g=localStorage.getItem('dogypt_lang')}catch(e){}if(!g){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];for(i=0;i<n.length&&!g;i++)g=n[i]&&L[n[i].toLowerCase().split('-')[0]]||null}g=g||'en';var bm=0;try{var cp=window.Capacitor;bm=!!(cp&&cp.isNativePlatform&&cp.isNativePlatform())&&(/^\\/(login|join|heroglyph\\/(krst|ziskal))(\\/|$)/.test(location.pathname)||(/^\\/pack\\/?$/.test(location.pathname)&&!sess))}catch(e){}if(g!=='en'&&B[g])F.push(B[g]);if(!bm){if(C[g])F.push(C[g]);if(g!=='en'&&C.en)F.push(C.en);if(pk&&P[g])F.push(P[g]);if(pk&&P.en&&g!=='en')F.push(P.en);}F.forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.crossOrigin='';l.href=h;document.head.appendChild(l);});`;
         const boot = `<script>(function(){var go=function(){if(window.__appGo)return;window.__appGo=1;var s=document.createElement('script');s.type='module';s.crossOrigin='';s.src=${JSON.stringify(m[1])};document.head.appendChild(s);${pre}${fonts}};window.__startApp=go;setTimeout(go,1200);})();</script>`;
         return html.replace(re, boot);
       },
     },
   }, {
+    // 🔴 `public/` KOPÍRUJE TENTO PLUGIN, NIE VITE (`build.copyPublicDir: false`, 22. 12. 2026).
+    // Vite kopíruje celý priečinok bez filtra — teda aj DEV ukážku VAULTU `public/vault-demo` (6,9 GB),
+    // ktorú tento plugin dovtedy po builde zasa mazal. Každý build tak zapísal a zmazal gigabajty.
+    // Poradie je ako vo Vite: najprv public, potom balík (`renderStart` beží po vyprázdnení outDir a pred zápisom).
     name: "strip-dev-only-public",
     apply: "build" as const,
     // outDir z configu — appky buildia aj do dist-appdev / dist-apptest.
-    configResolved(c) { stripOut = path.resolve(c.root, c.build.outDir); },
+    configResolved(c) { stripOut = path.resolve(c.root, c.build.outDir); publicSrc = c.publicDir; },
+    renderStart() {
+      if (!publicSrc || !fs.existsSync(publicSrc)) return;
+      fs.cpSync(publicSrc, stripOut, {
+        recursive: true,
+        dereference: true,
+        filter: (src) => {
+          const top = path.relative(publicSrc, src).split(path.sep)[0];
+          return top !== "vault-demo" && top !== ".git";
+        },
+      });
+    },
+    // Poistka: keby ukážka v outDir ostala zo staršieho buildu.
     closeBundle() { fs.rmSync(path.join(stripOut, "vault-demo"), { recursive: true, force: true }); },
   }, react(), mode === "development" && componentTagger(), mode === "development" && saveTripPlugin(), mode === "development" && gpxDownloadPlugin(), mode === "development" && nakresPlugin()].filter(Boolean),
   resolve: {
@@ -189,13 +221,24 @@ export default defineConfig(({ mode }) => ({
     dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
   },
   build: {
+    // `public/` kopíruje plugin `strip-dev-only-public` vyššie (bez DEV ukážky VAULTU).
+    copyPublicDir: false,
     rollupOptions: {
       output: {
+        // ⚠️ `experimentalMinChunkSize` NEZAPÍNAŤ (merané 22. 12. 2026 s 8000): balíkov bolo 329 namiesto 493, ale Rollup
+        // zlieva aj to, čo sa spolu NEsťahuje — `/pack` narástol z 1,43 MB na 2,17 MB a pritiahol si dáta výletov.
         // DÁTA VÝLETOV MAJÚ VLASTNÝ BALÍK (audit homepage 26. 9. 2026). Bez toho ich Rollup
         // zlepil do jedného kusu s malými zdieľanými modulmi (ainubisSkin, PackNotifications,
         // markEmoji…) — a kto chcel skin AINUBISA, stiahol aj celé `heroTrails.generated` (do 26. 9. 2026 1,8 MB, odvtedy so zriedenými čiarami 0,4 MB).
         // Tak si ich ťahala každá stránka pod `PackLayout`, hoci ten ich načítava lazy.
         manualChunks(id: string) {
+          // 🔴 REACT A SMEROVAČ MAJÚ VLASTNÝ STABILNÝ BALÍK `vendor` (audit výkonu 22. 12. 2026).
+          // Dovtedy žili v hlavnom balíku `index-<hash>.js`: jeho meno sa mení pri každej zmene kódu a importujú ho
+          // dve tretiny všetkých balíkov (kvôli Reactu) — po každom vydaní sa tak zmenil hash takmer všetkého
+          // a appka (OTA) aj prehliadač sťahovali celé znova. `vendor` sa mení len pri zmene verzie knižnice.
+          // `commonjsHelpers` musí ísť s ním, inak ostane v hlavnom balíku a vznikne kruh vendor ↔ index.
+          // Predsťahovanie: plugin `start-app-after-curtain` (závislosti hlavného balíka → `E`).
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run[\\/]router|react-helmet-async|invariant|shallowequal|react-fast-compare|zustand|use-sync-external-store)[\\/]/.test(id) || id.includes("commonjsHelpers")) return "vendor";
           if (id.includes("/src/data/heroTrails.generated")) return "data-trails";
           // Plná stopa trás (26. 9. 2026) — len cez import() v src/data/trailPaths.ts; vlastný
           // balík, aby sa nikdy nezlepila so zriedenými `data-trails`, ktoré idú s mapou.

@@ -23,7 +23,7 @@ import { APP_NEW } from '@/lib/packFlags';
 import { countryISO2, iso2ToISO3 } from '@/lib/countryGeo';
 import { localizeBreed } from '@/lib/breedDisplay';
 import { flagUrl } from '@/lib/flagUrl';
-import { EDGE_BASE } from '@/lib/env';
+import { getDashboardStats } from '@/lib/sharedFetch';
 import { intlLocale } from '@/i18n/bcp47';
 import { useT, useLang } from '@/i18n/LanguageContext';
 
@@ -124,7 +124,7 @@ export function StatsDetail({ stats }: { stats: StatsDetailData | null }) {
   // Pokladnica — ten istý zdroj ako dashboard, DOGYPTLAND aj `TransparentStats` (get-dashboard-stats).
   useEffect(() => {
     let live = true;
-    fetch(`${EDGE_BASE}/get-dashboard-stats`).then((r) => (r.ok ? r.json() : null))
+    getDashboardStats<{ error?: unknown; treasuries?: { dev: number; affiliate: number; help: number; hektor: number }; revenue_by_month?: PrijemMesiac[] }>()
       .then((d) => { if (live && d && !d.error && d.treasuries) setKasaRaw({ t: d.treasuries, mesiace: d.revenue_by_month ?? [] }); })
       .catch(() => {});
     return () => { live = false; };
