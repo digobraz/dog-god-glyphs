@@ -100,6 +100,9 @@ export const CIRCLE_MARK_CSS = `
    nesie volajúci cez WORLD_RIM, rovnako ako pri všetkých ostatných kruhoch. */
 .mk-circle--world{width:${WORLD_CIRCLE_PX}px;height:${WORLD_CIRCLE_PX}px;border-width:${WORLD_RIM_PX}px;box-shadow:0 1px 2px rgba(0,0,0,0.40),0 0 0 1px rgba(0,0,0,0.08);}
 .mk-circle--world i{font-size:${WORLD_EMOJI_PX}px;}
+/* SLUŽBA (salón, útulok, kaviareň…) — kresba z kitu namiesto emoji, preto väčší kruh než bod prírody. Modrý lem nesie volajúci (SVC_RIM). */
+.mk-circle--svc{width:${CIRCLE_PX + 2}px;height:${CIRCLE_PX + 2}px;border-width:${WORLD_RIM_PX}px;}
+.mk-circle--svc img{display:block;width:${CIRCLE_EMOJI_PX + 5}px;height:${CIRCLE_EMOJI_PX + 5}px;object-fit:contain;}
 /* FOTKA PSA (SOS) — ten istý kruh, väčší, s výplňou fotkou a špičkou dole; hrot sedí na súradnici (posun o výšku + špičku). */
 .mk-circle--photo{width:${PHOTO_CIRCLE_PX}px;height:${PHOTO_CIRCLE_PX}px;border-width:${PHOTO_RIM_PX}px;background-size:cover;background-position:center;background-repeat:no-repeat;transform:translate(-50%,calc(-100% - ${PHOTO_TIP_PX + 1}px));}
 .mk-circle--photo:hover{transform:translate(-50%,calc(-100% - ${PHOTO_TIP_PX + 1}px)) scale(1.08);}

@@ -22,7 +22,8 @@
 // (*„prečo ich robíš v kruhu???"*).
 // ============================================================================
 import { SysIcon } from '@/components/pack/SysIcon';
-import { APP_NEW } from '@/lib/packFlags';
+import { svcIcon } from '@/components/pack/mapnotes/mapStickers';
+import { APP_NEW, SLUZBY_ON } from '@/lib/packFlags';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase as db } from '@/integrations/supabase/client';
@@ -42,10 +43,10 @@ import { LAPIS, LAPIS_BTN_SHADOW, PICK_INK, pickTintCSS } from '@/components/pac
 import { FONT_EMOJI, POI_EMOJI, sleepEmoji } from '@/components/pack/mapnotes/markEmoji';
 import { SLEEP_CHIPS } from '@/components/pack/sleepChips';
 import {
-  addPlacePost, alreadyScoredHere, deletePlacePost, pawsAverage, uploadPlaceFile,
+  addPlacePost, alreadyScoredHere, deletePlacePost, pawsAverage, reportPlacePost, uploadPlaceFile,
   type PlaceKind, type PlacePost,
 } from './placePosts';
-import { ShelterBlock, SuggestFix } from './ShelterBlock';
+import { ShelterBlock, SuggestFix, shelterAt, useShelters } from './ShelterBlock';
 import { getSessionUser } from '@/lib/sharedFetch';
 import { sizedUrl } from '@/services/cloudinaryService';
 
@@ -84,6 +85,9 @@ const BODY_MAX = 1200;
 export const placeEmoji = (t: string): string =>
   t.startsWith('sleep_') ? sleepEmoji(t) : (POI_EMOJI as Record<string, string>)[t] ?? '📍';
 
+/** Značka druhu v karte: služba má kresbu z kitu (tú istú ako na mape), ostatné zostávajú. */
+const KindMark = ({ t }: { t: string }) => (svcIcon(t) ? <SysIcon name={svcIcon(t)!} size={20} /> : <i>{placeEmoji(t)}</i>);
+
 /** i18n kľúč druhu — zhodný s `poiLabelKey` v `PoiLayer.tsx`. */
 export const placeLabelKey = (t: string): string =>
   t.startsWith('sleep_') ? `pack.sleep.${t.slice(6)}` : `pack.poi.${t}`;
@@ -113,6 +117,7 @@ export const PLACE_PIN_CSS = `
   background:var(--plc-pin);box-shadow:0 4px 12px rgba(42,22,8,0.35);}
 .plc-pin-dot{position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:${PACK_R.pill}px;background:#FFFDF7;
   display:grid;place-items:center;}
+.plc-pin-dot img{display:block;width:22px;height:22px;object-fit:contain;}
 .plc-pin-dot i{font-style:normal;font-family:${FONT_EMOJI};font-size:${PACK_TEXT.lead}px;line-height:1;}
 .plc-pin-name{position:absolute;left:48px;top:${S.sm}px;width:max-content;max-width:${PLACE_PIN_NAME_W}px;font-family:${FONT_TITLE};font-weight:700; /* písmo: meno */
   font-size:${PACK_TEXT.label}px;line-height:1.25;letter-spacing:.02em;color:${T.inkStrong};
@@ -321,7 +326,7 @@ function PlacePeek({ point, name, posts, tx, onOpen, onClose, actions }: {
         <div className="plc-peek-h">
           {photo && <img className="plc-thumb" src={photo} alt="" loading="lazy" />}
           <div className="plc-peek-tx">
-            <div className="plc-kind"><i>{placeEmoji(point.t)}</i>{tx(placeLabelKey(point.t))}</div>
+            <div className="plc-kind"><KindMark t={point.t} />{tx(placeLabelKey(point.t))}</div>
             <div className="plc-name">{name}</div>
             <div className="plc-meta">
               {rate && <><RatingPaws stars={rate.avg} size={14} gap={2} /><b>{rate.avg.toLocaleString(intlLocale(lang), { maximumFractionDigits: 1 })}</b></>}
@@ -354,6 +359,10 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
   const visitors = new Set(posts.map((p) => `${p.authorFirst}#${p.packNumber}`)).size;
   const [idx, setIdx] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
+  // Útulok si kontakt upravuje sám v profile — karta ukáže ten, nie starý z dlaždice (22. 12. 2026).
+  const own = shelterAt(useShelters(point.t === 'svc_utulok'), point);
+  const phone = own && point.t === 'svc_utulok' ? own.phone : point.phone;
+  const web = own && point.t === 'svc_utulok' ? own.web : point.web;
 
   const chips = useMemo(() => {
     const ids = new Set(posts.flatMap((p) => p.chips));
@@ -382,13 +391,13 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
           <span className="pk-veil pk-veil--photo" aria-hidden />
           {photos.length > 1 && <span className="plc-count">{idx + 1} / {photos.length}</span>}
           <div className="plc-hero-tx">
-            <div className="plc-kind plc-kind--dark"><i>{placeEmoji(point.t)}</i>{tx(placeLabelKey(point.t))}</div>
+            <div className="plc-kind plc-kind--dark"><KindMark t={point.t} />{tx(placeLabelKey(point.t))}</div>
             <h2>{name}</h2> {/* písmo: meno */}
           </div>
         </div>
       ) : (
         <div className="plc-head">
-          <div className="plc-kind"><i>{placeEmoji(point.t)}</i>{tx(placeLabelKey(point.t))}</div>
+          <div className="plc-kind"><KindMark t={point.t} />{tx(placeLabelKey(point.t))}</div>
           <h2 className="plc-h">{name}</h2>
         </div>
       )}
@@ -424,13 +433,13 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
           {point.elev != null && (
             <div><img src={iconImg('mountain')} style={iconImgStyle('mountain', 18)} alt="" aria-hidden /><span>{tx('pack.place.elev', { m: point.elev.toLocaleString(intlLocale(lang)) })}</span></div>
           )}
-          {point.phone && (
-            <div><img src={ICON('chat')} alt="" aria-hidden /><a className="plc-link plc-link--l" href={`tel:${point.phone.replace(/\s+/g, '')}`}>{point.phone}</a></div>
+          {phone && (
+            <div><img src={ICON('chat')} alt="" aria-hidden /><a className="plc-link plc-link--l" href={`tel:${phone.replace(/\s+/g, '')}`}>{phone}</a></div>
           )}
-          {point.web && (
+          {web && (
             <div><img src={iconImg('link')} style={iconImgStyle('link', 18)} alt="" aria-hidden />
-              <a className="plc-link plc-link--l" href={point.web.startsWith('http') ? point.web : `https://${point.web}`} target="_blank" rel="noopener noreferrer">
-                {point.web.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+              <a className="plc-link plc-link--l" href={/^https?:\/\//i.test(web) ? web : `https://${web}`} target="_blank" rel="noopener noreferrer">
+                {web.replace(/^https?:\/\//, '').replace(/\/$/, '')}
               </a>
             </div>
           )}
@@ -473,6 +482,7 @@ function PlaceDetail({ point, kind, name, posts, tx, onSave, onShare }: {
 
 function PostRow({ p, tx, lang }: { p: PlacePost; tx: Tx; lang: string }) {
   const [busy, setBusy] = useState(false);
+  const [rep, setRep] = useState<'' | 'ok' | 'err'>('');
   const date = new Date(p.createdAt).toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'numeric', year: 'numeric' });
   return (
     <article className="plc-post" style={{ ...PACK_BOX.row }}>
@@ -496,6 +506,15 @@ function PostRow({ p, tx, lang }: { p: PlacePost; tx: Tx; lang: string }) {
             {tx('pack.place.delete')}
           </button>
         )}
+        {/* Nahlásiť cudzie hodnotenie (22. 12. 2026, App Store 1.2) — ten istý ťuk ako pri veterinárovi; 3 nahlásenia = skryté. Server od 20270119. */}
+        {SLUZBY_ON && !p.isMine && rep !== 'ok' && (
+          <button type="button" className="plc-link plc-del" disabled={busy}
+            onClick={async () => { setBusy(true); try { await reportPlacePost(p.id); setRep('ok'); } catch { setRep('err'); } finally { setBusy(false); } }}>
+            {tx('pack.sos.er.clReport')}
+          </button>
+        )}
+        {rep === 'ok' && <div className="plc-note">{tx('pack.sos.er.clReported')}</div>}
+        {rep === 'err' && <div className="plc-note plc-note--bad">{tx('pack.sos.error')}</div>}
       </div>
     </article>
   );
@@ -705,6 +724,8 @@ ${GRAB_CSS}
 .plc-info span{min-width:0;overflow-wrap:anywhere;}
 .plc-link{margin-left:auto;background:none;border:0;padding:${S.xs}px 0;font-family:${FONT_UI};font-size:${PACK_TEXT.label}px;font-weight:600;
   color:${LAPIS.edge};cursor:pointer;white-space:nowrap;text-decoration:none;}
+.plc-link:has(>img){display:inline-flex;align-items:center;gap:${S.sm}px;}
+.plc-sb>.plc-link,.plc-btns .plc-link{margin-left:0;align-self:flex-start;text-align:left;white-space:normal;padding:${S.sm}px 0;}
 .plc-link--l{margin-left:0;white-space:normal;overflow-wrap:anywhere;font-size:${PACK_TEXT.body}px;}
 .plc-eb{font-size:${PACK_TEXT.micro}px;letter-spacing:.22em;text-transform:uppercase;color:${T.inkWarm};font-weight:500;margin-bottom:${S.sm}px;}
 .plc-chips{display:flex;flex-wrap:wrap;gap:${S.sm}px;}

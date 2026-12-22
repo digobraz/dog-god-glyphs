@@ -49,6 +49,15 @@ const STICKER_FILE: Record<string, string> = {
   note_unique: 'unikat',   // UNIKÁT = diamant (Matej 22. 11. 2026, 23. 11.: „diamant bude vyslovene nejaký unikát, nie tip“)
 };
 
+// 🐾 SLUŽBY PRE PSÍČKAROV (22. 12. 2026) — kresby zo zásoby, ktorú Matej už schválil (Market, zápis dňa, misia), žiadne emoji
+// (Matej 13. 12.: na mape len naše samolepky). Stoja v bielom kruhu s modrým lemom (*„pre služby by som dal modrý lem“*).
+const SVC_ICON: Record<string, string> = {
+  svc_salon: 'den-spa', svc_hotel: 'mk-hotel', svc_skolka: 'mk-skolka', svc_vycvik: 'den-training', svc_utulok: 'misia-help',
+  svc_petshop: 'mk-tovar', svc_kaviaren: 'cookie-kost', svc_restauracia: 'krmenie', svc_ubytovanie: 'mk-pelech',
+};
+/** Kresba služby z kitu `public/icons/sys`; `null` = nie je služba. */
+export const svcIcon = (t: string): string | null => SVC_ICON[t] ?? null;
+
 // PARKOVISKO (Matej 23. 11. 2026, 3. kolo): VŽDY modrý blok. Zdarma = biele P, platené = žlté P na modrom.
 // „Vhodné na kemping" = červený karavan cez pravý dolný roh P (nákres `plany/nakresy/parkovisko-camping-2026-11-23`).
 // Žltý blok, zelená nula, minca a malé karavany sú ZAMIETNUTÉ — nevracať.
