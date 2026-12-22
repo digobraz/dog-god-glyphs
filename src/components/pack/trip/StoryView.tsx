@@ -28,8 +28,7 @@ import {
   PACK_THEME, FONT_TITLE, FONT_UI, PACK_TOPROW_PAD, PAPER_BG, PAPER_PAGE_CSS, usePaperRoute,
 } from '../packTheme';
 import { LAPIS } from '../navGoldSkin';
-import { HandPlus, HandForward, HandStar, HandLink } from '../HandIcons';
-import { LikeIc } from '@/components/app/sysSwap';
+import { HandPlus, HandForward, HandStar, HandLink, HandHeart } from '../HandIcons';
 import { PackTopRow } from '../PackTopRow';
 import type { TripStory } from '../story/storyData';
 import { getConsent } from '@/lib/consent';
@@ -320,7 +319,7 @@ export function StoryView({ story, next, locale, onClose, onNext, onLike, onSave
           <div className="psv-acts">
             <button type="button" className={`psv-act${story.liked ? ' psv-act--on' : ''}`}
               onClick={onLike} aria-label={t('pack.trip.stories.act.like')}>
-              <LikeIc size={16} on={story.liked} />{story.likes > 0 && <b>{story.likes}</b>}
+              <HandHeart size={15} on={story.liked} />{story.likes > 0 && <b>{story.likes}</b>}
             </button>
             <button type="button" className={`psv-act${story.saved ? ' psv-act--on' : ''}`}
               onClick={onSave} aria-label={t('pack.trip.stories.act.save')}><HandStar size={15} /></button>

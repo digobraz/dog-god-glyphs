@@ -24,7 +24,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { HubAinubis } from './PackNotifications';
-import { BackButton, type BackTone } from './BackButton';
+import { BackButton } from './BackButton';
 import { PACK_TOPROW, PACK_COL_INNER, PACK_COL_PAD, PAPER_BG, PACK_SPACE, usePaperRoute } from './packTheme';
 import { APP_NEW, DEV_FULL } from '@/lib/packFlags';
 import { getPackStats } from '@/lib/sharedFetch';
@@ -88,7 +88,7 @@ ${stickyRow('.pk-plain')}
 //    aktívna obrazovka, kde sa niečo robí? postráž si tieto pohľady“*). Kde človek vypĺňa, ladí alebo hrá kvíz,
 //    pravý kraj ostane PRÁZDNY — žiadne správy, upozornenia ani SOS. AINUBIS vľavo a šípka ostávajú.
 //    SOS (`TopRowRight`) sa tu preto nekreslí tiež — kôš 3 ho nemá (revízia 4. 11. 2026: inde je SOS vedľa správ).
-export function PackTopRow({ onBack, backLabel, right, extra, left, center, task = false, backTone = 'pale' }: {
+export function PackTopRow({ onBack, backLabel, right, extra, left, center, task = false }: {
   /** Bez `onBack` je stred prázdny (homepage, DOG ID, profil). */
   onBack?: () => void;
   backLabel?: string;
@@ -102,14 +102,12 @@ export function PackTopRow({ onBack, backLabel, right, extra, left, center, task
   center?: ReactNode;
   /** Obrazovka ÚLOHY (kôš 3) — pravý kraj bez správ a upozornení. */
   task?: boolean;
-  /** Povrch pod radom. Obrazovka AINUBISA dáva `ainubis` (nočná šípka s cyan lemom), všetko ostatné je papyrus. */
-  backTone?: BackTone;
 }) {
   return (
     <div className="pk-toprow">
       <style>{CSS}</style>
       <span className="pk-toprow-l"><HubAinubis />{left}</span>
-      {onBack ? <BackButton tone={backTone} onClick={onBack} label={backLabel ?? ''} /> : <span>{center}</span>}
+      {onBack ? <BackButton tone="pale" onClick={onBack} label={backLabel ?? ''} /> : <span>{center}</span>}
       <span className="pk-toprow-r">{task ? extra : right ?? <TopRowRight extra={extra} />}</span>
     </div>
   );

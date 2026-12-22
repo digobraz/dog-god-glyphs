@@ -103,7 +103,7 @@ export function ViziaRowButton({ r, onOpen }: { r: ViziaRow; onOpen: () => void 
       <img className="vz-ico" src={viziaIconOf(r.id, r.icon)} alt="" draggable={false} loading="lazy" />
       <span className="nm"><b>{x.name}</b><span className="pk-pill vz-pill">{x.stage}</span></span>
       <span className="vz-cnt">
-        <span><LikeMark on={r.liked} />{r.likes}</span>
+        <span><LikeMark on={r.liked} n={r.likes} />{r.likes}</span>
         <span><CommentMark n={r.comments} />{r.comments}</span>
       </span>
     </button>
@@ -143,7 +143,7 @@ export function FeedViziaCard({ r, onOpen }: { r: ViziaRow; onOpen: () => void }
       </div>
       <div className="pfp-acts">
         <button type="button" className={soc.likes > 0 || soc.liked ? undefined : 'fd'} onClick={like} aria-pressed={soc.liked} aria-label={tx('pack.feed.act.like', 'Like')}>
-          <LikeMark on={soc.liked} />{soc.likes > 0 && soc.likes}
+          <LikeMark on={soc.liked} n={soc.likes} />{soc.likes > 0 && soc.likes}
         </button>
         <button type="button" className={soc.comments > 0 ? undefined : 'fd'} onClick={onOpen} aria-label={tx('pack.post.comment', 'Comment')}>
           <CommentMark n={soc.comments} />{soc.comments > 0 && soc.comments}

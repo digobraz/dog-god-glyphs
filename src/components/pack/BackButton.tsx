@@ -80,18 +80,6 @@ const TONE: Record<BackTone, { bg: string; border: string; ink: string; hoverBg:
   },
 };
 
-/** Šat 3D (APP_NEW): šípka je TLAČIDLO. Na papyruse, mape a fotke papierové (tmavá šípka), na povrchu AINUBISA nočné
- *  s cyan lemom a svetlou šípkou — tie isté hodnoty ako `nt` v `ainubis/3d/zaklad.ts`. Do 22. 12. 2026 sa `tone` pod
- *  APP_NEW ignoroval a šípka bola bledá všade; Matej: *„pri ainubisovi/profile je šípka vzad bledá, nie ainubis brand“*. */
-const BACK_3D = {
-  paper: { bg: 'linear-gradient(180deg,#fff,var(--p3d-paper))', border: 'var(--p3d-ink)', ink: 'var(--p3d-ink, #2a1608)', shadow: 'var(--p3d-b3)' },
-  ainubis: {
-    bg: 'linear-gradient(180deg,#16324A,#0A1622)', border: 'var(--ai-edge)', ink: AINUBIS.ink,
-    shadow: `inset 0 2px 0 rgba(${AINUBIS.cyanRGB},.32),inset 0 -3px 0 rgba(0,0,0,.18),0 4px 0 #020509,0 7px 9px var(--ai-sh)`,
-  },
-} as const;
-const back3d = (tone: BackTone) => (tone === 'ainubis' ? BACK_3D.ainubis : BACK_3D.paper);
-
 /**
  * CSS telo kruhu pre miesto, ktoré si svoju triedu musí nechať. Vracia deklarácie BEZ
  * selektora — vlož ich do existujúceho pravidla; hover si trieda dopíše z `backHoverCSS`.
@@ -101,11 +89,13 @@ const back3d = (tone: BackTone) => (tone === 'ainubis' ? BACK_3D.ainubis : BACK_
  */
 export function backCircleCSS(tone: BackTone): string {
   const c = TONE[tone];
-  const n = back3d(tone);
+  // Šat Papyrus 3D: šípka je TLAČIDLO 3D (`.pk-b3--paper`, okrúhle), bez ohľadu na podklad.
+  // Kruh je bledý aj na tmavom AINUBISovi, preto šípka v ňom ostáva čierna.
   if (APP_NEW) return [
-    `--pk-arrow:${n.ink}`, 'display:inline-flex', 'align-items:center', 'justify-content:center',
+    '--pk-arrow:var(--p3d-ink,#2a1608)', 'display:inline-flex', 'align-items:center', 'justify-content:center',
     `width:${BACK.dia}px`, `height:${BACK.dia}px`, 'border-radius:50%', 'flex-shrink:0', 'padding:0', 'cursor:pointer',
-    `border:2.5px solid ${n.border}`, `background:${n.bg}`, `color:${n.ink}`, `box-shadow:${n.shadow}`,
+    'border:2.5px solid var(--p3d-ink)', 'background:linear-gradient(180deg,#fff,var(--p3d-paper))', 'color:var(--p3d-ink)',
+    'box-shadow:var(--p3d-b3)',
   ].join(';') + ';';
   return [
     'display:inline-flex', 'align-items:center', 'justify-content:center',
@@ -157,7 +147,6 @@ export function BackButton({ tone, onClick, label, className, style }: {
   style?: CSSProperties;
 }) {
   const c = TONE[tone];
-  const n = back3d(tone);
   return (
     <button
       type="button"
@@ -168,11 +157,11 @@ export function BackButton({ tone, onClick, label, className, style }: {
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         width: BACK.dia, height: BACK.dia, borderRadius: '50%',
         ...(APP_NEW
-          ? { background: n.bg, border: `2.5px solid ${n.border}`, color: n.ink, boxShadow: n.shadow }
+          ? { background: 'linear-gradient(180deg,#fff,var(--p3d-paper))', border: '2.5px solid var(--p3d-ink)', color: 'var(--p3d-ink)', boxShadow: 'var(--p3d-b3)' }
           : { background: c.bg, border: `${BACK.border}px solid ${c.border}`, color: c.ink }),
         lineHeight: 1, cursor: 'pointer', flexShrink: 0, padding: 0,
         transition: 'border-color .15s,color .15s,background .15s',
-        ...(APP_NEW ? { position: 'relative' as const, '--pk-arrow': n.ink } as CSSProperties : null), // kotva presahu dotyku; volajúci `position` prepíše
+        ...(APP_NEW ? { position: 'relative' as const, '--pk-arrow': 'var(--p3d-ink, #2a1608)' } as CSSProperties : null), // kotva presahu dotyku; volajúci `position` prepíše
         ...style,
       }}
     >

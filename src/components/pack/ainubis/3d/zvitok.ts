@@ -52,9 +52,6 @@ ${H} .zv-act[data-k="save"]{margin-left:auto;padding:0 7px;}
 ${H} .zv-act.is-on{filter:none;}
 ${H} .zv-n{font:400 16px ${MU};color:${A.ink};}
 ${H} .zv-act img{width:32px;height:32px;}
-/* SRDCE BEZ MÔJHO KLIKU na tmavom: svetlošedé (Matej 22. 12. 2026: „vyblednuté srdce s počtom“). Šedá z papyrusu tu bola skoro čierna.
-   Important preto, že SysIcon nesie zhasnutie inline. Fórum a hodnotenie odpovede v chate majú to isté pravidlo. */
-${H} .zv-act[data-k="like"]:not(.is-on) img,${H} .zv-clike:not(.is-on) img,${H} .akw-met img[src*="lajk"],${H} .akw-act:not(.is-on) img[src*="lajk"],${H} .av2-acts button[aria-pressed="false"] img{filter:grayscale(1) brightness(2.6) !important;opacity:.7 !important;}
 
 /* ── ČLÁNOK ── */
 ${H} .zv-veil{background:linear-gradient(180deg,#071019,#03070C);}
