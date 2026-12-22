@@ -80,9 +80,10 @@ html.papyrus3d .pfm-who b{font-family:'LT Museum',serif;font-weight:400;font-siz
 .pfm-sticker{display:block;width:40px;height:40px;}
 html.papyrus3d .pfm-mark{border:2.5px solid var(--p3d-ink);background:var(--p3d-card);box-shadow:var(--p3d-lift);}
 html.papyrus3d .pfm-tx h3{font-family:'LT Museum',serif;font-weight:400;font-size:${TX.h2}px;letter-spacing:0;color:var(--p3d-ink);} /* písmo: nadpis */
-html.papyrus3d .pfm-foot{gap:${S.lg}px;}
-/* AKCIE VOĽNE, BEZ RÁMIKOV (Matej 22. 12. 2026: „lajky a všetky ostatné možnosti by som nedával do rámikov a nechal len tak voľne“). Dotyk ostáva 44 px. */
-html.papyrus3d .pfm-foot .lk{min-height:44px;color:var(--p3d-ink);font-size:${TX.lead}px;}
+html.papyrus3d .pfm-foot{gap:${S.sm}px;}
+html.papyrus3d .pfm-foot .lk{min-height:44px;padding:0 ${S.md}px 0 ${S.sm}px;border:2.5px solid var(--p3d-ink);border-radius:${PACK_R.tile}px;background:var(--p3d-card);color:var(--p3d-ink);
+  font-size:${TX.lead}px;box-shadow:inset 0 2px 0 color-mix(in srgb,white 55%,transparent),var(--p3d-lift);}
+html.papyrus3d .pfm-foot .lk:active{transform:translateY(3px);box-shadow:inset 0 2px 0 color-mix(in srgb,white 55%,transparent);}
 html.papyrus3d .pfm-foot .lk.fd{color:${T.inkWarm};}
 html.papyrus3d .pfm-foot .lk.fd img{filter:grayscale(1) opacity(.42) !important;}
 html.papyrus3d .pfm-go.pk-b3{min-height:56px;padding:0 ${S.lg}px;border:2.5px solid var(--b3-l);border-radius:var(--b3-r);

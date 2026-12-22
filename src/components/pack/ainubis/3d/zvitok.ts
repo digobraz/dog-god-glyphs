@@ -44,11 +44,11 @@ ${H} .zv-sd--pill{width:auto;min-width:28px;height:24px;padding:0 8px;margin-lef
 ${H} .zv-sd--corner{top:0;right:0;width:48px;height:48px;border-width:0 0 2.5px 2.5px;border-radius:0 0 0 14px;}
 ${H} .akv-zv .akv-zvt > .zv-sd--corner{top:0;right:0;width:48px;height:48px;border-width:0 0 2.5px 2.5px;border-radius:0 0 0 14px;}
 
-/* akcie: voľné ikonky bez rámika (Matej 22. 12. 2026: „nedával do rámikov a nechal len tak voľne“), uložiť vpravo */
-${H} .zv-acts{justify-content:flex-start;gap:16px;margin-top:0;padding:0;border:0;border-radius:0;background:none;}
-${H} .zv-act:active,${H} .zv-clike:active{transform:scale(.85);}
-${H} .zv-act{border:0;border-radius:0;background:none;box-shadow:none;font-family:'LT Museum',serif;transition:transform .12s ease;height:44px;min-width:0;padding:0;gap:4px;font-size:16px;opacity:1;filter:none !important;color:${A.ink};}
-${H} .zv-act[data-k="save"]{margin-left:auto;}
+/* akcie: 3D tlačidlá, uložiť vpravo */
+${H} .zv-acts{justify-content:flex-start;gap:8px;margin-top:0;padding:0;border:0;border-radius:0;background:none;}
+${b3(`${H} .zv-act`, 'nt', '14px', 4)}
+${H} .zv-act{height:46px;min-width:44px;padding:0 12px 0 6px;gap:4px;font-size:16px;opacity:1;filter:none !important;color:${A.ink};}
+${H} .zv-act[data-k="save"]{margin-left:auto;padding:0 7px;}
 ${H} .zv-act.is-on{filter:none;}
 ${H} .zv-n{font:400 16px ${MU};color:${A.ink};}
 ${H} .zv-act img{width:32px;height:32px;}
@@ -168,7 +168,9 @@ ${H} .zv-cmt{${M3.box}padding:14px;margin-bottom:12px;gap:12px;border-bottom:2px
 ${H} .zv-cmt p{font:500 14px/1.4 ${UI};color:${A.inkDim};margin:8px 0 0;}
 ${H} .zv-cmt small{font:500 12px ${UI};}
 ${H} .zv-cav{width:36px;height:36px;background:#071019;border:2.5px solid ${A.cyan};font:400 16px ${MU};color:${A.cyan};}
-${H} .zv-clike{border:0;border-radius:0;background:none;box-shadow:none;font-family:'LT Museum',serif;transition:transform .12s ease;height:44px;padding:0;gap:4px;font-size:14px;color:${A.ink};}
+${b3(`${H} .zv-clike`, 'nt', '14px', 4)}
+${H} .zv-clike{height:38px;padding:0 10px;gap:4px;font-size:14px;color:${A.ink};}
+${H} .zv-clike.is-on{border-color:${A.cyan};}
 ${H} .zv-cdel{opacity:1;}
 ${b3(`${H} .zv-cdel.is-go`, 'rd', '14px', 4)}
 ${H} .zv-cdel.is-go{height:38px;padding:0 12px;color:#2A0805;}
@@ -246,10 +248,9 @@ ${H} .akw-back svg,${H} .akw-x svg{color:${A.ink} !important;}
 ${H} .akw-who b{font:400 18px ${MU};}
 ${H} .akw-ptxt,${H} .akw-vd,${H} .akw-aibody{font:500 16px/1.5 ${UI};}
 ${H} .akw-ai,${H} .akw-advice,${H} .akw-why,${H} .akw-stops{${M3.box}}
-${H} .akw-act{border:0;border-radius:0;background:none;box-shadow:none;font-family:'LT Museum',serif;transition:transform .12s ease;min-height:44px;padding:0 8px 0 0;gap:8px;font:400 16px ${MU};color:${A.ink};}
-${H} .akw-act.is-on{color:${CA};}
-${b3(`${H} .akw-act.akw-reply`, 'nt', '14px', 4)}
-${H} .akw-act.akw-reply{padding:0 14px;}
+${b3(`${H} .akw-act`, 'nt', '14px', 4)}
+${H} .akw-act{min-height:44px;padding:0 14px;gap:8px;font:400 16px ${MU};color:${A.ink};}
+${H} .akw-act.is-on{border-color:${CA};color:${CA};}
 ${H} .akw-tag,${H} .akw-kind,${H} .akw-myst{border:1.5px solid rgba(${A.ctaRGB},.7);background:rgba(${A.ctaRGB},.14);color:${CA};font:600 12px ${UI};}
 ${H} .akw-doc h2{${M3.hSm}}
 ${H} .akw-pill-list li{${M3.box}}
