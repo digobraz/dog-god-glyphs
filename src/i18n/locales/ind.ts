@@ -9428,7 +9428,7 @@ export const ind: Partial<Dict> = {
   "pack.sos.aid.g.D": "मददगार कार्ड",
   "pack.sos.aid.spoznas": "कैसे पहचानें",
   "pack.sos.aid.kroky": "कदम",
-  "pack.sos.aid.zoznam": "झुंड",
+  "pack.sos.aid.zoznam": "बैग में रखें",
   "pack.sos.aid.nikdy": "कभी नहीं",
   "pack.sos.aid.nosig": "सिग्नल नहीं",
   "pack.sos.aid.vetNote": "प्राथमिक उपचार शुरुआती मिनटों में मदद करता है। यह पशु चिकित्सक की जगह नहीं लेता: जितनी जल्दी हो सके उन्हें फ़ोन करें।",

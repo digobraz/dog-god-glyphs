@@ -322,7 +322,7 @@ export const AID_ESP: AidCard[] = [
     tile: 'Hipotermia',
     title: 'Hipotermia',
     img: '/prva-pomoc/podchladenie.webp',
-    imgCap: 'aislante bajo el perro, envuélvelo, botella caliente en el pecho',
+    imgCap: 'aislante bajo el perro, envuélvelo, botella templada en el pecho',
     fotky: [
       { src: '/prva-pomoc/pes-zabaleny-v-deke.webp', cap: 'perro envuelto en una manta (CC0)' },
     ],
@@ -334,7 +334,7 @@ export const AID_ESP: AidCard[] = [
       'Resguárdalo del viento, en un sitio seco. Quítale el arnés si está mojado.',
       'Sécalo y échalo sobre algo aislante (esterilla, mochila).',
       'Envuélvelo, también por debajo. Abrázalo contra tu cuerpo.',
-      'Envuelve en tela una botella de agua caliente y colócala en su pecho y su barriga.',
+      'Envuelve en tela una botella de agua templada y colócala en su pecho y su barriga.',
       'Si bebe, dale agua tibia.',
       'Al veterinario, aunque se recupere.',
     ],
@@ -342,7 +342,7 @@ export const AID_ESP: AidCard[] = [
       { h: 'Congelación (orejas, cola, almohadillas pálidas y duras)', t: 'no frotes. Caliéntalas solo donde no vuelvan a congelarse, con agua lo bastante templada como para poder meter la mano.' },
     ],
     nikdy: [
-      'agua caliente, secador, frotar con nieve',
+      'agua muy caliente, secador, frotar con nieve',
       'un objeto caliente directamente sobre la piel',
     ],
   },
@@ -392,7 +392,7 @@ export const AID_ESP: AidCard[] = [
     ],
     kroky: [
       'Cuidado, incluso tu propio perro puede morderte por el dolor. Mira la ficha BOZAL.',
-      'No enderezces la pata ni la entablilles.',
+      'No endereces la pata ni la entablilles.',
       'Solo cubre una herida abierta con un paño limpio.',
       'No lo dejes caminar. A un perro pequeño llévalo en brazos, con la pata herida libre y sin que nada la presione. A un perro grande pásalo a una chaqueta o una manta y llévalo entre dos personas.',
       'Sospecha de lesión de columna: solo sobre algo firme y plano (tabla, esterilla), sin doblarlo.',
@@ -538,7 +538,7 @@ export const AID_ESP: AidCard[] = [
           'tiene herida la cara o el pecho',
           'está inconsciente',
           'está sobrecalentado',
-        ], after: 'A un perro de hocico plano envuélvelo en una manta.', warn: true },
+        ], after: 'A un perro de hocico plano envuélvelo en una manta en lugar de ponerle bozal.', warn: true },
     ],
   },
   {

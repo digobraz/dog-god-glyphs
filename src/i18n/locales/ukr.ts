@@ -432,7 +432,7 @@ export const ukr: Partial<Dict> = {
   'welcome.cta.preparing': 'ГОТУЄМО ТВОЄ МІСЦЕ...',
   'welcome.cta.forging': 'КУЄМО ТВІЙ HEROGLYPH...',
   'welcome.cta.enter': 'УВІЙТИ ДО БОГІВ',
-  'welcome.emailHint': 'Твій сертифікат уже в дорозі — перевір свою пошту.',
+  'welcome.emailHint': 'Дякуємо, завдяки тобі DOGYPT став трохи кращим.',
 
   // ── /login — magic-link callback (Login.tsx) ──
   'login.eyebrow': 'Вартовий брами',

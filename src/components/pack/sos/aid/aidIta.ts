@@ -89,7 +89,7 @@ export const AID_ITA: AidCard[] = [
       'È inzuppato? Non togliere niente. Aggiungi un altro strato e continua a premere.',
       'Vai dal veterinario mantenendo la pressione per tutto il tragitto.',
     ],
-    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Solo quando nient\'altro funziona: laccio emostatico', t: 'una striscia larga di stoffa SOPRA la ferita, legata stretta. Annota l\'ora e non allentarla mai.' },
+    posledne: { img: '/prva-pomoc/krvaca-skrtidlo.webp', h: 'Solo quando nient\'altro funziona: laccio emostatico', t: 'una striscia larga di stoffa tra la ferita e il corpo (dal lato del cuore), legata stretta. Annota l\'ora e non allentarla mai.' },
     extra: [
       { h: 'Oggetto conficcato nella ferita (ramo, vetro)', t: 'non estrarlo. Fascia attorno.' },
       { h: 'Unghia, orecchio, cuscinetto', t: 'sanguinano molto e sembrano peggio di quello che sono. Premi da 5 a 10 minuti senza guardare. Se non si ferma entro 15 minuti, veterinario d\'urgenza.' },

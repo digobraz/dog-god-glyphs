@@ -363,7 +363,7 @@ export const tur: Partial<Dict> = {
   "welcome.cta.preparing": "YERİNİZ HAZIRLANIYOR...",
   "welcome.cta.forging": "HEROGLYPH'İNİZ DÖVÜLÜYOR...",
   "welcome.cta.enter": "TANRILARA GİR",
-  "welcome.emailHint": "Teşekkürler — siz sayesinde DOGYPT çok daha iyi.",
+  "welcome.emailHint": "Teşekkürler, senin sayende DOGYPT biraz daha iyi.",
   "welcome.password.title": "Hesabınız: {email}",
   "welcome.password.placeholder": "Şifre (en az 8 karakter)",
   "welcome.password.confirm": "Şifreyi onayla",

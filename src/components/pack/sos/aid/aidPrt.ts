@@ -349,7 +349,7 @@ export const AID_PRT: AidCard[] = [
       'Cruza as pontas debaixo do queixo.',
       'Ata-as com uma laçada atrás das orelhas, para se poder tirar logo.',
     ],
-    extra: [{ h: 'Não se ele', items: ['estiver a vomitar', 'respirar com dificuldade', 'estiver engasgado', 'tiver o focinho curto', 'tiver a cara ou o tórax feridos', 'estiver inconsciente', 'estiver sobreaquecido'], after: 'Num cão de focinho achatado, envolve-o antes numa manta.', warn: true }],
+    extra: [{ h: 'Não se ele', items: ['estiver a vomitar', 'respirar com dificuldade', 'estiver engasgado', 'tiver o focinho curto', 'tiver a cara ou o tórax feridos', 'estiver inconsciente', 'estiver sobreaquecido'], after: 'Num cão de focinho achatado, em vez do açaime, envolve-o numa manta.', warn: true }],
   },
   {
     id: 'poriadok', group: 'D', tile: 'Está bem?',
