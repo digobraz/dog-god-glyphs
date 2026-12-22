@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
 import { openAinubis } from '@/lib/ainubisBus';
-import { getConsent } from '@/lib/consent';
+import { consentSettled } from '@/lib/consent';
 import { supabase } from '@/integrations/supabase/client';
 import { EDGE_BASE, SUPABASE_ANON_KEY } from '@/lib/env';
 import ainubisHead from '@/assets/ainubis-head.webp';
@@ -252,10 +252,10 @@ export function PackWizard({ dogName, hasDog }: { dogName: string | null; hasDog
   }, [screen, search]);
 
   // Prehliadka POČKÁ na cookie lištu (z-9999) — inak by človek nevedel, čo stlačiť skôr.
-  const [consentDone, setConsentDone] = useState(() => !!getConsent());
+  const [consentDone, setConsentDone] = useState(() => consentSettled());
   useEffect(() => {
     if (consentDone) return;
-    const iv = setInterval(() => { if (getConsent()) { setConsentDone(true); clearInterval(iv); } }, 400);
+    const iv = setInterval(() => { if (consentSettled()) { setConsentDone(true); clearInterval(iv); } }, 400);
     return () => clearInterval(iv);
   }, [consentDone]);
 

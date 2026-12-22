@@ -1,6 +1,7 @@
 // Consent storage + effects — Vlna B (Časť 1, infra).
 // localStorage kľúč `dogypt_consent`. Aplikuje účinky voľby (analytics/marketing).
 import { track, upgradeToTier1, downgradeToTier0 } from './analytics';
+import { IS_APP } from './isApp';
 
 const STORAGE_KEY = 'dogypt_consent';
 
@@ -17,6 +18,10 @@ export function getConsent(): Consent | null {
     return null;
   }
 }
+
+/** Je otázka cookies vybavená, teda nič nebráni prehliadke? V appke sa lišta nekreslí (`ConsentBanner`, od 19. 10. 2026) a voľba
+ *  nikdy nevznikne — kto na ňu čakal, čakal navždy: wizard v appke nenabehol nikomu novému (Matej 22. 12. 2026: *„nespustil sa jej wizard! prečo?“*). */
+export const consentSettled = (): boolean => IS_APP || !!getConsent();
 
 export function saveConsent(c: { analytics: boolean; marketing: boolean }): void {
   // Predchádzajúca voľba treba PRED prepísaním — applyConsent podľa nej rozlíši

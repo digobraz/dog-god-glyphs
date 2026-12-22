@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { getConsent } from '@/lib/consent';
+import { consentSettled } from '@/lib/consent';
 import { ukazMoment, listeners } from './moment/momentBus';
 import { MomentHost } from './moment/MomentHost';
 import { KOMNATY, ZNALEC, komnataFor, komnataHotova, novePolozky, type Komnata, type KomnataId } from './wizSteps';
@@ -515,10 +515,10 @@ function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]
     });
   }, [treba]);
 
-  const [consentDone, setConsentDone] = useState(() => !!getConsent());
+  const [consentDone, setConsentDone] = useState(() => consentSettled());
   useEffect(() => {
     if (consentDone) return;
-    const iv = setInterval(() => { if (getConsent()) { setConsentDone(true); clearInterval(iv); } }, 400);
+    const iv = setInterval(() => { if (consentSettled()) { setConsentDone(true); clearInterval(iv); } }, 400);
     return () => clearInterval(iv);
   }, [consentDone]);
 
