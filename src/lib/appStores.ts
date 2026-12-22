@@ -14,7 +14,7 @@
 // 🔴 22. 12. 2026: iPhone 1.2 je v App Store vonku, ale NIE v EÚ (ani SK/CZ) — v App Store Connect chýba vyhlásenie obchodníka (DSA,
 //    `TRADER_STATUS_NOT_PROVIDED`), odkaz tam vracia 404. Android 1.2 je v Google Play vonku.
 //    Prepni na true, keď `curl -s -o /dev/null -w '%{http_code}' https://apps.apple.com/sk/app/id6825066174` prestane vracať 404.
-export const APP_IN_STORES = false;
+export const APP_IN_STORES = true;   // zapnuté scripts/obchody-zapni.sh, SK App Store overený
 
 /** Kam vedie „do appky": `/get` (worker → obchod podľa telefónu), kým appka nie je vonku, webová appka. */
 export function appTarget(): { href: string; store: boolean } {
