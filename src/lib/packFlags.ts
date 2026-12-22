@@ -246,10 +246,9 @@ export const BAZAAR_ON: boolean = import.meta.env.DEV || import.meta.env.MODE ==
 export const SLUZBY_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev'; // + DEV appka v telefóne (Matej 13. 12.: „prepni to nech to viem testovať“)
 
 /** 📅 KALENDÁR PSA + 🔥 SÉRIA TÝŽDŇA (13. 12. 2026, zadanie `plany/zadanie-seria-kalendar-2026-12-13.md`).
- *  Tabuľka `dog_care` je LEN na DEV → zapnuté lokálne (`vite`) a v DOGYPT DEV appke (`--mode appdev`), ostrý build bez nich.
- *  Zapnutie na LIVE = migrácia na LIVE + Matejovo „ok“ (dva riadky). */
-export const CARE_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
-export const WEEK_STREAK_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
+ *  ✅ LIVE 22. 12. 2026 (Matej: „nasad to“): migrácie `20261213_dog_care` + `20270116_kalendar_psa_live`. */
+export const CARE_ON: boolean = true;
+export const WEEK_STREAK_ON: boolean = true;
 /** 🚪 PORADIE APPKY (13. 12. 2026, Matej: „dohodnime sa že toto bude 1. a nie brána… brána je až pred krstom“ +
  *  „ano ale iba na deve“): prvá obrazovka = Stoj! Kto ide?, dvere a dotyk ruka–labka až pred úvodom krstu. LIVE = staré poradie. */
 export const GATE_BEFORE_KRST: boolean = ONBOARD_V2; // 22. 12. 2026: ide na LIVE spolu s novým onboardingom, jeden vypínač (Matej: „nový onboarding a všetko ako na dev“)

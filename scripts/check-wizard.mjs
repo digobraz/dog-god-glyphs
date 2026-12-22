@@ -19,6 +19,8 @@ const mapa = process.argv.includes('--mapa');
 const out = await build({
   entryPoints: [join(root, 'src/components/pack/wizSteps.ts')],
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
+  // Mimo Vite `import.meta.env` neexistuje — bez tohto stráž padla skôr, než niečo zmerala (22. 12. 2026).
+  define: { 'import.meta.env': '{"MODE":"production","DEV":false,"PROD":true}' },
 });
 const mod = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 const { WIZ_SCREENS } = mod;
