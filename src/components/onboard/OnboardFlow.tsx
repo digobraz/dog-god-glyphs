@@ -4,7 +4,7 @@ import { SHEET_PATRON } from '@/components/screens/patronCss';
 import { SHEET_SCROLL } from '@/components/screens/flowScroller';
 import { Sheets } from '@/lib/styleOnce';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDogyptStore, newExtraDog, MAIN_DOG_ID } from '@/store/dogyptStore';
 import { HandArrowLeftIcon as HandArrowLeft } from '@/components/pack/handArrowLeft';
 import { PaleSelect } from '@/components/DateDropdowns';
@@ -96,6 +96,9 @@ const STEPS = ['hello', 'pack', 'count', 'bond', 'needs', 'code', 'badge'] as co
 /** Staré adresy krokov (záložky, rozpísaný zápis) → nová obrazovka. */
 const OLD_STEPS: Record<string, string> = { dogs: 'pack', you: 'pack' };
 type Step = typeof STEPS[number];
+/** Stopa v histórii: `from` = krok, z ktorého sa sem prišlo · `base` = poradie (idx), na ktorom človek do Vstupu vošiel. */
+type JoinState = { from?: Step; base?: number };
+const histIdx = () => (window.history.state as { idx?: number } | null)?.idx ?? 0;
 
 /** Odpovede, ktoré nie sú o psovi — do profilu JA idú až po overení kódu. Malé, preto localStorage. */
 type Onb = { now: number; passed: number; first: boolean; years: number; yearsSet?: boolean; bond: string; needs: string[]; needsOther?: string; types: string[]; rejected?: string[]; recheck?: boolean; pending?: { alive: number; angels: number }; regSig?: string; leadEmail?: string; leadId?: string; mailFix?: boolean };
@@ -519,6 +522,7 @@ export function OnboardFlow() {
   useEffect(() => { startVstupDraft(); }, []);
   const { step = 'hello' } = useParams();
   const navigate = useNavigate();
+  const hist = (useLocation().state ?? {}) as JoinState;
   const t = useT();
   const { lang } = useLang();
   const [onb, setOnbState] = useState<Onb>(readOnb);
@@ -577,21 +581,28 @@ export function OnboardFlow() {
     const m = (new URLSearchParams(window.location.search).get('email') || '').trim();
     if (m && EMAIL_RE.test(m.toLowerCase()) && !useDogyptStore.getState().email) useDogyptStore.getState().setEmail(m);
   }, []);
-  if (OLD_STEPS[step]) return <Navigate to={`/join/${OLD_STEPS[step]}`} replace />;
-  if (!(STEPS as readonly string[]).includes(step)) return <Navigate to="/join/hello" replace />;
+  if (OLD_STEPS[step]) return <Navigate to={`/join/${OLD_STEPS[step]}`} replace state={hist} />;
+  if (!(STEPS as readonly string[]).includes(step)) return <Navigate to="/join/hello" replace state={hist} />;
   // Odhalenie bez rozpísaného Vstupu (návrat po odchode, priamy odkaz) by ukázalo predvolené roky — späť na začiatok.
-  if (step === 'badge' && !onb.yearsSet && !(import.meta.env.DEV && new URLSearchParams(window.location.search).has('nahlad'))) return <Navigate to="/join/hello" replace />;
+  if (step === 'badge' && !onb.yearsSet && !(import.meta.env.DEV && new URLSearchParams(window.location.search).has('nahlad'))) return <Navigate to="/join/hello" replace state={hist} />;
   const idx = STEPS.indexOf(step as Step);
-  const go = (st: Step) => navigate(`/join/${st}`);
+  const base = hist.base ?? histIdx();
+  const go = (st: Step) => navigate(`/join/${st}`, { state: { from: step as Step, base } satisfies JoinState });
   // ŠÍPKA SPÄŤ Z UVÍTANIA (14. 12. 2026, Matej: *„nefunguje, len preblikne“*). `/` je v appke výkladná skriňa,
   // ktorá appku hneď vráti do vstupu — preto to len bliklo. V appke ide šípka na bránu „Stoj!“ (rovno rozcestie,
   // nie znova dvere), na webe o krok v histórii, a keď história nie je (priamy odkaz), na úvod webu.
   // Po „Nemám psa“ šípka najprv vráti voľbu, nie celú obrazovku.
+  // 🔴 ŠÍPKA NIKDY NEPRIDÁVA DO HISTÓRIE (22. 12. 2026, Matej: *„vráti ma zas na druhú obrazovku… nedá sa šípkou späť
+  // dostať naspäť“*). Predtým krok späť = `go()` ⇒ história web → Uvítanie → psi → Uvítanie a z Uvítania sa točilo dokola.
+  // Teraz: prišiel som z predošlého kroku → krok v histórii; inak sa adresa len vymení. Z Uvítania sa ide PRED celý Vstup.
   const back = () => {
-    if (idx > 0) return go(STEPS[idx - 1]);
+    if (idx > 0) {
+      const prev = STEPS[idx - 1];
+      return hist.from === prev ? navigate(-1) : navigate(`/join/${prev}`, { replace: true, state: { base } satisfies JoinState });
+    }
     if (noDog) return setNoDog(false);
     if (IS_APP) return navigate('/login?app=1&brana=1', { replace: true });
-    if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) return navigate(-1);
+    if (base > 0) return navigate(base - 1 - histIdx());
     navigate('/');
   };
   const dogName = s.dogName || tx('yourDog', 'your dog');
