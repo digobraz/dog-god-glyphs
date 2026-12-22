@@ -26,9 +26,8 @@ ${P} .fai-more{font:500 14px/1.4 'Space Grotesk',sans-serif;color:${A.cyan};text
 /* Citát ostáva na svojej maľbe, šat mu dáva len rám. */
 ${P} .fai-q{width:auto;margin:10px 14px 0;overflow:hidden;border-radius:16px;border:2px solid rgba(${A.cyanRGB},.32);}
 ${P} .fai-v{aspect-ratio:auto;height:240px;order:-1;}
-${P} .fai .zv-acts{padding:0;border:0;background:none;border-radius:0;justify-content:flex-start;gap:8px;}
-${b3(`${P} .fai .zv-act`, 'nt', '14px', 4)}
-${P} .fai .zv-act{height:46px;min-width:44px;padding:0 12px;gap:4px;font-size:16px;opacity:1;}
+${P} .fai .zv-acts{padding:0;border:0;background:none;border-radius:0;justify-content:flex-start;gap:16px;}
+${P} .fai .zv-act{height:44px;min-width:0;padding:0;gap:4px;font-size:16px;opacity:1;}
 ${P} .fai .zv-act .zv-n{color:${A.ink};font:400 16px/1 'LT Museum',serif;}
 ${P} .fai .zv-act[data-k="save"]{margin-left:auto;}
 ${b3(`${P} .fai-cta`, 'or', '16px')}
