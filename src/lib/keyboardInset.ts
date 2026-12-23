@@ -6,6 +6,8 @@
 // novší iOS Safari zmenší pri klávesnici OBE čísla, rozdiel vyjde 0 a obrazovka sa vôbec neskráti.
 // Teraz sa meria priamo to, s čím rátajú obrazovky: výška `100dvh` (sonda — pevný prvok mimo obrazu)
 // mínus spodok viditeľnej časti okna. Android, kde sa `dvh` zmenší sám, vyjde 0 a nič sa nezdvojí.
+import { APP_PLATFORM } from '@/lib/isApp';
+
 let probe: HTMLDivElement | null = null;
 
 function layoutHeight(): number {
@@ -24,6 +26,19 @@ export function keyboardInset(): number {
   if (!vv) return 0;
   const kb = layoutHeight() - (vv.height + vv.offsetTop);
   return kb > 80 ? Math.round(kb) : 0;
+}
+
+/** Je klávesnica hore? ANDROID APPKA (23. 12. 2026, zmerané v emulátore 360×640): systém tam pri klávesnici ZMENŠÍ celé okno,
+ *  `keyboardInset()` ostane 0 a obrazovky sa nezhustili — otázka zašla pod hlavičku a tlačidlo ležalo na vete pod poľom.
+ *  Hore je vtedy, keď má kurzor textové pole a okno je oveľa nižšie než najvyššie, aké sme pri tejto šírke videli. */
+let tallest = window.innerHeight, width = window.innerWidth;
+export function keyboardOpen(): boolean {
+  if (window.innerWidth !== width) { width = window.innerWidth; tallest = 0; } // otočenie telefónu
+  tallest = Math.max(tallest, window.innerHeight);
+  if (keyboardInset() > 0) return true;
+  const el = document.activeElement;
+  return APP_PLATFORM === 'android' && tallest - window.innerHeight > 120
+    && el instanceof HTMLElement && (el.matches('input,textarea') || el.isContentEditable);
 }
 
 /** Na `<html>` trieda `kb-open`, kým je klávesnica hore — obrazovky sa ňou môžu zhustiť (menší medailón ap.). */

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { acquireScrollLock } from './useBodyScrollLock';
-import { keyboardInset, markKeyboard } from '@/lib/keyboardInset';
+import { keyboardInset, keyboardOpen, markKeyboard } from '@/lib/keyboardInset';
 
 /**
  * iOS Safari leaves a 100dvh overflow-hidden flow screen scrolled ("stuck in
@@ -34,7 +34,8 @@ export function useFlowKeyboardFix() {
     // Matej: *„po kliknutí na meno — zrušme ten popup a nechajme to klasicky, ako to býva v appkách"*.
     // iOS klávesnica nemení `dvh` ani layout viewport (viď `useKeyboardLift`), takže by pole aj dolné CTA
     // ostali POD ňou. Koľko okna klávesnica zobrala, ide do `--flow-kb`; šat vstupu (`flowP3dSkin`) o to
-    // skráti obrazovku a zdvihne CTA. Kde sa okno zmenší samo (Android), vyjde 0 a nič sa nedeje.
+    // skráti obrazovku a zdvihne CTA. Kde sa okno zmenší samo (Android appka), vyjde 0 a skracovať netreba,
+    // ale `kb-open` sa zapne aj tam (`keyboardOpen`), nech medailón a vedľajšie vety uvoľnia miesto otázke a poľu.
     const vv = window.visualViewport;
     const root = document.documentElement;
     // Raz za snímku a len pri skutočnej zmene: iOS hlási `resize` počas celej animácie klávesnice
@@ -46,12 +47,11 @@ export function useFlowKeyboardFix() {
       kbFrame = window.requestAnimationFrame(() => {
         kbFrame = 0;
         // meranie proti 100dvh, nie proti innerHeight — novší iOS mení oba (lib/keyboardInset.ts)
-        const kb = keyboardInset();
-        const v = `${kb}px`;
-        if (v === lastKb) return;
-        lastKb = v;
+        const v = `${keyboardInset()}px`, open = keyboardOpen();
+        if (`${v}${open}` === lastKb) return;
+        lastKb = `${v}${open}`;
         root.style.setProperty('--flow-kb', v);
-        markKeyboard(kb > 0);
+        markKeyboard(open);
       });
     };
     // Pole do obrazu dostane `lib/vidnoPole.ts` (jeden strážca pre celú appku) — do 22. 12. 2026 to robil aj tento hook.

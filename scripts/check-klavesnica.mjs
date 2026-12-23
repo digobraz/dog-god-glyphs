@@ -28,7 +28,10 @@ const ARGS = process.argv.slice(2);
 const arg = (k) => { const i = ARGS.indexOf(k); return i >= 0 ? ARGS[i + 1] : undefined; };
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FOTO = arg('--foto'), PLYTKO = ARGS.includes('--plytko'), SKUSKA = process.env.STRAZ_SKUSKA === '1';
-const OKNA = [{ w: 402, h: 874, kb: 336 }, { w: 375, h: 667, kb: 260 }]; // iPhone 17 Pro · iPhone SE
+const OKNA = [{ w: 402, h: 874, kb: 336 }, { w: 375, h: 667, kb: 260, klik: true }]; // appka na celý displej: iPhone 17 Pro · iPhone SE
+// WEB má menej miesta, časť okna berie lišta prehliadača (23. 12. 2026): Safari na bežnom iPhone · Chrome na Androide 360×800 (Samsung A).
+// Len verejné obrazovky (registrácia, prihlásenie), členská časť sa na webe v telefóne neotvára.
+const OKNA_WEB = [{ w: 402, h: 730, kb: 300 }, { w: 360, h: 672, kb: 290 }];
 const LEN = arg('--len')?.split(','), LEN_CESTY = ARGS.includes('--cesty');
 const ROUTES = LEN_CESTY ? [] : LEN?.filter((x) => x.startsWith('/')) ?? [
   '/login', '/join', '/heroglyph/name', '/heroglyph/email', '/heroglyph/owner-info', '/heroglyph/reveal', '/heroglyph/breed', '/join/you', '/pack', '/pack/me', '/pack/profile/edit', '/pack/profile',
@@ -112,7 +115,9 @@ const IN_PAGE = ({ kb, skuska }) => {
     zmeraj(id) {
       const e = document.querySelector(`[data-kl="${id}"]`); if (!e || document.activeElement !== e) return null;
       const r = e.getBoundingClientRect(), x = r.left + r.width / 2, dno = innerHeight - up; let vidno = 0;
-      for (let y = Math.ceil(r.top); y < r.bottom; y += 2) { if (y < 0 || y >= dno) continue; const h = document.elementFromPoint(x, y); if (h && (h === e || e.contains(h) || h.contains(e) || e.parentElement.contains(h))) vidno += 2; }
+      // Ikonka či počítadlo V POLI nie je prekážka. Tlačidlo v tom istom rodičovi áno (e-mail pri registrácii, 23. 12. 2026): do 23. 12. sa rátalo ako viditeľné pole.
+      const vPoli = (h) => { let n = h; while (n.parentElement && !n.parentElement.contains(e)) n = n.parentElement; const q = n.getBoundingClientRect(); return e.parentElement.contains(h) && q.top >= r.top - 4 && q.bottom <= r.bottom + 4; };
+      for (let y = Math.ceil(r.top); y < r.bottom; y += 2) { if (y < 0 || y >= dno) continue; const h = document.elementFromPoint(x, y); if (h && (h === e || e.contains(h) || h.contains(e) || vPoli(h))) vidno += 2; }
       return { vidno, vyska: Math.round(r.height), top: Math.round(r.top), dno, kb: up };
     },
   };
@@ -146,7 +151,7 @@ async function prejdi(ctx, base, okno, route) {
   const seen = new Set(), kliknute = new Set();
   try {
     await nacitaj(); await polia(p, okno, route, '', seen);
-    if (!PLYTKO && okno.h < 700) for (let kolo = 0; kolo < 35; kolo++) { // klikanie len na menšom telefóne, kde je miesta najmenej
+    if (!PLYTKO && okno.klik) for (let kolo = 0; kolo < 35; kolo++) { // klikanie len na menšom telefóne, kde je miesta najmenej
       // Jedno meno a trieda = raz. Najprv tlačidlá v otvorenom okne, potom tie, čo sľubujú písanie, zvyšok nakoniec.
       const rad = (x) => (x.okno ? 0 : PISE.test(x.meno) ? 1 : 2);
       const b = (await p.evaluate(() => window.__kl.klik())).filter((x) => !kliknute.has(x.sig + x.meno) && !NEKLIKAJ.test(x.meno)).sort((x, y) => rad(x) - rad(y))[0];
@@ -204,9 +209,9 @@ if (!state) try {
   const p = await prihlas.newPage(); await p.goto(link); await p.waitForURL(/\/pack/, { timeout: 25000 }); await p.waitForTimeout(1500); state = await prihlas.storageState();
 } catch (e) { console.log('✗ prihlásenie do DEV zlyhalo:', String(e.message).split('\n')[0]); await b.close(); process.exit(2); }
 
-const praca = [...CESTY.map((c) => [c, OKNA[1]]), ...ROUTES.flatMap((r) => OKNA.map((o) => [r, o]))]; // cesty len na menšom telefóne, kde je miesta najmenej
+const praca = [...CESTY.map((c) => [c, OKNA[1]]), ...ROUTES.flatMap((r) => [...OKNA, ...(r.startsWith('/pack') ? [] : OKNA_WEB)].map((o) => [r, o]))]; // cesty len na menšom telefóne, kde je miesta najmenej
 const ctxs = new Map();
-for (const o of OKNA) {
+for (const o of [...OKNA, ...OKNA_WEB]) {
   const verejne = async (st) => {
     const c = await b.newContext({ viewport: { width: o.w, height: o.h }, hasTouch: true, isMobile: true, locale: 'sk-SK', ...(st ? { storageState: st } : {}) });
     await setriCloudinary(c);
@@ -237,5 +242,5 @@ padli.forEach((x) => console.log('⚠️ nedobehlo:', x));
 nalezy.forEach((x) => console.log('✗', x));
 neprejdene.forEach((x) => console.log('✗ cesta sa neprešla:', x));
 const zlych = nalezy.length + neprejdene.length;
-console.log(`${zlych ? '✗' : '✓'} klávesnica: ${merane.size} polí (${ROUTES.length} rout × ${OKNA.length} okná, ${CESTY.length} ciest), zakrytých ${nalezy.length}, neprejdených ciest ${neprejdene.length} · ${Math.round((Date.now() - t0) / 1000)} s`);
+console.log(`${zlych ? '✗' : '✓'} klávesnica: ${merane.size} polí (${ROUTES.length} rout, okná ${[...OKNA, ...OKNA_WEB].map((o) => `${o.w}×${o.h}`).join(' ')}, ${CESTY.length} ciest), zakrytých ${nalezy.length}, neprejdených ciest ${neprejdene.length} · ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(zlych ? 1 : merane.size ? 0 : 2);

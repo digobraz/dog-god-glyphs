@@ -69,22 +69,31 @@ function chain(el: HTMLElement) {
   return { clips, scrolls, fixed };
 }
 
-/** Leží na poli niečo cudzie (lepiaca hlavička, tlačidlo dole)? */
-function covered(el: HTMLElement, t: Band): boolean {
+/** Čo cudzie leží na poli (lepiaca hlavička, tlačidlo dole)? `null` = nič.
+ *  Ikonka či počítadlo V POLI prekážka nie je. Tlačidlo v tom istom bloku áno: do 23. 12. 2026 sa rátalo medzi ikonky a pri registrácii
+ *  na webe v malom telefóne (375×667) ležalo POKRAČOVAŤ na poli s e-mailom, vidno bolo 10 zo 48 px. */
+function obstacle(el: HTMLElement, t: Band): DOMRect | null {
   const r = el.getBoundingClientRect();
   const x = Math.max(1, Math.min(window.innerWidth - 1, r.left + r.width / 2));
-  return [t.top + AIR + 3, t.bottom - AIR - 3].some((y) => {
+  for (const y of [t.top + AIR + 3, t.bottom - AIR - 3]) {
     const hit = document.elementFromPoint(x, y);
-    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return false;
-    return !hit.closest('label')?.contains(el) && !el.parentElement?.contains(hit); // ikonka či počítadlo v poli nie je prekážka
-  });
+    if (!hit || hit === el || el.contains(hit) || hit.contains(el) || hit.closest('label')?.contains(el)) continue;
+    if (el.parentElement?.contains(hit)) {
+      let own: Element = hit; // celý prvok vedľa poľa, nie len slovo v tlačidle
+      while (own.parentElement && !own.parentElement.contains(el)) own = own.parentElement;
+      const o = own.getBoundingClientRect();
+      if (o.top >= r.top - 4 && o.bottom <= r.bottom + 4) continue;
+    }
+    return hit.getBoundingClientRect();
+  }
+  return null;
 }
 
 /** Vidí človek pole, do ktorého píše? */
 export function poleVidno(el: HTMLElement): boolean {
   const band = chain(el).clips.reduce<Band>((b, c) => cut(b, c.getBoundingClientRect()), viewBand());
   const t = target(el, band.bottom - band.top);
-  return t.top + AIR >= band.top - 1 && t.bottom - AIR <= band.bottom + 1 && !covered(el, t);
+  return t.top + AIR >= band.top - 1 && t.bottom - AIR <= band.bottom + 1 && !obstacle(el, t);
 }
 
 const undo: Undo[] = [];
@@ -126,6 +135,12 @@ function show(el: HTMLElement, smooth: boolean) {
   let band = clips.reduce<Band>((b, c) => cut(b, c.getBoundingClientRect()), view);
   const fieldH = Math.min(el.getBoundingClientRect().height + 2 * AIR, 72);
   if (band.bottom - band.top < fieldH) band = view;
+  const okno = band; // bez prekážok — pevné okno sa dvíha aj s nimi
+  const cover = obstacle(el, target(el, band.bottom - band.top));
+  if (cover) { // voľné miesto končí pri prekážke: pole patrí medzi hlavičku a tlačidlo, nie do stredu okna
+    const b = cover.top + cover.bottom > band.top + band.bottom ? { top: band.top, bottom: Math.min(band.bottom, cover.top) } : { top: Math.max(band.top, cover.bottom), bottom: band.bottom };
+    if (b.bottom - b.top >= fieldH) band = b;
+  }
   const t = target(el, band.bottom - band.top);
   let rest = (t.top + t.bottom) / 2 - (band.top + band.bottom) / 2; // do stredu pása: okolo ostane otázka aj tlačidlo
   boxes.forEach((box, i) => {
@@ -137,7 +152,7 @@ function show(el: HTMLElement, smooth: boolean) {
     }
     rest = scrollMore(box, rest, smooth);
   });
-  if (!boxes.length && fixed && keyboardInset() > 0 && t.bottom > band.bottom) lift(fixed, t.bottom - band.bottom);
+  if (!boxes.length && fixed && keyboardInset() > 0 && t.bottom > okno.bottom) lift(fixed, t.bottom - okno.bottom);
 }
 
 /** Zavolaj raz pri štarte (main.tsx). */
