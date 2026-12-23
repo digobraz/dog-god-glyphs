@@ -262,12 +262,14 @@ export default function FoundFlow({ shell }: { shell: Shell }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const busyRef = useRef(false);
+  const keyRef = useRef<string | undefined>(undefined);
   const publish = async () => {
     if (!pt || busyRef.current) return;
     if (declared) { go('ok'); return; }
     busyRef.current = true; setBusy(true); setErr('');
+    keyRef.current ??= typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined;
     try {
-      const d = await foundDeclare({ lat: pt[0], lng: pt[1], place: placeOut(), country, photo: photoUrl, seen, puppy, phone: cPhone.trim(), email: cEmail.trim() });
+      const d = await foundDeclare({ key: keyRef.current, lat: pt[0], lng: pt[1], place: placeOut(), country, photo: photoUrl, seen, puppy, phone: cPhone.trim(), email: cEmail.trim() });
       lockedRef.current = true; setMailSet(!!cEmail.trim()); setDeclared(d); sosInvalidate(); go('ok');
     } catch (e) {
       const c = foundErrorCode(e);

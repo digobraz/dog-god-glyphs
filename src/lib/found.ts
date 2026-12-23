@@ -111,10 +111,12 @@ export interface FoundDeclared { id: string; token: string }
 export async function foundDeclare(a: {
   lat: number; lng: number; place: string; country: string | null; photo: string | null;
   seen: FoundSeen[]; puppy: FoundPuppy | null; phone?: string; email?: string;
+  /** Tajný kľúč jedného vyplnenia: keď odpoveď nepríde a človek ťukne znova, server vráti prvý nález, nezaloží druhý. */
+  key?: string;
 }): Promise<FoundDeclared> {
   const r = await edge<{ ok: boolean; id: string; token: string }>({
     action: 'declare', lat: a.lat, lng: a.lng, place: a.place, country: a.country, photo: a.photo,
-    seen: a.seen, puppy: a.puppy, phone: a.phone || undefined, email: a.email || undefined,
+    seen: a.seen, puppy: a.puppy, phone: a.phone || undefined, email: a.email || undefined, key: a.key,
   });
   return { id: r.id, token: r.token };
 }
