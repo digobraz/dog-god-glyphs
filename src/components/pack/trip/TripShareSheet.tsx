@@ -772,7 +772,10 @@ export function TripShareSheet({ data, onClose, kind = 'trip' }: { data: TripSha
           {/* Appka: KAM cez celú šírku, v stĺpci sa ikonka s textom lámali (Matej 10. 11.). */}
           {APP_NEW && whereSec}
           <div className="tsh-grid">
-            <div className="tsh-prev"><canvas ref={cvRef} /></div>
+            {/* Rozmer formátu hneď od prvého snímku: kým sa načítajú písma a kreslenie dobehne, mal canvas
+                predvolených 300×150 → pri výške 560 px na PC bol 1120 px široký a stĺpec volieb sa zúžil
+                tak, že pilulky a tlačidlá vyliezli (check:popupy, RU/UK/JA 23. 12. 2026). */}
+            <div className="tsh-prev"><canvas ref={cvRef} width={FMT[fmt].w} height={FMT[fmt].h} /></div>
             <div>
               {!APP_NEW && whereSec}
               <div className="tsh-sec">
