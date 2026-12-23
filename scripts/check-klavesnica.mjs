@@ -124,9 +124,9 @@ const IN_PAGE = ({ kb, skuska }) => {
 };
 
 const zle = (m) => m && m.kb > 0 && m.vidno < Math.min(m.vyska * 0.9, 44);
-const nalezy = [], merane = new Set(), padli = [], neprejdene = [];
+const nalezy = [], merane = new Set(), padli = [], neprejdene = [], znova = [];
 
-async function polia(p, okno, route, cesta, seen) {
+async function polia(p, okno, route, cesta, seen, moje) {
   for (const f of await p.evaluate(() => window.__kl.polia())) {
     if (seen.has(f.sig)) continue; seen.add(f.sig);
     let m = null;
@@ -137,7 +137,7 @@ async function polia(p, okno, route, cesta, seen) {
       if (!zle(m)) break;
     }
     if (!m || !m.kb) continue;
-    merane.add(`${route} ${f.sig}`);
+    merane.add(`${route} ${f.sig}`); moje?.add(f.sig);
     if (zle(m)) {
       nalezy.push(`${route} · ${okno.w}×${okno.h}${cesta ? ` · po „${cesta}“` : ''} · pole „${f.meno}“ — vidno ${m.vidno} z ${m.vyska} px (pole od ${m.top}, klávesnica od ${m.dno})`);
       if (FOTO) await p.screenshot({ path: path.join(FOTO, `nalez-${nalezy.length}.png`) });
@@ -171,10 +171,10 @@ async function prejdi(ctx, base, okno, route) {
 /** Prejde CESTU krok za krokom a po každom zmeria, čo pribudlo. Vráti dôvod, prečo sa neprešla, alebo ''. */
 async function cesta(ctx, base, okno, c) {
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
-  const seen = new Set(), pred = new Set(merane); let kde = 'načítanie';
+  const seen = new Set(), moje = new Set(); let kde = 'načítanie'; // `moje` = zmerané v TOMTO pokuse; do 23. 12. opakovanie rátalo len polia nové od prvého, takže neprešlo nikdy
   const vidno = (sel) => p.locator(sel).first().isVisible().catch(() => false);
-  const zmeraj = (po) => polia(p, okno, `${c.meno} ${c.routa}`, po, seen);
-  const pocet = () => [...merane].filter((x) => !pred.has(x) && x.startsWith(`${c.meno} `)).length;
+  const zmeraj = (po) => polia(p, okno, `${c.meno} ${c.routa}`, po, seen, moje);
+  const pocet = () => moje.size;
   try {
     await p.goto(base + c.routa, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.querySelectorAll('button,input').length > 0, null, { timeout: 15000 }); await p.waitForTimeout(1200);
@@ -194,6 +194,7 @@ async function cesta(ctx, base, okno, c) {
     for (let i = 0; i < 10 && pocet() < c.poli; i++) { await p.waitForTimeout(800); await zmeraj('dočítaní'); } // formulár sa ešte načítava
     const n = pocet();
     console.log(`· cesta ${c.meno} — ${c.kroky.length} krokov, polí ${n}`);
+    if (n < c.poli && FOTO) await p.screenshot({ path: path.join(FOTO, `cesta-${c.meno}.png`) }).catch(() => {});
     return n < c.poli ? `zmerala ${n} polí, má ich byť aspoň ${c.poli}` : '';
   } catch (e) { if (FOTO) await p.screenshot({ path: path.join(FOTO, `cesta-${c.meno}.png`) }).catch(() => {}); return `krok ${kde}: ${e.message.split('\n')[0].slice(0, 110)}`; }
   finally { await p.close().catch(() => {}); }
@@ -230,13 +231,15 @@ for (const o of [...OKNA, ...OKNA_WEB]) {
 const t0 = Date.now();
 await Promise.all(Array.from({ length: 6 }, async () => { // 6 kariet naraz, viac by Mac spomalilo a merania rozhádzalo
   for (let j = praca.shift(); j; j = praca.shift()) { const [r, o] = j;
-    if (r.kroky) { // zlyhanie môže byť aj pomalá sieť — druhý pokus rozhodne
-      let d = await cesta(ctxs.get(o).pack, base, o, r); if (d) d = await cesta(ctxs.get(o).pack, base, o, r);
-      if (d) neprejdene.push(`${r.meno} (${r.routa}) — ${d}`);
-      continue;
-    }
+    if (r.kroky) { const d = await cesta(ctxs.get(o).pack, base, o, r); if (d) znova.push([r, o, d]); continue; }
     await prejdi(ctxs.get(o)[r.startsWith('/pack') ? 'pack' : 'web'], base, o, r); }
 }));
+// Neprejdená cesta sa opakuje AŽ NA KONCI A SAMA (23. 12. 2026): prvá nočná stráž hlásila kartičku a zápis dňa, lebo sa DEV databáza
+// práve skúšala inde. Druhý pokus hneď potom narazil na to isté. Čo neprejde ani tu, je nález.
+for (const [r, o, prvy] of znova) {
+  console.log(`· cesta ${r.meno} opakujem samu (prvý raz: ${prvy})`);
+  const d = await cesta(ctxs.get(o).pack, base, o, r); if (d) neprejdene.push(`${r.meno} (${r.routa}) — ${d}`);
+}
 await b.close(); stop();
 padli.forEach((x) => console.log('⚠️ nedobehlo:', x));
 nalezy.forEach((x) => console.log('✗', x));
