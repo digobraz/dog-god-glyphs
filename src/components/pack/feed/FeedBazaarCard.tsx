@@ -1,11 +1,12 @@
-// FEED — KARTA INZERÁTU zo ŠTÍTKOM BAZAAR (12. 12. 2026). Inzerát s `show_in_feed` je bežná karta feedu so štítkom, nie nová
+// FEED — KARTA PONUKY zo ŠTÍTKOM MARKET (12. 12. 2026). Ponuka je bežná karta feedu so štítkom, nie nová
 // paralelná logika: rovnaká hlavička (autor + čas), fotka, názov + cena, štvorica akcií a vstup do detailu. Strop (max 1 z 5
 // položiek, aby sa feed nezmenil na katalóg) drží `PackFeed.withBazaar()`. Zadanie `plany/bazaar-2026-12-12.md`.
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
 import { useNavigate } from 'react-router-dom';
 import { LikeMark, SaveMark, ShareMark } from '@/components/pack/SysIcon';
-import { useBazaarMarks, useSellers, type BazaarListingWithDistance as Listing } from '@/lib/bazaar/bazaarData';
-import { useBazaarTx, useListingPrice, typeTag } from '@/components/pack/bazaar/bazaarUi';
+import { useBazaarCatalog, useBazaarMarks, type BazaarListing as Listing } from '@/lib/bazaar/bazaarData';
+import { marketUrl } from '@/lib/bazaar/marketUrl';
+import { MarketGlyph, useBazaarTx, useListingPrice, typeTag, whoLine } from '@/components/pack/bazaar/bazaarUi';
 import { PACK_THEME, PACK_R, PACK_SPACE, PACK_TEXT, FONT_TITLE, FONT_UI, PACK_AVATAR } from '@/components/pack/packTheme';
 import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
 import { sizedUrl } from '@/services/cloudinaryService';
@@ -26,6 +27,7 @@ export const FEED_BAZAAR_CSS = `
 .pfb-who small{font-size:${TX.label}px;color:${T.inkWarm};}
 .pfb-tag{display:inline-flex;align-items:center;min-height:24px;padding:0 ${S.sm}px;border-radius:${PACK_R.pill}px;border:1px solid ${T.cardEdge};font:600 ${TX.micro}px/1 ${FONT_UI};letter-spacing:.14em;text-transform:uppercase;color:${T.inkStrong};}
 .pfb-ph{display:block;width:100%;aspect-ratio:4/3;background:${T.tileBg} center/cover no-repeat;cursor:pointer;border:0;padding:0;}
+.pfb-ph--none{display:grid;place-items:center;aspect-ratio:2/1;}
 .pfb-tx{padding:${S.md}px ${S.md}px 0;display:flex;flex-direction:column;gap:${S.xs}px;}
 .pfb-tx h3{margin:0;font-family:${FONT_TITLE};font-weight:700;font-size:${TX.lead}px;line-height:1.3;color:${T.inkStrong};overflow-wrap:anywhere;} /* písmo: nadpis */
 .pfb-tx span{font:600 ${TX.lead}px/1.3 ${FONT_UI};color:${LAPIS.edge};}
@@ -47,23 +49,26 @@ export function FeedBazaarCard({ l }: { l: Listing }) {
   const navigate = useNavigate();
   const price = useListingPrice();
   const marks = useBazaarMarks([l.id]);
-  const seller = useSellers([l.owner_id]).get(l.owner_id) ?? null;
-  const name = seller ? `${seller.dog || seller.name}${seller.number != null ? ` #${seller.number}` : ''}` : tx('pack.feed.member', 'Member');
+  const { categories } = useBazaarCatalog();
+  const name = whoLine(l, tx('pack.feed.member', 'Member'));
+  const market = tx('pack.bazaar.title', 'Market');
   const tag = typeTag(l.offer_type, tx);
   const open = () => navigate(`/pack/bazaar/${l.id}`);
   return (
     <article className="pfb">
       <div className="pfb-head">
-        <span className="pk-medallion">{seller?.photo ? <img src={sizedUrl(seller.photo, 80)} alt="" /> : name.charAt(0).toUpperCase()}</span>
-        <div className="pfb-who"><b>{name}</b><small>{[l.place_label, agoLabel(Date.parse(l.created_at), lang)].filter(Boolean).join(' · ')}</small></div>
-        <span className="pfb-tag">{l.seller_kind === 'branch' ? tx('pack.bazaar.tag.branch', 'BAZAAR · branch') : tag ? `BAZAAR · ${tag.text}` : 'BAZAAR'}</span>
+        <span className="pk-medallion">{l.seller.photo ? <img src={sizedUrl(l.seller.photo, 80)} alt="" /> : name.charAt(0).toUpperCase()}</span>
+        <div className="pfb-who"><b>{name}</b><small>{[l.place_label, agoLabel(Date.parse(l.published_at), lang)].filter(Boolean).join(' · ')}</small></div>
+        <span className="pfb-tag">{tag ? `${market} · ${tag.text}` : market}</span>
       </div>
-      {l.photos[0] && <button type="button" className="pfb-ph" aria-label={l.title} style={{ backgroundImage: `url(${sizedUrl(l.photos[0], 900)})` }} onClick={open} />}
+      <button type="button" className={`pfb-ph${l.photos[0] ? '' : ' pfb-ph--none'}`} aria-label={l.title} style={l.photos[0] ? { backgroundImage: `url(${sizedUrl(l.photos[0], 1080)})` } : undefined} onClick={open}>
+        {!l.photos[0] && <MarketGlyph it={categories.find((c) => c.id === l.category_id)} size={88} />}
+      </button>
       <div className="pfb-tx"><h3>{l.title}</h3><span>{price(l)}</span></div>
       <div className="pfb-foot">
-        <button type="button" className="lk" aria-pressed={marks.liked(l.id)} aria-label={tx('pack.feed.act.like', 'Like')} onClick={() => marks.toggle(l.id, 'like')}><LikeMark on={marks.liked(l.id)} /></button>
-        <button type="button" className="lk" aria-pressed={marks.saved(l.id)} aria-label={tx('pack.bazaar.save', 'Save')} onClick={() => marks.toggle(l.id, 'save')}><SaveMark on={marks.saved(l.id)} /></button>
-        <button type="button" className="lk" aria-label={tx('pack.feed.act.share', 'Share')} onClick={() => void shareOut({ text: `${l.title} · ${price(l)}`, url: `${window.location.origin}/pack/bazaar/${l.id}`, photo: l.photos[0] }, tx)}><ShareMark /></button>
+        <button type="button" className="lk" aria-pressed={marks.liked(l.id)} aria-label={tx('pack.feed.act.like', 'Like')} onClick={() => marks.toggle(l.id, 'like')}><LikeMark on={marks.liked(l.id)} />{marks.likes(l.id) > 0 && marks.likes(l.id)}</button>
+        <button type="button" className="lk" aria-pressed={marks.saved(l.id)} aria-label={tx('pack.feed.act.save', 'Save')} onClick={() => marks.toggle(l.id, 'save')}><SaveMark on={marks.saved(l.id)} /></button>
+        <button type="button" className="lk" aria-label={tx('pack.feed.act.share', 'Share')} onClick={() => void shareOut({ text: `${l.title} · ${price(l)}`, url: marketUrl(l.id), photo: l.photos[0] }, tx)}><ShareMark /></button>
         <span className="sp" />
         <button type="button" className={`pfb-go${APP_NEW ? ' pk-b3 pk-b3--paper' : ''}`} onClick={open}>{tx('pack.bazaar.view', 'View')}</button>
       </div>

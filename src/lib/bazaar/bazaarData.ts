@@ -1,68 +1,32 @@
-// BAZAAR — dáta pre frontend (12. 12. 2026). Zadanie `plany/bazaar-2026-12-12.md`.
-//
-// 🔴 TENTO SÚBOR NIE JE `api.ts`. `./api` píše druhý agent (DB) a nesie volania na Supabase: `listListings`, `getListing`,
-//    `createListing`, `updateListing`, `trackListing`, `listComments`, `addComment`, `listReviews`, `addReview`,
-//    `getMyListings`, `getBranch`, `upsertBranch`, `listOfferTypes`, `listCategories`, `canPost`. Tu je len TVAR dát podľa
-//    schémy v zadaní, jedna tenká vrstva nad api (`call`) a háčiky, ktoré obrazovky potrebujú. Rozíde sa podpis → opravuje sa
-//    na JEDNOM mieste (tu), nie v desiatich komponentoch.
-// ⚠️ Predajca: meno + #číslo psa + fotka prichádzajú v odpovedi api ako `seller_name` / `seller_number` / `seller_photo`
-//    (číslo sa NErátá na klientovi — CLAUDE.md, „dva nezhodné spôsoby rátania čísla majiteľa"). Chýba → zobrazí sa bez čísla.
-// ⚠️ ❤️ a 🔖 sú zatiaľ LOKÁLNE (jedno zariadenie): `feed_marks.target` má CHECK na `trip|quote|map|story` a `bazaar:` neprijme.
-//    Keď DB pustí prefix, vymení sa `useBazaarMarks` za `useFeedMarks` — obrazovky sa nemenia.
+// MARKET — stav a háčiky pre obrazovky (interné meno `bazaar`). Volania na server sú výhradne v `./api`.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as api from './api';
-import { supabase } from '@/integrations/supabase/client';
-import { useFeedMarks } from '@/components/pack/feed/feedData';
+import { onFeedRefresh, useFeedMarks } from '@/components/pack/feed/feedData';
 import type { LangCode } from '@/i18n/LanguageContext';
 
-// ── TVARY: jediný zdroj je `./api` (schéma zo zadania) ─────────────────────────────────────────────────────────
 export type {
-  BazaarOfferType, BazaarCategory, BazaarBranch, BazaarBranchInput, BazaarListing, BazaarListingInput, BazaarListingPatch,
-  BazaarReview, BazaarComment, ListFilters, PriceMode, ListingStatus, TrackKind, LocalizedName, BazaarListingWithDistance,
+  BazaarOfferType, BazaarCategory, BazaarListing, BazaarListingInput, BazaarComment, AdminListing, ListFilters, PriceMode, ListingStatus,
+  ReviewCode, ReviewState, TrackKind, LocalizedName, Gate, Who,
 } from './api';
-import type {
-  BazaarListingWithDistance as Listing, BazaarCategory, BazaarOfferType, BazaarListingInput, BazaarListingPatch,
-  BazaarBranchInput, PriceMode, TrackKind, ListFilters, LocalizedName,
-} from './api';
-export type SellerKind = 'citizen' | 'branch';
+import type { BazaarListing as Listing, BazaarCategory, BazaarOfferType, PriceMode, ListFilters, LocalizedName, Gate } from './api';
 
-/** Predajca: meno, #číslo psa (najnižšie voľné číslo zaplateného psa majiteľa) a fotka psa. */
-export interface Seller { name: string; number: number | null; photo: string | null; dog: string | null }
-
-export const bazaarApi = {
-  listings: (f: ListFilters) => api.listListings(f),
-  listing: (id: string) => api.getListing(id),
-  create: (input: BazaarListingInput) => api.createListing(input),
-  update: (id: string, patch: BazaarListingPatch) => api.updateListing(id, patch),
-  track: (id: string, kind: TrackKind) => api.trackListing(id, kind).catch(() => false),
-  comments: (id: string) => api.listComments(id),
-  addComment: (id: string, body: string, parentId?: string | null) => api.addComment(id, body, parentId),
-  reviews: (target: { listingId?: string; branchId?: string }) => api.listReviews(target),
-  addReview: (target: { listingId?: string; branchId?: string }, paws: number, body?: string) => api.addReview(target, paws, body),
-  mine: () => api.getMyListings(),
-  branch: (id?: string) => api.getBranch(id),
-  upsertBranch: (input: BazaarBranchInput, id?: string) => api.upsertBranch(input, id),
-  types: () => api.listOfferTypes(),
-  categories: () => api.listCategories(),
-  canPost: () => api.canPost(),
-};
-type BazaarName = LocalizedName;
+export const bazaarApi = api;
 
 // ── POMOCNÉ ─────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Názov z jsonb: jazyk človeka → EN → SK → prvý, ktorý je. */
-export function nameOf(n: BazaarName | null | undefined, lang: LangCode | string): string {
+export function nameOf(n: LocalizedName | null | undefined, lang: LangCode | string): string {
   if (!n) return '';
   return n[lang] || n.en || n.sk || Object.values(n)[0] || '';
 }
 
-/** Suma v menu listingu; `null` = bez čísla. */
+/** Suma v mene ponuky; `null` = bez čísla. */
 export function money(cents: number | null | undefined, currency: string, locale: string): string | null {
   if (cents == null) return null;
   try { return new Intl.NumberFormat(locale, { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100); }
   catch { return `${cents / 100} ${currency}`; }
 }
 
-/** Režim ceny podľa typu (zadanie: gift bez ceny, service „od", wanted „max"). */
+/** Režim ceny podľa typu (gift bez ceny, service „od", wanted „max"). */
 export function defaultPriceMode(type: BazaarOfferType | undefined): PriceMode {
   if (!type) return 'fixed';
   if (!type.has_price) return 'free';
@@ -71,9 +35,14 @@ export function defaultPriceMode(type: BazaarOfferType | undefined): PriceMode {
 
 export const MAX_PHOTOS = 6;
 export const RADII = [5, 20, 50] as const;
+/** Veci (nie služba ani Hľadám) musia mať fotku (Matej 13. 12. 2026). To isté pravidlo drží aj server (`photo_required`). */
+export const needsPhoto = (typeId: string | null): boolean => typeId === 'product' || typeId === 'used' || typeId === 'gift';
+/** Deň, keď ponuka skončí; `null` = služba, tá koniec nemá. Obnoviť sa dá posledných 7 dní a po konci. */
+export const daysLeft = (iso: string | null): number | null => (iso ? Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000) : null);
+export const canRenew = (l: Pick<Listing, 'expires_at' | 'status'>): boolean => l.status !== 'done' && (daysLeft(l.expires_at) ?? 99) <= 7;
 
-// ── ❤️ / 🔖 NA SERVERI (`feed_marks`, cieľ `bazaar:<id>`; migrácia 20261212c) ───────────────────────────────
-/** Labka a ☆ inzerátu. `ids` = inzeráty, ktorých stav treba zo servera (jedna dávka). */
+// ── ❤️ / ☆ (`feed_marks`, cieľ `bazaar:<id>`) ─────────────────────────────────────────────────────────────────
+/** Srdce a ☆ ponuky. `ids` = ponuky, ktorých stav treba zo servera (jedna dávka). */
 export function useBazaarMarks(ids: string[] = []) {
   const m = useFeedMarks();
   const key = ids.join(',');
@@ -82,6 +51,7 @@ export function useBazaarMarks(ids: string[] = []) {
     liked: (id: string) => m.get(`bazaar:${id}`).liked,
     saved: (id: string) => m.get(`bazaar:${id}`).saved,
     likes: (id: string) => m.get(`bazaar:${id}`).likes,
+    saves: (id: string) => m.get(`bazaar:${id}`).saves,
     toggle: (id: string, kind: 'like' | 'save') => m.toggle(`bazaar:${id}`, kind),
   };
 }
@@ -92,11 +62,8 @@ export function useBazaarCatalog() {
   const [cat, setCat] = useState<{ types: BazaarOfferType[]; categories: BazaarCategory[] } | null>(null);
   useEffect(() => {
     let on = true;
-    catalogPromise ??= Promise.all([bazaarApi.types(), bazaarApi.categories()])
-      .then(([types, categories]) => ({
-        types: types.filter((x) => x.active).sort((a, b) => a.sort - b.sort),
-        categories: categories.filter((x) => x.active).sort((a, b) => a.sort - b.sort),
-      }))
+    catalogPromise ??= Promise.all([api.listOfferTypes(), api.listCategories()])
+      .then(([types, categories]) => ({ types, categories }))
       .catch((e) => { catalogPromise = null; throw e; });
     catalogPromise.then((c) => { if (on) setCat(c); }).catch(() => { if (on) setCat({ types: [], categories: [] }); });
     return () => { on = false; };
@@ -111,11 +78,11 @@ export function categoriesFor(categories: BazaarCategory[], typeId: string | nul
 
 // ── ZOZNAM + FILTRE (zdieľaný stav: rovina vo VON aj mapová vrstva čítajú tie isté výsledky) ─────────────────
 export interface BrowseState {
-  /** null = všetci (prepínač Občania/Pobočky zanikol 13. 12. 2026). */
-  kind: SellerKind | null; q: string; scope: 'radius' | 'country'; km: number; country: string;
+  /** 'all' = všade (predvolené, kým je ponúk málo: okruh 20 km by takmer každému ukázal prázdny trh). */
+  q: string; scope: 'all' | 'radius' | 'country'; km: number; country: string;
   typeId: string | null; categoryId: string | null; sort: 'new' | 'near' | 'cheap';
 }
-const INIT: BrowseState = { kind: null, q: '', scope: 'radius', km: 20, country: 'SK', typeId: null, categoryId: null, sort: 'new' };
+export const INIT: BrowseState = { q: '', scope: 'all', km: 20, country: 'SK', typeId: null, categoryId: null, sort: 'new' };
 let browse: BrowseState = INIT;
 let results: { items: Listing[]; loading: boolean; error: boolean } = { items: [], loading: false, error: false };
 const browseListeners = new Set<() => void>();
@@ -131,7 +98,7 @@ export function useBrowseResults() {
   return useSyncExternalStore(sub, () => results, () => results);
 }
 
-/** Spustí načítanie podľa filtra (drží ho povrch, ktorý ho potrebuje — rovina BAZAAR). Dopyt q sa zdrží 300 ms. */
+/** Spustí načítanie podľa filtra (drží ho povrch, ktorý ho potrebuje). Písanie sa zdrží 300 ms. Radenie a okruh robí server. */
 export function useBazaarBrowseLoader(active: boolean, pos: { lat: number; lon: number } | null) {
   const [s] = useBrowseState();
   const seq = useRef(0);
@@ -141,13 +108,14 @@ export function useBazaarBrowseLoader(active: boolean, pos: { lat: number; lon: 
     const me = ++seq.current;
     results = { ...results, loading: true, error: false }; emit();
     const h = window.setTimeout(() => {
+      const here = pos ? { lat: pos.lat, lng: pos.lon } : undefined;
       const f: ListFilters = {
-        sellerKind: s.kind ?? undefined, offerType: s.typeId ?? undefined, categoryId: s.categoryId ?? undefined, q: s.q.trim() || undefined, limit: 60,
-        ...(s.scope === 'radius' && pos ? { near: { lat: pos.lat, lng: pos.lon, km: s.km } } : {}),
+        offerType: s.typeId ?? undefined, categoryId: s.categoryId ?? undefined, q: s.q, sort: s.sort, limit: 60, pos: here,
+        ...(s.scope === 'radius' && here ? { near: { ...here, km: s.km } } : {}),
         ...(s.scope === 'country' ? { country: s.country } : {}),
       };
-      bazaarApi.listings(f)
-        .then((items) => { if (seq.current === me) { results = { items: sortListings(items, s.sort), loading: false, error: false }; emit(); } })
+      api.listListings(f)
+        .then((items) => { if (seq.current === me) { results = { items, loading: false, error: false }; emit(); } })
         .catch(() => { if (seq.current === me) { results = { items: [], loading: false, error: true }; emit(); } });
     }, s.q ? 300 : 0);
     return () => window.clearTimeout(h);
@@ -155,90 +123,72 @@ export function useBazaarBrowseLoader(active: boolean, pos: { lat: number; lon: 
   }, [active, key]);
 }
 
-/** Triedenie: najnovšie (poradie z DB) · najbližšie (podľa `distance_km`) · najlacnejšie (dar = 0, bez ceny nakoniec). */
-export function sortListings(items: Listing[], sort: BrowseState['sort']): Listing[] {
-  const a = [...items];
-  if (sort === 'near') a.sort((x, y) => (x.distance_km ?? Infinity) - (y.distance_km ?? Infinity));
-  if (sort === 'cheap') a.sort((x, y) => (x.price_mode === 'free' ? 0 : x.price_cents ?? Infinity) - (y.price_mode === 'free' ? 0 : y.price_cents ?? Infinity));
-  return a;
-}
-
 /** Ďalší väčší okruh (5 → 20 → 50), po 50 km celá krajina; `null` = už nie je kam rozšíriť. */
 export function widerScope(s: Pick<BrowseState, 'scope' | 'km'>): { scope: 'radius' | 'country'; km: number } | null {
-  if (s.scope === 'country') return null;
+  if (s.scope !== 'radius') return null;
   const next = RADII.find((r) => r > s.km);
   return next ? { scope: 'radius', km: next } : { scope: 'country', km: s.km };
 }
 
-/** Obnoviť inzerát na 90 dní od dnes. */
-export const renewListing = (id: string) => bazaarApi.update(id, { expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString() });
-export const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
-
-// ── JEDEN INZERÁT, MOJE PONUKY, MOŽNOSŤ PRIDAŤ ───────────────────────────────────────────────────────────────
+// ── JEDNA PONUKA, MOJE PONUKY, BRÁNA ─────────────────────────────────────────────────────────────────────────
 export function useListing(id: string | undefined) {
-  const [state, setState] = useState<{ l: Listing | null; loading: boolean }>({ l: null, loading: true });
+  const [state, setState] = useState<{ l: Listing | null; loading: boolean; failed: boolean }>({ l: null, loading: true, failed: false });
   const reload = useCallback(() => {
     if (!id) return Promise.resolve();
-    return bazaarApi.listing(id).then((l) => setState({ l, loading: false })).catch(() => setState({ l: null, loading: false }));
+    return api.getListing(id).then((l) => setState({ l, loading: false, failed: false })).catch(() => setState((s) => ({ l: s.l, loading: false, failed: !s.l })));
   }, [id]);
-  useEffect(() => { setState({ l: null, loading: true }); void reload(); }, [reload]);
+  useEffect(() => { setState({ l: null, loading: true, failed: false }); void reload(); }, [reload]);
   return { ...state, reload };
+}
+
+/** Kým AINUBIS ponuku číta (1 až 4 s), pýtaj sa servera, čo povedal. Skončí verdiktom, prechodom na človeka alebo po ~40 s. */
+export function useReviewWatch(id: string | null, waiting: boolean, onVerdict: (l: Listing) => void) {
+  const cb = useRef(onVerdict); cb.current = onVerdict;
+  useEffect(() => {
+    if (!id || !waiting) return;
+    let on = true, n = 0, h = 0;
+    const tick = async () => {
+      const l = await api.getListing(id).catch(() => null);
+      if (!on) return;
+      if (l && (l.review !== 'pending' || l.needs_human || l.hidden)) { cb.current(l); return; }
+      if (++n < 12) h = window.setTimeout(() => void tick(), n < 4 ? 1500 : 4000);
+    };
+    h = window.setTimeout(() => void tick(), 1500);
+    return () => { on = false; window.clearTimeout(h); };
+  }, [id, waiting]);
 }
 
 export function useMyListings(enabled = true) {
   const [items, setItems] = useState<Listing[] | null>(null);
-  const reload = useCallback(() => bazaarApi.mine().then(setItems).catch(() => setItems([])), []);
+  const [failed, setFailed] = useState(false);
+  const reload = useCallback(() => api.getMyListings().then((r) => { setItems(r); setFailed(false); }).catch(() => setFailed(true)), []);
   useEffect(() => { if (enabled) void reload(); }, [enabled, reload]);
-  return { items, reload };
+  return { items, failed, reload };
 }
 
-export function useCanPost(enabled = true) {
-  const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let on = true;
-    bazaarApi.canPost().then((v) => { if (on) setOk(v); }).catch(() => { if (on) setOk(false); });
-    return () => { on = false; };
-  }, [enabled]);
-  return ok;
+/** `null` = ešte nevieme (aj pri výpadku: človeka s hotovým DOG ID nesmie poslať vypĺňať ho znova). */
+export function useGate(enabled = true): { gate: Gate | null; failed: boolean; retry: () => void } {
+  const [st, setSt] = useState<{ gate: Gate | null; failed: boolean }>({ gate: null, failed: false });
+  const load = useCallback(() => {
+    setSt({ gate: null, failed: false });
+    api.gate().then((g) => setSt({ gate: g, failed: false })).catch(() => setSt({ gate: null, failed: true }));
+  }, []);
+  useEffect(() => { if (enabled) load(); }, [enabled, load]);
+  return { ...st, retry: load };
 }
 
-/** Inzeráty s `show_in_feed` pre FEED (max 1 z 5 položiek rieši feed, tu sa berie malá dávka najnovších). */
+/** Najnovšie ponuky pre FEED (najviac 1 z 5 položiek rieši feed). Vlastné tam nepatria, človek ich má v profile. */
 export function useBazaarFeed(enabled: boolean, limit = 6) {
   const [items, setItems] = useState<Listing[]>([]);
   useEffect(() => {
     if (!enabled) return;
     let on = true;
-    bazaarApi.listings({ limit: 30 })
-      .then((r) => { if (on) setItems(r.filter((x) => x.show_in_feed && x.status === 'active').slice(0, limit)); })
+    const load = () => api.listListings({ limit: limit * 2 })
+      .then((r) => { if (on) setItems(r.filter((x) => !x.mine && x.status === 'active').slice(0, limit)); })
       .catch(() => {});
-    return () => { on = false; };
+    void load();
+    const off = onFeedRefresh(load);
+    return () => { on = false; off(); };
   }, [enabled, limit]);
   return useMemo(() => items, [items]);
-}
-
-// ── PREDAJCA: meno + #číslo psa ──────────────────────────────────────────────────────────────────────────────
-// 🔴 Číslo sa NErátá na klientovi: RPC `bazaar_sellers` (SECURITY DEFINER) vráti najnižšie číslo živého psa majiteľa, paid aj guest
-//    (číslo patrí PSOVI, nie platbe) — a cez RLS sa netiahne celá tabuľka `dogs`.
-const sellerCache = new Map<string, Seller | null>();
-export function useSellers(ownerIds: string[]): Map<string, Seller | null> {
-  const [, bump] = useState(0);
-  const wantKey = [...new Set(ownerIds)].filter((x) => x && !sellerCache.has(x)).sort().join(',');
-  useEffect(() => {
-    if (!wantKey) return;
-    const ids = wantKey.split(',');
-    ids.forEach((x) => sellerCache.set(x, null));
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    void (supabase as any).rpc('bazaar_sellers', { p_ids: ids }).then(({ data }: { data: Array<{ user_id: string; name: string | null; num: number | null; photo: string | null; dog: string | null }> | null }) => {
-      for (const r of data ?? []) sellerCache.set(r.user_id, { name: r.name || r.dog || '', number: r.num, photo: r.photo, dog: r.dog });
-      bump((n) => n + 1);
-    });
-  }, [wantKey]);
-  return sellerCache;
-}
-
-/** Hodnotenie packami z recenzií — priemer a počet. */
-export function pawStats(rs: Array<{ paws: number }>): { avg: number; n: number } | null {
-  if (!rs.length) return null;
-  return { avg: rs.reduce((a, r) => a + r.paws, 0) / rs.length, n: rs.length };
 }

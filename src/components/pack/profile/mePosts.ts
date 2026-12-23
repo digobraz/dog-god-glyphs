@@ -109,8 +109,8 @@ async function uploadAll(files: File[], uid: string, onProgress?: (done: number,
   return out;
 }
 
-/** Cloudinary adresa → `public_id` (`posts/<uid>/<názov>`); cudzia adresa = null. */
-const postPublicId = (url: string): string | null => /\/upload\/(?:[^/]+\/)*?(posts\/[^/]+\/[^/.?]+)/.exec(url)?.[1] ?? null;
+/** Cloudinary adresa → `public_id` (`posts/<uid>/<názov>`, ponuka Marketu `market/<uid>/<názov>`); cudzia adresa = null. */
+const postPublicId = (url: string): string | null => /\/upload\/(?:[^/]+\/)*?((?:posts|market)\/[^/]+\/[^/.?]+)/.exec(url)?.[1] ?? null;
 
 /** Zmaže fotky z Cloudinary (edge `cloudinary-destroy` — API secret klient nemá a nesmie mať).
  *  Najlepšia snaha: zlyhanie nikdy neblokuje zmazanie príspevku, len zanechá sirotu. */

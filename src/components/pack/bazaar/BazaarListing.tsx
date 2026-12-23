@@ -1,31 +1,28 @@
-// BAZAAR — DETAIL INZERÁTU `/pack/bazaar/:id` (kôš 2 POZERÁM SA, 12. 12. 2026). Karta objektu: fotky, cena podľa režimu,
-// popis, predajca (meno + #číslo psa), packy, komentáre, recenzie, 👁 zobrazenia · 🔗 kliky, CTA „Napísať“ (DM) a „Web predajcu“.
-// Akcie podľa lock §4.2 (revízia 26. 10.): labka · komentár · ☆ · ↗. ➕ „použiť“ tu nemá čo použiť (nie je to plán ani výlet).
-// Zadanie `plany/bazaar-2026-12-12.md`. Pri otvorení sa zapíše `view` (dedupe 1× za deň a diváka robí DB, vlastník sa nepočíta).
-import { useEffect, useMemo, useRef, useState } from 'react';
+// MARKET — DETAIL PONUKY `/pack/bazaar/:id` (kôš 2 POZERÁM SA, 12. 12. 2026; pre ostrú prerobené 23. 12.). Karta objektu: fotky, cena,
+// popis, kto ponúka (súkromná osoba / podnik), komentáre, 👁 zobrazenia, CTA „Napísať“ (DM).
+// Akcie podľa lock §4.2: srdce · komentár · ☆ · ↗. Tri bodky = `PostMenu` ako pri príspevku (nahlásiť, zablokovať, vlastné zmazať),
+// nahlásenie patrí AINUBISOVI (brand lock). Vlastnú ponuku vidí autor aj počas kontroly, so stavom a dôvodom.
+// Recenzie ponúk zrušil Matej 13. 12. 2026: *„inzerat/bazar nebude mat recenzie ved to je jedna kupa“*.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PackLayout } from '@/components/pack/PackLayout';
-import { PackPopup } from '@/components/pack/PackPopup';
 import { SysIcon, LikeMark, CommentMark, SaveMark, ShareMark } from '@/components/pack/SysIcon';
-import { PawRating } from '@/components/pack/addtrip/PawRating';
-import { RatingPaws } from '@/components/pack/tripShared';
+import { PostMenu } from '@/components/pack/profile/PostMenu';
+import { destroyPhotos } from '@/components/pack/profile/mePosts';
 import { SosStyles, useBack } from '@/components/pack/sos/sosShared';
-import { usePackIdentity } from '@/components/pack/usePackIdentity';
 import { agoLabel } from '@/components/pack/feed/feedData';
 import { shareOut } from '@/components/pack/feed/feedShare';
 import { emitOpenThread } from '@/components/pack/messaging/openBridge';
-import { FONT_TITLE, FONT_UI, PACK_BOX, PACK_R, PACK_SPACE as S, PACK_TEXT, PACK_THEME as T, PF_FIELD_CSS } from '@/components/pack/packTheme';
-import { LAPIS, PICK_INK } from '@/components/pack/navGoldSkin';
+import { FONT_TITLE, FONT_UI, MEDALLION_CSS, PACK_BOX, PACK_R, PACK_SPACE as S, PACK_TEXT, PACK_THEME as T, PF_FIELD_CSS } from '@/components/pack/packTheme';
+import { LAPIS } from '@/components/pack/navGoldSkin';
 import { B3_CSS } from '@/lib/papyrus3d';
 import { useToast } from '@/hooks/use-toast';
 import { sizedUrl } from '@/services/cloudinaryService';
 import {
-  bazaarApi, nameOf, pawStats, useBazaarCatalog, useBazaarMarks, useListing, useSellers,
-  type BazaarBranch, type BazaarComment, type BazaarReview,
+  bazaarApi, canRenew, nameOf, useBazaarCatalog, useBazaarMarks, useListing, useReviewWatch, type BazaarComment, type BazaarListing, type Who,
 } from '@/lib/bazaar/bazaarData';
-import { ReportButton } from './BazaarReport';
 import { marketUrl } from '@/lib/bazaar/marketUrl';
-import { BAZAAR_CSS, MarketGlyph, typeTag, useBazaarTx, useListingPrice } from './bazaarUi';
+import { BAZAAR_CSS, MarketGlyph, kmOf, reviewNote, saveError, typeTag, useBazaarTx, useListingPrice } from './bazaarUi';
 
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
 const CSS = `
@@ -37,7 +34,8 @@ const CSS = `
 .bzd-dots{display:flex;justify-content:center;gap:${S.xs}px;}
 .bzd-dots i{width:8px;height:8px;border-radius:${PACK_R.pill}px;background:${T.border};}
 .bzd-dots i.on{background:${LAPIS.edge};}
-.bzd-eb{display:flex;flex-wrap:wrap;align-items:center;gap:${S.sm}px;}
+.bzd-top{display:flex;align-items:flex-start;gap:${S.sm}px;}
+.bzd-eb{flex:1;min-width:0;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:${S.sm}px;}
 .bzd-h{margin:0;font-family:${FONT_TITLE};font-weight:700;font-size:${PACK_TEXT.h1}px;line-height:1.15;letter-spacing:.02em;color:${T.inkStrong};overflow-wrap:anywhere;} /* písmo: nadpis */
 .bzd-price{margin:0;font-size:${PACK_TEXT.h2}px;font-weight:600;color:${LAPIS.edge};}
 .bzd-meta{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:${S.sm}px;font-size:${PACK_TEXT.label}px;color:${T.inkWarm};}
@@ -45,125 +43,118 @@ const CSS = `
 .bzd-st{display:inline-flex;align-items:center;min-height:24px;padding:0 ${S.sm}px;border-radius:${PACK_R.pill}px;border:1px solid ${T.cardEdge};font-size:${PACK_TEXT.micro}px;font-weight:600;letter-spacing:.02em;color:${T.inkStrong};}
 .bzd-desc{margin:0;font-size:${PACK_TEXT.lead}px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;}
 .bzd-box{padding:${S.md}px;display:flex;flex-direction:column;gap:${S.sm}px;}
-.bzd-who{display:flex;align-items:center;gap:${S.md}px;}
+.bzd-who{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:${S.md}px;}
+button.bzd-who{cursor:pointer;}
+button.bzd-who:focus-visible{outline:2px solid ${LAPIS.edge};outline-offset:2px;border-radius:${PACK_R.tile}px;}
 .bzd-who .pk-medallion{width:48px;height:48px;flex:none;font:600 ${PACK_TEXT.lead}px/1 ${FONT_UI};color:${T.inkWarm};}
-.bzd-who b{display:block;font-family:${FONT_TITLE};font-weight:700;font-size:${PACK_TEXT.lead}px;letter-spacing:.02em;color:${T.inkStrong};} /* písmo: meno */
-.bzd-who small{font-size:${PACK_TEXT.label}px;color:${T.inkWarm};}
+.bzd-who b{display:block;font-family:${FONT_TITLE};font-weight:700;font-size:${PACK_TEXT.lead}px;letter-spacing:.02em;color:${T.inkStrong};overflow-wrap:anywhere;} /* písmo: meno */
+.bzd-who small{display:block;font-size:${PACK_TEXT.label}px;color:${T.inkWarm};}
 .bzd-num{font-weight:600;color:${LAPIS.edge};}
 .bzd-acts{display:flex;align-items:center;gap:${S.sm}px;}
 .bzd-acts button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:${S.xs}px;border-radius:${PACK_R.tile}px;font-size:${PACK_TEXT.label}px;font-weight:600;}
 .bzd-acts button:active{transform:scale(.92);}
 .bzd-cta{display:grid;grid-template-columns:1fr;gap:${S.sm}px;}
-@media (min-width:480px){.bzd-cta{grid-template-columns:1fr 1fr;}}
-.bzd-cm{display:flex;flex-direction:column;gap:${S.sm}px;padding:${S.sm}px 0;border-top:1px solid ${T.hairline};}
-.bzd-cm:first-of-type{border-top:0;}
+@media (min-width:480px){.bzd-cta--two{grid-template-columns:1fr 1fr;}}
+.bzd-cm{display:flex;flex-direction:column;gap:${S.xs}px;padding:${S.sm}px 0;border-top:1px solid ${T.hairline};}
+.bzd-cml > div:first-child > .bzd-cm:first-child{border-top:0;}
 .bzd-cm--re{margin-left:${S.lg}px;}
-.bzd-cm b{font-size:${PACK_TEXT.label}px;color:${T.inkStrong};}
+.bzd-cmh{display:flex;align-items:center;gap:${S.sm}px;}
+.bzd-cmh b{flex:1;min-width:0;font-size:${PACK_TEXT.label}px;color:${T.inkStrong};overflow-wrap:anywhere;}
 .bzd-cm p{margin:0;font-size:${PACK_TEXT.body}px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line;}
 .bzd-in{display:flex;gap:${S.sm}px;align-items:flex-end;}
-.bzd-in textarea{flex:1;min-width:0;min-height:44px;padding:${S.sm}px ${S.md}px;font-family:${FONT_UI};font-size:${PACK_TEXT.body}px;color:${T.inkStrong};resize:none;}
+.bzd-in textarea{flex:1;min-width:0;min-height:44px;padding:${S.sm}px ${S.md}px;font-family:${FONT_UI};font-size:${PACK_TEXT.lead}px;color:${T.inkStrong};resize:none;}
 .bzd-in .pk-b3{width:auto;min-height:44px;padding:0 ${S.lg}px;font-size:${PACK_TEXT.body}px;}
-.bzd-paws{display:flex;justify-content:center;padding:${S.sm}px 0;}
-.bzd-rv{display:flex;flex-direction:column;gap:${S.xs}px;padding:${S.sm}px 0;border-top:1px solid ${T.hairline};}
-.bzd-rv:first-of-type{border-top:0;}
-.bzd-sheet{display:flex;flex-direction:column;gap:${S.lg}px;padding-top:${S.xs}px;}
-.bzd-sheet textarea{width:100%;min-height:88px;padding:${S.md}px;font-family:${FONT_UI};font-size:${PACK_TEXT.lead}px;color:${T.inkStrong};resize:vertical;}
 html.papyrus3d .bzd-h{font-family:'LT Museum',serif;font-weight:400;letter-spacing:0;color:var(--p3d-ink);} /* písmo: nadpis */
 html.papyrus3d .bzd-who b{font-family:'LT Museum',serif;font-weight:400;font-size:${PACK_TEXT.h2}px;letter-spacing:0;color:var(--p3d-ink);} /* písmo: meno */
 `;
-
-const safeUrl = (u: string | null | undefined): string | null => {
-  if (!u) return null;
-  const v = /^https?:\/\//i.test(u.trim()) ? u.trim() : `https://${u.trim()}`;
-  try { return new URL(v).protocol.startsWith('http') ? v : null; } catch { return null; }
-};
 
 export default function BazaarListingPage() {
   const { id } = useParams<{ id: string }>();
   const onBack = useBack('/pack/map?plane=market');
   const { tx } = useBazaarTx();
-  const { l, loading, reload } = useListing(id);
+  const { l, loading, failed, reload } = useListing(id);
   return (
-    <PackLayout onBack={onBack} backLabel={tx('pack.bazaar.back', 'BAZAAR')}>
+    <PackLayout onBack={onBack} backLabel={tx('pack.bazaar.back', 'Market')}>
       <SosStyles />
-      <style>{B3_CSS + PF_FIELD_CSS + BAZAAR_CSS + CSS}</style>
+      <style>{B3_CSS + PF_FIELD_CSS + MEDALLION_CSS + BAZAAR_CSS + CSS}</style>
       <div className="bz bzd">
         {loading && <div className="pk-skel" style={{ height: 320, borderRadius: PACK_R.card }} aria-hidden />}
-        {!loading && !l && <div className="bz-empty"><b>{tx('pack.bazaar.gone.title', 'This offer is gone')}</b><p>{tx('pack.bazaar.gone.text', 'It was removed, or it is no longer active.')}</p></div>}
+        {!loading && !l && failed && (
+          <div className="bz-empty">
+            <b>{tx('pack.bazaar.error', 'This did not load. Try again in a moment.')}</b>
+            <button type="button" className="pk-b3 pk-b3--lapis" style={{ maxWidth: 280 }} onClick={() => void reload()}>{tx('pack.sos.retry', 'Try again')}</button>
+          </div>
+        )}
+        {!loading && !l && !failed && <div className="bz-empty"><b>{tx('pack.bazaar.gone.title', 'This offer is gone')}</b><p>{tx('pack.bazaar.gone.text', 'It was removed, or it is no longer active.')}</p></div>}
         {l && <Body key={l.id} l={l} reload={reload} />}
       </div>
     </PackLayout>
   );
 }
 
-function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']>; reload: () => void }) {
-  const { tx, lang, loc } = useBazaarTx();
+function Body({ l, reload }: { l: BazaarListing; reload: () => Promise<void> }) {
+  const { tx, lang } = useBazaarTx();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { session } = usePackIdentity();
-  const uid = session?.user?.id ?? null;
-  const mine = !!uid && l.owner_id === uid;
   const { types, categories } = useBazaarCatalog();
   const price = useListingPrice();
   const marks = useBazaarMarks([l.id]);
   const [photoI, setPhotoI] = useState(0);
   const galRef = useRef<HTMLDivElement>(null);
-  const [branch, setBranch] = useState<BazaarBranch | null>(null);
   const [comments, setComments] = useState<BazaarComment[]>([]);
-  const [reviews, setReviews] = useState<BazaarReview[]>([]);
   const [cmText, setCmText] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const [rateOpen, setRateOpen] = useState(false);
-  const [counts, setCounts] = useState({ views: l.views_count, web: l.web_clicks_count });
-  const cmRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [views, setViews] = useState(l.views ?? 0);
+  const cmRef = useRef<HTMLElement>(null);
 
   const type = types.find((x) => x.id === l.offer_type);
   const cat = categories.find((x) => x.id === l.category_id);
   const tag = typeTag(l.offer_type, tx);
-  const sellers = useSellers([l.owner_id, ...comments.map((c) => c.author_id), ...reviews.map((r) => r.author_id)]);
-  const seller = sellers.get(l.owner_id) ?? null;
-  const stats = useMemo(() => pawStats(reviews), [reviews]);
-  const webUrl = safeUrl(l.web_url ?? branch?.web_url);
+  const note = l.mine ? reviewNote(l, tx) : null;
+  const goods = l.offer_type === 'product' || l.offer_type === 'used';
+  const km = l.mine ? null : kmOf(l);
+  const errToast = (e?: unknown) => toast({ description: saveError(e, tx) });
 
-  // `view` sa zapíše raz pri otvorení; DB deduplikuje 1× za deň a diváka a vlastníka nepočíta.
+  // `view` raz pri otvorení; server počíta raz za deň a človeka, predajcu nikdy.
   useEffect(() => {
-    if (mine) return;
-    void bazaarApi.track(l.id, 'view').then((counted) => { if (counted) setCounts((c) => ({ ...c, views: c.views + 1 })); });
-  }, [l.id, mine]);
-  useEffect(() => {
-    let on = true;
-    void bazaarApi.comments(l.id).then((r) => { if (on) setComments(r); }).catch(() => {});
-    void bazaarApi.reviews({ listingId: l.id }).then((r) => { if (on) setReviews(r); }).catch(() => {});
-    if (l.branch_id) void bazaarApi.branch(l.branch_id).then((b) => { if (on) setBranch(b); }).catch(() => {});
-    return () => { on = false; };
-  }, [l.id, l.branch_id]);
+    if (l.mine) return;
+    void bazaarApi.trackListing(l.id, 'view').then((counted) => { if (counted) setViews((n) => n + 1); });
+  }, [l.id, l.mine]);
+  const loadComments = useCallback(() => bazaarApi.listComments(l.id).then(setComments).catch(() => {}), [l.id]);
+  useEffect(() => { void loadComments(); }, [loadComments]);
+  useReviewWatch(l.id, l.mine && l.review === 'pending' && !l.needs_human && !l.hidden, () => void reload());
 
   const write = async () => {
-    // Vlákno vznikne cez existujúce správy (DM): adresa je poradové číslo psa predajcu (`start_member_dm`).
-    void bazaarApi.track(l.id, 'contact');
-    const n = seller?.number ?? null;
-    if (n == null) { toast({ description: tx('pack.bazaar.dmFail', 'Messaging this seller is not possible right now.') }); return; }
+    // Vlákno vznikne cez existujúce správy; adresa je číslo psa predajcu. Predvyplní sa, o ktorú ponuku ide.
+    const fail = () => toast({ description: tx('pack.bazaar.dmFail', 'Messaging this seller is not possible right now.') });
+    if (l.seller.n == null) { fail(); return; }
+    if (busy) return;
+    setBusy(true);
     try {
       const m = await import('@/components/pack/messaging/packMessaging');
-      const conv = await m.startMemberDM(n);
-      if (conv) emitOpenThread(conv); else toast({ description: tx('pack.bazaar.dmFail', 'Messaging this seller is not possible right now.') });
-    } catch { toast({ description: tx('pack.bazaar.dmFail', 'Messaging this seller is not possible right now.') }); }
+      const conv = await m.startMemberDM(l.seller.n);
+      if (!conv) { fail(); return; }
+      void bazaarApi.trackListing(l.id, 'contact');
+      emitOpenThread(conv, { backCloses: true, draft: tx('pack.bazaar.msgDraft', 'About your offer “{t}”: ', { t: l.title }) });
+    } catch { fail(); } finally { setBusy(false); }
   };
-  const openWeb = () => {
-    if (!webUrl) return;
-    void bazaarApi.track(l.id, 'web').then((counted) => { if (counted) setCounts((c) => ({ ...c, web: c.web + 1 })); });
-    window.open(webUrl, '_blank', 'noopener,noreferrer');
+  const act = async (fn: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try { await fn(); await reload(); } catch (e) { errToast(e); } finally { setBusy(false); }
   };
   const sendComment = async () => {
     const body = cmText.trim();
-    if (!body || sending) return;
-    setSending(true);
-    try {
-      const c = await bazaarApi.addComment(l.id, body, replyTo);
-      setComments((x) => [...x, c]); setCmText(''); setReplyTo(null);
-    } catch { toast({ description: tx('pack.bazaar.error', 'This did not load. Try again in a moment.') }); }
-    finally { setSending(false); }
+    if (!body || busy) return;
+    setBusy(true);
+    try { await bazaarApi.addComment(l.id, body, replyTo); await loadComments(); setCmText(''); setReplyTo(null); }
+    catch (e) { errToast(e); } finally { setBusy(false); }
+  };
+  const removeOffer = async () => {
+    await bazaarApi.deleteListing(l.id);
+    void destroyPhotos(l.photos);
+    navigate('/pack/profile', { replace: true });
   };
 
   const onGalScroll = () => {
@@ -171,32 +162,44 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
     if (el) setPhotoI(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
   };
   const status = l.status === 'reserved' ? tx('pack.bazaar.status.reserved', 'Reserved') : l.status === 'done' ? tx('pack.bazaar.status.done', 'Done') : l.status === 'hidden' ? tx('pack.bazaar.status.hidden', 'Hidden') : null;
-  const when = agoLabel(Date.parse(l.created_at), lang);
-  const topComments = comments.filter((c) => !c.parent_id);
-  const myReview = reviews.find((r) => r.author_id === uid);
+  const when = agoLabel(Date.parse(l.published_at), lang);
+  const top = comments.filter((c) => !c.parent_id);
+  const row = (c: BazaarComment, re = false) => (
+    <CommentRow key={c.id} c={c} re={re} onReply={re ? undefined : () => setReplyTo(c.id)}
+      onDelete={async () => { await bazaarApi.deleteComment(c.id); await loadComments(); }} />
+  );
 
   return (
     <>
       <div ref={galRef} className="bzd-gal" onScroll={onGalScroll} aria-label={tx('pack.bazaar.photos', 'Photos')}>
         {l.photos.length === 0 && <span><MarketGlyph it={cat} size={88} /></span>}
-        {l.photos.map((p, i) => <span key={p} role="img" aria-label={`${l.title} ${i + 1}`} style={{ backgroundImage: `url(${sizedUrl(p, 900)})` }} />)}
+        {l.photos.map((p, i) => <span key={p} role="img" aria-label={`${l.title} ${i + 1}`} style={{ backgroundImage: `url(${sizedUrl(p, 1080)})` }} />)}
       </div>
       {l.photos.length > 1 && <div className="bzd-dots" aria-hidden>{l.photos.map((p, i) => <i key={p} className={i === photoI ? 'on' : ''} />)}</div>}
 
+      {note && (
+        <div className="bzd-box" role="status" style={{ ...PACK_BOX.subblock }}>
+          <p className={`bz-note${note.bad ? ' bz-note--bad' : ''}`} style={{ fontSize: PACK_TEXT.body }}><b>{note.text}</b>{note.why && <> {note.why}</>}</p>
+        </div>
+      )}
+
       <div className="bz" style={{ gap: S.sm }}>
-        <div className="bzd-eb">
-          {type && <span className="bz-lbl"><MarketGlyph it={type} size={16} /> {nameOf(type.name, lang)}</span>}
-          {cat && <span className="bz-lbl">· {nameOf(cat.name, lang)}</span>}
-          {tag && <span className="bzd-st">{tag.text}</span>}
-          {status && <span className="bzd-st">{status}</span>}
+        <div className="bzd-top">
+          <div className="bzd-eb">
+            {type && <span className="bz-lbl"><MarketGlyph it={type} size={16} /> {nameOf(type.name, lang)}</span>}
+            {cat && <span className="bz-lbl">· {nameOf(cat.name, lang)}</span>}
+            {tag && <span className="bzd-st">{tag.text}</span>}
+            {status && <span className="bzd-st">{status}</span>}
+          </div>
+          <PostMenu authorN={l.seller.n} authorName={l.seller.name} mine={l.mine} title={l.title} onDelete={l.mine ? removeOffer : undefined}
+            report={{ label: tx('pack.bazaar.reportOffer', 'Report offer'), send: (reason, n) => bazaarApi.reportMarket('listing', l.id, reason, n) }} />
         </div>
         <h1 className="bzd-h">{l.title}</h1>
         <p className="bzd-price">{price(l)}</p>
         <p className="bzd-meta">
-          {l.place_label && <span><SysIcon name="poloha" size={16} />{l.place_label}</span>}
+          <span><SysIcon name="poloha" size={16} />{l.place_label}{km != null && ` · ${tx('pack.bazaar.km', '{n} km away', { n: km })}`}</span>
           {when && <span>{when}</span>}
-          <span title={tx('pack.bazaar.views', 'Views')}><SysIcon name="oko" size={16} />{counts.views}</span>
-          <span title={tx('pack.bazaar.clicks', 'Clicks to the seller web')}><SysIcon name="odkaz" size={16} />{counts.web}</span>
+          <span title={tx('pack.bazaar.views', 'Views')}><SysIcon name="oko" size={16} />{views}</span>
         </p>
       </div>
 
@@ -204,111 +207,86 @@ function Body({ l, reload }: { l: NonNullable<ReturnType<typeof useListing>['l']
       {l.condition && <p className="bz-note">{tx('pack.bazaar.condition', 'Condition')}: {tx(`pack.bazaar.cond.${l.condition}`, l.condition)}</p>}
 
       <div className="bzd-acts" role="group">
-        <button type="button" aria-pressed={marks.liked(l.id)} aria-label={tx('pack.feed.act.like', 'Like')} onClick={() => marks.toggle(l.id, 'like')}><LikeMark on={marks.liked(l.id)} /></button>
-        <button type="button" aria-label={tx('pack.feed.act.comment', 'Comments')} onClick={() => cmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><CommentMark n={comments.length} />{comments.length > 0 && comments.length}</button>
-        <button type="button" aria-pressed={marks.saved(l.id)} aria-label={tx('pack.bazaar.save', 'Save')} onClick={() => { marks.toggle(l.id, 'save'); }}><SaveMark on={marks.saved(l.id)} /></button>
-        <button type="button" aria-label={tx('pack.feed.act.share', 'Share')} onClick={() => void shareOut({ text: `${l.title} · ${price(l)}`, url: marketUrl(l.id), photo: l.photos[0] }, tx)}><ShareMark /></button>
+        <button type="button" aria-pressed={marks.liked(l.id)} aria-label={tx('pack.feed.act.like', 'Like')} onClick={() => marks.toggle(l.id, 'like')}><LikeMark on={marks.liked(l.id)} />{marks.likes(l.id) > 0 && marks.likes(l.id)}</button>
+        <button type="button" aria-label={tx('pack.bazaar.comments', 'Comments')} onClick={() => cmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><CommentMark n={comments.length} />{comments.length > 0 && comments.length}</button>
+        <button type="button" aria-pressed={marks.saved(l.id)} aria-label={tx('pack.feed.act.save', 'Save')} onClick={() => marks.toggle(l.id, 'save')}><SaveMark on={marks.saved(l.id)} />{marks.saves(l.id) > 0 && marks.saves(l.id)}</button>
+        {!note && <button type="button" aria-label={tx('pack.feed.act.share', 'Share')} onClick={() => void shareOut({ text: `${l.title} · ${price(l)}`, url: marketUrl(l.id), photo: l.photos[0] }, tx)}><ShareMark /></button>}
       </div>
 
-      {/* PREDAJCA — meno + #číslo psa; pobočka vedie na svoj profil. */}
+      {/* KTO PONÚKA — človek vedie na svoj profil. Súkromná osoba / podnik musí byť vidno (zákon o ochrane spotrebiteľa). */}
       <div className="bzd-box" style={{ ...PACK_BOX.subblock }}>
-        {l.seller_kind === 'branch' && branch ? (
-          <button type="button" className="bzd-who" style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: S.md }} onClick={() => navigate(`/pack/bazaar/branch/${branch.id}`)}>
-            <span className="pk-medallion">{branch.logo_url ? <img src={sizedUrl(branch.logo_url, 96)} alt="" /> : branch.name.charAt(0).toUpperCase()}</span>
-            <span><b>{branch.name}</b><small>{branch.verified ? tx('pack.bazaar.verified', 'Verified branch') : tx('pack.bazaar.branch', 'Branch')}</small></span>
-          </button>
-        ) : (
-          <div className="bzd-who">
-            <span className="pk-medallion">{seller?.photo ? <img src={sizedUrl(seller.photo, 96)} alt="" /> : (seller?.name || '?').charAt(0).toUpperCase()}</span>
-            <span>
-              <b>{seller?.name || tx('pack.feed.member', 'Member')}{seller?.number != null && <> <span className="bzd-num">#{seller.number}</span></>}</b>
-              {seller?.dog && <small>{seller.dog}</small>}
-            </span>
-          </div>
-        )}
+        <Seller l={l} onOpen={l.mine ? () => navigate('/pack/profile') : l.seller.n != null ? () => navigate(`/pack/u/${l.seller.n}`) : undefined} />
+        {goods && !l.mine && <p className="bz-note">{l.trader
+          ? tx('pack.bazaar.trader.noteBusiness', 'The seller is a business, so your consumer rights apply.')
+          : tx('pack.bazaar.trader.notePrivate', 'You are buying from a private person: no 14-day return and no shop warranty.')}</p>}
       </div>
 
-      {mine ? (
-        <div className="bzd-cta">
+      {l.mine ? (
+        <div className="bzd-cta bzd-cta--two">
           <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => navigate(`/pack/bazaar/new?edit=${l.id}`)}>{tx('pack.bazaar.edit', 'Edit')}</button>
-          <button type="button" className="pk-b3 pk-b3--paper" onClick={async () => {
-            try { await bazaarApi.update(l.id, { status: l.status === 'done' ? 'active' : 'done' }); reload(); } catch { toast({ description: tx('pack.bazaar.error', 'This did not load. Try again in a moment.') }); }
-          }}>{l.status === 'done' ? tx('pack.bazaar.reopen', 'Reopen') : tx('pack.bazaar.markDone', 'Mark as done')}</button>
+          {canRenew(l)
+            ? <button type="button" className="pk-b3 pk-b3--paper" disabled={busy} onClick={() => void act(() => bazaarApi.setListingStatus(l.id, 'active'))}>{tx('pack.bazaar.renew', 'Renew for 30 days')}</button>
+            : <button type="button" className="pk-b3 pk-b3--paper" disabled={busy} onClick={() => void act(() => bazaarApi.setListingStatus(l.id, l.status === 'done' ? 'active' : 'done'))}>
+              {l.status === 'done' ? tx('pack.bazaar.reopen', 'Reopen') : tx('pack.bazaar.markDone', 'Mark as done')}</button>}
         </div>
       ) : (
         <div className="bzd-cta">
-          <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => void write()}>{tx('pack.bazaar.write', 'Message')}</button>
-          {webUrl && <button type="button" className="pk-b3 pk-b3--paper" onClick={openWeb}>{tx('pack.bazaar.web', 'Seller web')}</button>}
+          <button type="button" className="pk-b3 pk-b3--lapis" disabled={busy} onClick={() => void write()}>{tx('pack.bazaar.write', 'Message')}</button>
         </div>
       )}
 
-      {/* RECENZIE na inzeráte ZANIKLI (Matej 13. 12. 2026: *„inzerát/bazár nebude mať recenzie, veď to je jedna kúpa… recenziu bude mať človek ako predajca a obchod“*).
-          Hodnotenie predajcu príde na jeho profil a hodnotenie obchodu na miesto (model v4). */}
-      {/* KOMENTÁRE */}
+      {/* KOMENTÁRE — predajca smie zmazať cudzí pod svojou ponukou. */}
       <section className="bz" style={{ gap: S.sm }} ref={cmRef}>
         <h2 className="bz-lbl">{tx('pack.bazaar.comments', 'Comments')} · {comments.length}</h2>
         <div className="bzd-box" style={{ ...PACK_BOX.subblock }}>
-          {topComments.length === 0 && <p className="bz-note">{tx('pack.bazaar.comments.empty', 'Ask something. The seller and the pack will see it.')}</p>}
-          {topComments.map((c) => (
-            <div key={c.id}>
-              <CommentRow c={c} sellers={sellers} onReply={() => { setReplyTo(c.id); }} replyLabel={tx('pack.bazaar.reply', 'Reply')} />
-              {comments.filter((r) => r.parent_id === c.id).map((r) => <CommentRow key={r.id} c={r} sellers={sellers} re />)}
+          {top.length === 0 && <p className="bz-note">{tx('pack.bazaar.comments.empty', 'Ask something. The seller and the pack will see it.')}</p>}
+          {top.length > 0 && (
+            <div className="bzd-cml">
+              {top.map((c) => <div key={c.id}>{row(c)}{comments.filter((r) => r.parent_id === c.id).map((r) => row(r, true))}</div>)}
             </div>
-          ))}
+          )}
           {replyTo && <p className="bz-note">{tx('pack.bazaar.replying', 'Replying')} · <button type="button" className="bz-link" style={{ minHeight: 24 }} onClick={() => setReplyTo(null)}>{tx('pack.bazaar.cancel', 'Cancel')}</button></p>}
           <div className="bzd-in">
             <textarea className="pf-field" rows={1} maxLength={500} value={cmText} onChange={(e) => setCmText(e.target.value)}
               placeholder={tx('pack.bazaar.comments.placeholder', 'Write a comment')} aria-label={tx('pack.bazaar.comments.placeholder', 'Write a comment')} />
-            <button type="button" className="pk-b3 pk-b3--lapis" disabled={!cmText.trim() || sending} onClick={() => void sendComment()}>{tx('pack.bazaar.send', 'Send')}</button>
+            <button type="button" className="pk-b3 pk-b3--lapis" disabled={!cmText.trim() || busy} onClick={() => void sendComment()}>{tx('pack.bazaar.send', 'Send')}</button>
           </div>
         </div>
       </section>
-
-      {!mine && <div style={{ display: 'flex', justifyContent: 'center' }}><ReportButton kind="bazaar_listing" refId={l.id} /></div>}
-
-      {rateOpen && (
-        <RateSheet initial={myReview} onClose={() => setRateOpen(false)} onSave={async (paws, body) => {
-          const r = await bazaarApi.addReview({ listingId: l.id }, paws, body);
-          setReviews((x) => [r, ...x.filter((y) => y.author_id !== r.author_id)]);
-          setRateOpen(false);
-        }} />
-      )}
+      <p className="bz-note" style={{ textAlign: 'center' }}>{tx('pack.bazaar.noPay', 'Payments happen between you and the seller. DOGYPT only connects the pack.')}</p>
     </>
   );
 }
 
-function CommentRow({ c, sellers, onReply, replyLabel, re }: { c: BazaarComment; sellers: ReturnType<typeof useSellers>; onReply?: () => void; replyLabel?: string; re?: boolean }) {
-  const { tx, lang } = useBazaarTx();
-  const a = sellers.get(c.author_id);
-  return (
-    <div className={`bzd-cm${re ? ' bzd-cm--re' : ''}`}>
-      <b>{a?.name || tx('pack.feed.member', 'Member')}{a?.number != null && <span className="bzd-num"> #{a.number}</span>} <span className="bz-note" style={{ display: 'inline' }}>{agoLabel(Date.parse(c.created_at), lang)}</span></b>
-      <p>{c.body}</p>
-      {onReply && <button type="button" className="bz-link" onClick={onReply}>{replyLabel}</button>}
-    </div>
+function Seller({ l, onOpen }: { l: BazaarListing; onOpen?: () => void }) {
+  const { tx } = useBazaarTx();
+  const w: Who = l.seller;
+  const num = w.n != null ? ` #${w.n}` : '';
+  const inside = (
+    <>
+      <span className="pk-medallion">{w.photo ? <img src={sizedUrl(w.photo, 96)} alt="" /> : (w.name || '?').charAt(0).toUpperCase()}</span>
+      <span style={{ minWidth: 0 }}>
+        <b>{l.trader && l.trader_name ? l.trader_name : <>{w.name}{num && <span className="bzd-num">{num}</span>}</>}</b>
+        <small>{l.trader
+          ? `${tx('pack.bazaar.trader.tag', 'Business')} · ${w.name}${num}`
+          : [tx('pack.bazaar.trader.tagPrivate', 'Private person'), w.dog].filter(Boolean).join(' · ')}</small>
+      </span>
+    </>
   );
+  return onOpen ? <button type="button" className="bzd-who" onClick={onOpen}>{inside}</button> : <div className="bzd-who">{inside}</div>;
 }
 
-function RateSheet({ initial, onClose, onSave }: { initial?: BazaarReview; onClose: () => void; onSave: (paws: number, body: string) => Promise<void> }) {
-  const { tx } = useBazaarTx();
-  const [paws, setPaws] = useState(initial?.paws ?? 0);
-  const [body, setBody] = useState(initial?.body ?? '');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const submit = async () => {
-    if (paws < 1) { setErr(tx('pack.bazaar.reviews.needPaws', 'Pick how many paws first.')); return; }
-    setBusy(true); setErr(null);
-    try { await onSave(paws, body.trim().slice(0, 500)); } catch { setErr(tx('pack.bazaar.error', 'This did not load. Try again in a moment.')); setBusy(false); }
-  };
+function CommentRow({ c, onReply, onDelete, re }: { c: BazaarComment; onReply?: () => void; onDelete: () => Promise<void>; re?: boolean }) {
+  const { tx, lang } = useBazaarTx();
   return (
-    <PackPopup title={tx('pack.bazaar.reviews.add', 'Rate this seller')} onClose={onClose}>
-      <style>{PF_FIELD_CSS}{BAZAAR_CSS}{CSS}</style>
-      <div className="bzd-sheet bz">
-        <div className="bzd-paws"><PawRating value={paws} onChange={(n) => { setPaws(n); setErr(null); }} size={36} /></div>
-        <textarea className="pf-field" rows={3} maxLength={500} value={body} onChange={(e) => setBody(e.target.value)} placeholder={tx('pack.bazaar.reviews.note', 'A word about the deal (optional)')} />
-        {err && <p className="bz-note bz-note--bad" role="alert" style={{ color: PICK_INK.red }}>{err}</p>}
-        <button type="button" className="pk-b3 pk-b3--lapis" disabled={busy} onClick={() => void submit()}>{tx('pack.bazaar.save.review', 'Save review')}</button>
+    <div className={`bzd-cm${re ? ' bzd-cm--re' : ''}`}>
+      <div className="bzd-cmh">
+        <b>{c.who.name}{c.who.n != null && <span className="bzd-num"> #{c.who.n}</span>}{c.seller && <span className="bz-note"> · {tx('pack.bazaar.seller', 'Seller')}</span>} <span className="bz-note">{agoLabel(Date.parse(c.created_at), lang)}</span></b>
+        <PostMenu authorN={c.who.n} authorName={c.who.name} mine={c.mine} canDelete={c.can_delete} onDelete={c.can_delete ? onDelete : undefined} title={tx('pack.bazaar.comment', 'Comment')}
+          report={{ label: tx('pack.bazaar.reportComment', 'Report comment'), send: (reason, n) => bazaarApi.reportMarket('comment', c.id, reason, n) }} />
       </div>
-    </PackPopup>
+      <p>{c.body}</p>
+      {onReply && <button type="button" className="bz-link" onClick={onReply}>{tx('pack.bazaar.reply', 'Reply')}</button>}
+    </div>
   );
 }

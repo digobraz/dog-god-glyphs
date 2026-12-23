@@ -60,7 +60,7 @@ function Dots() {
   );
 }
 
-export function PostMenu({ postId, authorN, authorName, mine = false, onDelete, tone = 'ink' }: {
+export function PostMenu({ postId, authorN, authorName, mine = false, onDelete, canDelete = false, report, title, tone = 'ink' }: {
   /** Id príspevku — bez neho (profil) sa nahlasuje člen. */
   postId?: string;
   /** Poradové číslo majiteľa autora; bez neho sa nedá zablokovať ani nahlásiť člen. */
@@ -69,6 +69,12 @@ export function PostMenu({ postId, authorN, authorName, mine = false, onDelete, 
   mine?: boolean;
   /** Vlastný príspevok: zmazanie (dvojťuk). */
   onDelete?: () => void | Promise<void>;
+  /** Cudzí obsah, ktorý smiem zmazať (predajca maže komentár pod svojou ponukou): zmazanie pribudne k nahláseniu a bloku. */
+  canDelete?: boolean;
+  /** Iný obsah než príspevok alebo člen (ponuka Marketu, komentár pod ňou): vlastné odoslanie a názov položky. */
+  report?: { label: string; send: (reason: ReportReason, note?: string) => Promise<void> };
+  /** Nadpis šuplíka pri vlastnom obsahu; bez neho „Príspevok“. */
+  title?: string;
   /** `onCover` = na fotke (profil): tmavý kruh a biele bodky. */
   tone?: 'ink' | 'onCover';
 }) {
@@ -88,9 +94,10 @@ export function PostMenu({ postId, authorN, authorName, mine = false, onDelete, 
   const who = authorName || tx('pack.mod.thisMember', 'this member');
   const isBlocked = authorN != null && blocked.has(authorN);
   const reportRef = postId ?? (authorN != null ? String(authorN) : null);
-  const canReport = !mine && reportRef != null;
+  const canReport = !mine && (!!report || reportRef != null);
+  const showDelete = (mine || canDelete) && !!onDelete;
   const canBlock = !mine && authorN != null;
-  if (!(mine && onDelete) && !canReport && !canBlock) return null;
+  if (!showDelete && !canReport && !canBlock) return null;
 
   const close = () => { setOpen(false); setSure(''); };
   const errToast = () => toast({ title: tx('pack.profile.toastUnknownError', 'Unknown error'), variant: 'destructive' });
@@ -112,9 +119,9 @@ export function PostMenu({ postId, authorN, authorName, mine = false, onDelete, 
     } catch { setSure(''); errToast(); } finally { setBusy(false); }
   };
   const sendReport = async (reason: ReportReason, note?: string) => {
-    if (!reportRef) return;
+    if (!report && !reportRef) return;
     setRepBusy(true); setRepErr(null);
-    try { await reportTarget(postId ? 'post' : 'member', reportRef, reason, note); setSent(true); }
+    try { await (report ? report.send(reason, note) : reportTarget(postId ? 'post' : 'member', reportRef!, reason, note)); setSent(true); }
     catch { setRepErr(tx('pack.mod.reportErr', 'Could not send the report. Check your connection and try again.')); }
     finally { setRepBusy(false); }
   };
@@ -130,17 +137,17 @@ export function PostMenu({ postId, authorN, authorName, mine = false, onDelete, 
           <div className="sh" style={sw.sheetStyle}>
             <span className="grab pk-grab" aria-hidden {...sw.handle} />
             <div className="hd" {...sw.handle}>
-              <h2>{mine ? tx('pack.me.post', 'Post') : who}</h2>
+              <h2>{mine ? title ?? tx('pack.me.post', 'Post') : who}</h2>
             </div>
             <ul>
-              {mine && onDelete && (
-                <li><button type="button" className="bad" disabled={busy} onClick={del}>
-                  {sure === 'delete' ? tx('pack.story.deleteSure', 'Tap again to delete') : tx('pack.story.delete', 'Delete')}
-                </button></li>
-              )}
               {canReport && (
                 <li><button type="button" onClick={() => { close(); setSent(false); setRepErr(null); setReporting(true); }}>
-                  {postId ? tx('pack.mod.reportPost', 'Report post') : tx('pack.mod.reportMember', 'Report member')}
+                  {report ? report.label : postId ? tx('pack.mod.reportPost', 'Report post') : tx('pack.mod.reportMember', 'Report member')}
+                </button></li>
+              )}
+              {showDelete && (
+                <li><button type="button" className="bad" disabled={busy} onClick={del}>
+                  {sure === 'delete' ? tx('pack.story.deleteSure', 'Tap again to delete') : tx('pack.story.delete', 'Delete')}
                 </button></li>
               )}
               {canBlock && (

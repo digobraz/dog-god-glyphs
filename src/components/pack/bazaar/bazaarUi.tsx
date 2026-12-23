@@ -1,6 +1,5 @@
-// BAZAAR — spoločné kúsky (12. 12. 2026): texty, cena, karta inzerátu, chip, štýl `bz-*`.
-// Zadanie `plany/bazaar-2026-12-12.md`. Šat = `packTheme.ts` (PACK_BOX, PACK_R, PACK_SPACE, PACK_TEXT), nie nákres:
-// nákres `plany/nakresy/marketplace-2026-12-12/` dal len ROZLOŽENIE. Celé je to za `BAZAAR_ON` (len DEV).
+// MARKET — spoločné kúsky (12. 12. 2026, 23. 12. prerobené pre ostrú): texty, cena, karta ponuky, chip, chyby servera, štýl `bz-*`.
+// Zadanie `plany/bazaar-2026-12-12.md`. Šat = `packTheme.ts` (PACK_BOX, PACK_R, PACK_SPACE, PACK_TEXT). Celé je to za `BAZAAR_ON`.
 // ⚠️ JS template literal — spätný apostrof v CSS komentári ho ukončí (`npm run check:css`).
 import type { ReactNode } from 'react';
 import { useLang, useT } from '@/i18n/LanguageContext';
@@ -10,7 +9,8 @@ import { FONT_TITLE, FONT_UI, PACK_R, PACK_SPACE as S, PACK_TEXT, PACK_THEME as 
 import { LAPIS, PICK_INK, pickTintCSS } from '@/components/pack/navGoldSkin';
 import { FONT_EMOJI } from '@/components/pack/mapnotes/markEmoji';
 import { SysIcon } from '@/components/pack/SysIcon';
-import { money, nameOf, type BazaarCategory, type BazaarListingWithDistance as Listing, type BazaarOfferType, type Seller } from '@/lib/bazaar/bazaarData';
+import { guardMessage } from '@/components/pack/contentGuardError';
+import { money, type BazaarCategory, type BazaarListing as Listing, type ReviewCode, type Who } from '@/lib/bazaar/bazaarData';
 
 /** `tx(kľúč, fallback, vars?)` — chýbajúci preklad nikdy nevyhodí holý kľúč (CLAUDE.md, názvoslovie). */
 export function useBazaarTx() {
@@ -41,10 +41,6 @@ export function useListingPrice() {
 export const BAZAAR_CSS = `
 .bz{display:flex;flex-direction:column;gap:${S.md}px;font-family:${FONT_UI};color:${T.inkStrong};min-width:0;}
 .bz *{box-sizing:border-box;}
-.bz-seg{display:grid;grid-template-columns:1fr 1fr;gap:${S.xs}px;padding:${S.xs}px;border-radius:${PACK_R.pill}px;background:${T.tileBg};border:1px solid ${T.border};}
-.bz-seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;gap:${S.xs}px;border-radius:${PACK_R.pill}px;border:1px solid transparent;
-  font-family:${FONT_UI};font-size:${PACK_TEXT.label}px;font-weight:600;color:${T.inkWarm};}
-.bz-seg button.on{${pickTintCSS(LAPIS.edge, PICK_INK.lapis, 0.16)}}
 .bz-search{display:flex;align-items:center;gap:${S.sm}px;min-height:44px;padding:0 ${S.md}px;border-radius:${PACK_R.pill}px;}
 .bz-search input{all:unset;flex:1;min-width:0;font-family:${FONT_UI};font-size:${PACK_TEXT.lead}px;color:${T.inkStrong};}
 .bz-search input::placeholder{color:rgba(122,90,42,0.55);}
@@ -110,16 +106,26 @@ export function MarketGlyph({ it, size }: { it?: { icon?: string | null; emoji?:
   return <span className="bz-em" aria-hidden>{it?.emoji ?? ''}</span>;
 }
 
-/** Karta inzerátu — rovnaká v zozname, na polici JA aj v ponuke pobočky (lock §4.1: objekt má jednu kartu).
- *  „Hľadám“ bez fotky má vlastný vzhľad (veľké emoji kategórie + max. cena), aby bolo jasné, že ide o dopyt. */
-export function ListingCard({ l, seller, cat, onOpen }: { l: Listing; seller?: Seller | null; cat?: BazaarCategory; onOpen: () => void }) {
+/** Kto ponúka, jedným riadkom: podnik menom, človek svojím psom a číslom. */
+export function whoLine(l: Pick<Listing, 'trader' | 'trader_name' | 'seller'>, fallback: string): string {
+  if (l.trader && l.trader_name) return l.trader_name;
+  const w: Who = l.seller;
+  return `${w.dog || w.name || fallback}${w.n != null ? ` #${w.n}` : ''}`;
+}
+
+/** Vzdialenosť po celých km: poloha predajcu je zaokrúhlená, desatina by predstierala presnosť, ktorú nemáme. */
+export const kmOf = (l: Pick<Listing, 'distance_km'>): number | null => (l.distance_km == null ? null : Math.max(1, Math.round(l.distance_km)));
+
+/** Karta ponuky, rovnaká v zozname, na polici JA aj v Uložených (lock §4.1: objekt má jednu kartu).
+ *  „Hľadám“ bez fotky má vlastný vzhľad (kresba kategórie + max. cena), aby bolo jasné, že ide o dopyt. */
+export function ListingCard({ l, cat, onOpen }: { l: Listing; cat?: BazaarCategory; onOpen: () => void }) {
   const { tx } = useBazaarTx();
   const price = useListingPrice();
   const tag = typeTag(l.offer_type, tx);
-  const who = [l.place_label, seller ? `${seller.dog || seller.name}${seller.number != null ? ` #${seller.number}` : ''}` : null].filter(Boolean).join(' · ');
+  const who = [l.place_label, whoLine(l, tx('pack.feed.member', 'Member'))].filter(Boolean).join(' · ');
   const ph = l.photos[0];
   const want = l.offer_type === 'wanted' && !ph;
-  const km = l.distance_km != null && Number.isFinite(l.distance_km) ? (l.distance_km < 10 ? l.distance_km.toFixed(1) : String(Math.round(l.distance_km))) : null;
+  const km = kmOf(l);
   return (
     <button type="button" className="bz-card" onClick={onOpen}>
       <span className={`bz-ph${want ? ' bz-ph--want' : ''}`} style={ph ? { backgroundImage: `url(${sizedUrl(ph, 480)})` } : undefined}>
@@ -131,13 +137,46 @@ export function ListingCard({ l, seller, cat, onOpen }: { l: Listing; seller?: S
       <span className="bz-body">
         <span className="bz-t">{l.title}</span>
         {!want && <span className="bz-price">{price(l)}</span>}
-        {(who || km) && <span className="bz-m">{[who, km ? tx('pack.bazaar.km', '{n} km away', { n: km }) : null].filter(Boolean).join(' · ')}</span>}
+        <span className="bz-m">{[who, km != null ? tx('pack.bazaar.km', '{n} km away', { n: km }) : null].filter(Boolean).join(' · ')}</span>
       </span>
     </button>
   );
 }
 
-export function typeName(types: BazaarOfferType[], id: string, lang: string): string {
-  const x = types.find((t) => t.id === id);
-  return x ? nameOf(x.name, lang) : id;
+/** Prečo ponuka neprešla kontrolou (kód dáva AINUBIS alebo admin). */
+export function whyText(code: ReviewCode | null | undefined, tx: BazaarTx): string {
+  switch (code) {
+    case 'animal': return tx('pack.bazaar.why.animal', 'Animals are not sold or given away in Market.');
+    case 'medicine': return tx('pack.bazaar.why.medicine', 'Medicines do not belong in Market, nor do flea and tick products.');
+    case 'offensive': return tx('pack.bazaar.why.offensive', 'This content does not belong in the pack.');
+    case 'scam': return tx('pack.bazaar.why.scam', 'It looks like a scam.');
+    case 'unrelated': return tx('pack.bazaar.why.unrelated', 'It has nothing to do with dogs or life with them.');
+    case 'spam': return tx('pack.bazaar.why.spam', 'We did not find a real offer in it.');
+    default: return tx('pack.bazaar.why.other', 'It does not follow the rules of Market.');
+  }
+}
+
+/** Stav, ktorý vidí len autor: číta ju AINUBIS · pozrie sa človek · neprešla (s dôvodom) · skrytá. `null` = je vonku. */
+export function reviewNote(l: Pick<Listing, 'review' | 'review_code' | 'needs_human' | 'hidden'>, tx: BazaarTx): { text: string; bad: boolean; why?: string } | null {
+  if (l.hidden) return { text: tx('pack.bazaar.review.hidden', 'The offer is hidden for now. Someone at DOGYPT will look at it.'), bad: true };
+  if (l.review === 'rejected') return { text: tx('pack.bazaar.review.rejected', 'The offer did not pass the check.'), bad: true, why: whyText(l.review_code, tx) };
+  if (l.review === 'pending') return l.needs_human
+    ? { text: tx('pack.bazaar.review.human', 'Someone at DOGYPT will look at this offer first. We will let you know.'), bad: false }
+    : { text: tx('pack.bazaar.review.pending', 'AINUBIS is reading your offer. The pack will see it in a moment.'), bad: false };
+  return null;
+}
+
+/** Chyba servera pri zápise ponuky → veta, ktorá hovorí, čo s tým. */
+export function saveError(e: unknown, tx: BazaarTx): string {
+  const m = String((e as { message?: string } | null)?.message ?? '');
+  if (/^gate$/.test(m)) return tx('pack.bazaar.gate.denied', 'Finish your DOG ID first, then you can offer something.');
+  if (/bad_text/.test(m)) return tx('pack.bazaar.err.text', 'A link, an e-mail or a bank account does not belong in an offer. Agree on the rest in messages.');
+  if (/duplicate/.test(m)) return tx('pack.bazaar.err.duplicate', 'You already have this offer in Market.');
+  if (/rate_limited/.test(m)) return tx('pack.bazaar.err.limit', 'That is enough for today. Try again tomorrow.');
+  if (/too_many/.test(m)) return tx('pack.bazaar.err.tooMany', 'You have 30 live offers. Close one of them first.');
+  if (/photo_required/.test(m)) return tx('pack.bazaar.new.photoNeed', 'Add at least one photo. People want to see the thing.');
+  if (/bad_photo/.test(m)) return tx('pack.bazaar.new.photoErr', 'A photo did not upload. Try again.');
+  if (/bad_price/.test(m)) return tx('pack.bazaar.new.priceBad', 'Enter a valid amount.');
+  if (/bad_place/.test(m)) return tx('pack.bazaar.err.place', 'Pick the town once more.');
+  return guardMessage(e, tx) ?? tx('pack.bazaar.error', 'This did not load. Try again in a moment.');
 }

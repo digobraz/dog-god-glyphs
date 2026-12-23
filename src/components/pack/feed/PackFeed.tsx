@@ -62,7 +62,7 @@ import { QuoteComments } from './QuoteComments';
 import { fetchQuoteComments } from '@/components/pack/trip/tripCommentsData';
 import { FeedMapCard, FEED_MAP_CSS, useMapAdds, type MapAdd } from './FeedMapCard';
 import { FeedBazaarCard, FEED_BAZAAR_CSS } from './FeedBazaarCard';
-import { useBazaarFeed, type BazaarListingWithDistance } from '@/lib/bazaar/bazaarData';
+import { useBazaarFeed, type BazaarListing } from '@/lib/bazaar/bazaarData';
 import { postTopics, SNIFFER_TAG } from './postTags';
 import { SnifferShelf, SnifferBanner, SnifferEmpty, FEED_SNIFFER_CSS, type SnifferInfo } from './FeedSniffer';
 import { FeedTopics, FEED_TOPICS_CSS } from './FeedTopics';
@@ -176,7 +176,7 @@ type Item =
   | { k: 'scroll'; z: DemoScroll }
   | { k: 'post'; p: PostIt }
   | { k: 'map'; a: MapAdd }
-  | { k: 'bazaar'; l: BazaarListingWithDistance }
+  | { k: 'bazaar'; l: BazaarListing }
   | { k: 'story' }
   | { k: 'sniffer' }
   | { k: 'vizia' }
@@ -196,8 +196,8 @@ function keyTarget(it: Item, quoteId: number, trips: Array<{ trail: { id: string
   }
 }
 
-/** BAZAAR (12. 12. 2026): inzerát s `show_in_feed` ako karta so štítkom. STROP: najviac 1 z 5 položiek (5., 10., 15. …), aby feed nebol katalóg. */
-function withBazaar(base: Item[], bz: BazaarListingWithDistance[]): Item[] {
+/** MARKET (12. 12. 2026): ponuka ako karta so štítkom. STROP: najviac 1 z 5 položiek (5., 10., 15. …), aby feed nebol katalóg. */
+function withBazaar(base: Item[], bz: BazaarListing[]): Item[] {
   if (!bz.length) return base;
   const out: Item[] = [];
   let b = 0;

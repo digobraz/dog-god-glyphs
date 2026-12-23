@@ -9,15 +9,16 @@
 // globálny store) — nie duplikát, len druhý kanál pre iný typ udalosti.
 export type MessagingOpenEvent =
   | { mode: 'inbox' }
-  | { mode: 'thread'; convId: string; backCloses?: boolean };
+  | { mode: 'thread'; convId: string; backCloses?: boolean; draft?: string };
 
 type Listener = (ev: MessagingOpenEvent) => void;
 const listeners = new Set<Listener>();
 
 /** `backCloses` — šípka späť vo vlákne zavrie celý overlay namiesto prechodu do SPRÁV.
- *  SNIFFER (Matej 26. 9.: „bod 2 sa vráti do snifferu nie do správ"). */
-export function emitOpenThread(convId: string, opts?: { backCloses?: boolean }): void {
-  listeners.forEach((l) => l({ mode: 'thread', convId, backCloses: opts?.backCloses }));
+ *  SNIFFER (Matej 26. 9.: „bod 2 sa vráti do snifferu nie do správ").
+ *  `draft` — začiatok správy v písacom poli (Market: o ktorú ponuku ide). Neodošle sa, človek ho dopíše alebo zmaže. */
+export function emitOpenThread(convId: string, opts?: { backCloses?: boolean; draft?: string }): void {
+  listeners.forEach((l) => l({ mode: 'thread', convId, backCloses: opts?.backCloses, draft: opts?.draft }));
 }
 
 export function emitOpenInbox(): void {

@@ -225,7 +225,6 @@ const PackDangerCountry = lazyPack(() => import("@/components/pack/sos/danger/Pa
 const PackDangerCase = lazyPack(() => import("@/components/pack/sos/danger/PackDangerCase")); // kôš 2
 const PackDangerPoster = lazyPack(() => import("@/components/pack/sos/danger/PackDangerPoster")); // kôš 3
 const BazaarListingPage = lazyPack(() => import("@/components/pack/bazaar/BazaarListing")); // kôš 2 — detail inzerátu BAZAAR (12. 12. 2026, len DEV)
-const BazaarBranchPage = lazyPack(() => import("@/components/pack/bazaar/BazaarBranch")); // kôš 2 — profil pobočky BAZAAR
 const BazaarNew = lazyPack(() => import("@/components/pack/bazaar/BazaarNew")); // kôš 3 — sprievodca „Pridať ponuku“
 const PackKlinika = lazyPack(() => import("@/components/pack/klinika/PackKlinika")); // kôš 2 — profil kliniky
 const PackPlace = lazyPack(() => import("@/components/pack/miesto/PackPlace")); // kôš 2 — profil miesta (parkovisko, unikát), 23. 11. 2026
@@ -856,9 +855,8 @@ const App = () => (
               {VET_ER_ON && <Route path="/pack/klinika/:cid" element={<PackKlinika />} />}
               {/* PROFIL MIESTA — parkovisko a unikát z mapy; kôš 2 POZERÁM SA, rovnaká kostra ako profil kliniky. */}
               {APP_NEW && <Route path="/pack/miesto/:id" element={<PackPlace />} />}
-              {/* BAZAAR (12. 12. 2026) — len DEV (`BAZAAR_ON`). Statické segmenty (`new`, `branch/:id`) vyhrávajú nad `:id`. */}
+              {/* MARKET (12. 12. 2026) — za `BAZAAR_ON`. Statický segment `new` vyhráva nad `:id`. */}
               {BAZAAR_ON && <Route path="/pack/bazaar/new" element={<BazaarNew />} />}
-              {BAZAAR_ON && <Route path="/pack/bazaar/branch/:id" element={<BazaarBranchPage />} />}
               {BAZAAR_ON && <Route path="/pack/bazaar/:id" element={<BazaarListingPage />} />}
               {VIZIA_ON && <Route path="/pack/staviame" element={<PackVizia />} />}
               {APP_NEW && <Route path="/pack/sos/karticka" element={<PackSosCard />} />}

@@ -161,13 +161,15 @@ const REPORT_REASONS: Array<{ id: ReportReason; labelKey: string }> = [
   { id: 'other', labelKey: 'pack.msg.reportReasonOther' },
 ];
 
-export function Thread({ convId, onClose, onOpenTrip }: {
+export function Thread({ convId, draft, onClose, onOpenTrip }: {
   convId: string;
+  /** Predvyplnený začiatok správy (Market: ku ktorej ponuke píšem). */
+  draft?: string;
   onClose: () => void;
   onOpenTrip?: (tripId: string) => void;
 }) {
   const [conv, setConv] = useState<Conversation | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(draft ?? '');
   const [sendErr, setSendErr] = useState<string | null>(null);
   // moderácia (#54): 'menu' = voľby, 'report' = výber dôvodu, 'sent' = potvrdenie
   const [modView, setModView] = useState<null | 'menu' | 'report' | 'sent'>(null);

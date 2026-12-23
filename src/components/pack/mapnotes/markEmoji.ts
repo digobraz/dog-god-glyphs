@@ -305,12 +305,6 @@ export function eventEmoji(kind: EventKind): string {
 export const WISH_EMOJI = '🎯';
 export const WISH_RIM = EVENT_RIM;
 
-// ── BAZAAR (12. 12. 2026) — vrstva mapy VON, zadanie `plany/bazaar-2026-12-12.md` ───────────────────────────
-// 🎁 darujem · 🏷️ ostatné inzeráty · 🏪 pobočka. Mapa hovorí emoji (výnimka z ikonkového locku). Lem = `EVENT_RIM`: modrá nesie
-// „stretnutie" (dohodnúť sa s niekým), čo obchod v svorke je; od podujatí ho odlíši emoji. Emoji 1.0 / 5.0, všetky štandardné.
-// 🚩 Na odsúhlasenie Matejom (nová značka na mape).
-export const BAZAAR_EMOJI = { gift: '🎁', listing: '🏷️', branch: '🏪' } as const;
-export function bazaarEmoji(offerType: string, sellerKind: string): string {
-  if (sellerKind === 'branch') return BAZAAR_EMOJI.branch;
-  return offerType === 'gift' ? BAZAAR_EMOJI.gift : BAZAAR_EMOJI.listing;
-}
+// ── MARKET (12. 12. 2026, kresby 23. 12.) — vrstva mapy VON. Emoji 🎁 🏷️ 🏪 zanikli (Matej 13. 12.: *„na mape budu len naše samolepky“*):
+// v kruhu stojí kresba kategórie z kitu (`BazaarMarkers`). Lem = mapová modrá: nesie „stretnutie“ (dohodnúť sa s niekým zo svorky).
+export const MARKET_RIM = EVENT_RIM;

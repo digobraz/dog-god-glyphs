@@ -1,4 +1,4 @@
-// BAZAAR — ROVINA vo VON (12. 12. 2026): Občania / Pobočky, hľadanie „Čo zháňaš?“, filter územia, chipy typov a kategórií,
+// MARKET — ROVINA vo VON (12. 12. 2026): hľadanie „Čo zháňaš?“, filter územia, chipy typov a kategórií,
 // mriežka kariet, prázdny stav. Žije v paneli `PackMap` vedľa rovín VÝLETY a PODUJATIA (lock architektura-pack §2.1 + §8.1:
 // obchod = vrstva, nie tab; iný obsah sa prepína HORE). Filtre a výsledky sú v zdieľanom stave (`bazaarData`), takže mapová
 // vrstva (`BazaarMarkers`) kreslí presne tie isté inzeráty, ktoré vidno v zozname.
@@ -9,7 +9,7 @@ import { SearchMark, SysIcon } from '@/components/pack/SysIcon';
 import { useFeedPos } from '@/components/pack/feed/feedData';
 import { PF_FIELD_CSS, PACK_THEME as T } from '@/components/pack/packTheme';
 import {
-  RADII, categoriesFor, nameOf, widerScope, useBazaarBrowseLoader, useBazaarCatalog, useBrowseResults, useBrowseState, useSellers,
+  INIT, RADII, categoriesFor, nameOf, widerScope, useBazaarBrowseLoader, useBazaarCatalog, useBrowseResults, useBrowseState,
 } from '@/lib/bazaar/bazaarData';
 import { BAZAAR_CSS, Chip, ListingCard, MarketGlyph, useBazaarTx } from './bazaarUi';
 
@@ -25,7 +25,6 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
   useEffect(() => { let on = true; void supabase.auth.getSession().then(({ data }) => { if (on) setGuest(!data.session); }); return () => { on = false; }; }, []);
   useBazaarBrowseLoader(active, pos);
   const res = useBrowseResults();
-  const sellers = useSellers(res.items.map((l) => l.owner_id));
 
   const wider = !res.loading && !res.error && res.items.length === 0 ? widerScope(s) : null;
   const widerLabel = wider?.scope === 'country' ? tx('pack.bazaar.allSk', 'All of Slovakia') : wider ? tx('pack.bazaar.radius', '{n} km', { n: wider.km }) : '';
@@ -49,7 +48,7 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
           {[0, 1, 2, 3].map((i) => <div key={i} className="pk-skel bz-skel" />)}
         </div>
       )}
-      {res.error && guest && (
+      {guest && !res.loading && res.items.length === 0 && (
         <div className="bz-empty">
           <button type="button" className="pk-b3 pk-b3--lapis" style={{ height: 48, padding: '0 16px' }}
             onClick={() => navigate(`/login?return=${encodeURIComponent(window.location.pathname + window.location.search)}`)}>
@@ -58,11 +57,12 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
         </div>
       )}
       {res.error && !guest && <p className="bz-note bz-note--bad" role="alert">{tx('pack.bazaar.error', 'This did not load. Try again in a moment.')}</p>}
-      {!res.loading && !res.error && res.items.length === 0 && (
+      {!guest && !res.loading && !res.error && res.items.length === 0 && (
         <div className="bz-empty">
           <b>{tx('pack.bazaar.empty.title', 'Nothing here yet')}</b>
           <p>{tx('pack.bazaar.empty.text', 'Try a wider area, or be the first to offer something to the pack.')}</p>
           {wider && <button type="button" className="pk-b3 pk-b3--paper" style={{ maxWidth: 280 }} onClick={() => set(wider)}>{tx('pack.bazaar.widen', 'Widen to {x}', { x: widerLabel })}</button>}
+          {!wider && (s.scope !== 'all' || s.typeId || s.q.trim()) && <button type="button" className="pk-b3 pk-b3--paper" style={{ maxWidth: 280 }} onClick={() => set(INIT)}>{tx('pack.bazaar.reset', 'Reset')}</button>}
           <button type="button" className="pk-b3 pk-b3--lapis" style={{ maxWidth: 280 }} onClick={() => navigate(`/pack/bazaar/new?wanted=1${s.q.trim() ? `&q=${encodeURIComponent(s.q.trim())}` : ''}`)}>
             {tx('pack.bazaar.wantAdd', 'Add what you are looking for')}
           </button>
@@ -71,8 +71,7 @@ export function BazaarBrowse({ active = true, wide = false }: { active?: boolean
       {res.items.length > 0 && (
         <div className={`bz-grid${wide ? ' bz-grid--wide' : ''}`}>
           {res.items.map((l) => (
-            <ListingCard key={l.id} l={l} seller={sellers.get(l.owner_id) ?? null} cat={categories.find((c) => c.id === l.category_id)}
-              onOpen={() => navigate(`/pack/bazaar/${l.id}`)} />
+            <ListingCard key={l.id} l={l} cat={categories.find((c) => c.id === l.category_id)} onOpen={() => navigate(`/pack/bazaar/${l.id}`)} />
           ))}
         </div>
       )}
@@ -94,12 +93,12 @@ export function BazaarFilterRows() {
       <div className="bz-row" role="group" aria-label={tx('pack.bazaar.area', 'Area')}>
         {!pos && canAsk && <Chip onClick={ask}><SysIcon name="poloha" size={16} />{tx('pack.bazaar.useLocation', 'Use my location')}</Chip>}
         {pos && RADII.map((km) => (
-          <Chip key={km} on={s.scope === 'radius' && s.km === km} onClick={() => set({ scope: 'radius', km })}>
+          <Chip key={km} on={s.scope === 'radius' && s.km === km} onClick={() => set(s.scope === 'radius' && s.km === km ? { scope: 'all' } : { scope: 'radius', km })}>
             {tx('pack.bazaar.radius', '{n} km', { n: km })}
           </Chip>
         ))}
         {(['SK', 'CZ'] as const).map((c) => (
-          <Chip key={c} on={s.scope === 'country' && s.country === c} onClick={() => set({ scope: 'country', country: c })}>
+          <Chip key={c} on={s.scope === 'country' && s.country === c} onClick={() => set(s.scope === 'country' && s.country === c ? { scope: 'all' } : { scope: 'country', country: c })}>
             {c === 'SK' ? tx('pack.bazaar.allSk', 'All of Slovakia') : tx('pack.bazaar.cz', 'Czechia')}
           </Chip>
         ))}
@@ -124,7 +123,7 @@ export function BazaarFilterRows() {
       )}
       <div className="bz-row" role="group" aria-label={tx('pack.bazaar.sort', 'Sort')}>
         <Chip on={s.sort === 'new'} onClick={() => set({ sort: 'new' })}>{tx('pack.bazaar.sort.new', 'Newest')}</Chip>
-        <Chip on={s.sort === 'near'} disabled={!pos} onClick={() => set({ sort: 'near', scope: 'radius' })}>{tx('pack.bazaar.sort.near', 'Nearest')}</Chip>
+        <Chip on={s.sort === 'near'} disabled={!pos} onClick={() => set({ sort: 'near' })}>{tx('pack.bazaar.sort.near', 'Nearest')}</Chip>
         <Chip on={s.sort === 'cheap'} onClick={() => set({ sort: 'cheap' })}>{tx('pack.bazaar.sort.cheap', 'Cheapest')}</Chip>
       </div>
     </>
@@ -143,7 +142,7 @@ export function BazaarFilterSheet({ onDone }: { onDone: () => void }) {
         <div className="bz"><BazaarFilterRows /></div>
       </div>
       <div className="trp-msheet-foot">
-        <button type="button" className="trp-msheet-clear pk-b3 pk-b3--paper" onClick={() => set({ typeId: null, categoryId: null, sort: 'new', scope: 'radius', km: 20, q: '' })}>{tx('pack.bazaar.reset', 'Reset')}</button>
+        <button type="button" className="trp-msheet-clear pk-b3 pk-b3--paper" onClick={() => set(INIT)}>{tx('pack.bazaar.reset', 'Reset')}</button>
         <button type="button" className="trp-msheet-show pk-b3 pk-b3--lapis" onClick={onDone}>{tx('pack.bazaar.showN', 'Show {n}', { n: res.items.length })}</button>
       </div>
     </>

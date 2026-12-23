@@ -203,8 +203,9 @@ export function PackSettings({ bare = false, after }: { bare?: boolean; after?: 
   };
 
   // Skupiny pushov (Matej 23. 11. 2026, nákres `plany/nakresy/push-vypinace-2026-11-23/`): jeden vypínač
-  // zapisuje DVA kanály `send-push` naraz — Ľudia = správy + SNIFFER zhoda, Výlety a podujatia = oba druhy z `notify-push`.
-  const PUSH_GROUPS = { people: ['notif_messages', 'notif_sniffer'], tripev: ['notif_trips', 'notif_events'] } as const;
+  // zapisuje viac kanálov `send-push` naraz — Ľudia = správy + SNIFFER zhoda + Market (komentáre a stav mojich ponúk, 23. 12. 2026),
+  // Výlety a podujatia = oba druhy z `notify-push`.
+  const PUSH_GROUPS = { people: ['notif_messages', 'notif_sniffer', 'notif_market'], tripev: ['notif_trips', 'notif_events'] } as const;
   const [grpOn, setGrpOn] = useState<Record<keyof typeof PUSH_GROUPS, boolean>>({ people: true, tripev: true });
   useEffect(() => {
     void readHuman().then(({ human }) => {

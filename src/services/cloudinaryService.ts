@@ -115,6 +115,11 @@ export const uploadPackTripPhoto = (blob: Blob, slug: string, index: number) =>
 export const uploadPlacePhoto = (blob: Blob, userId: string, stamp: string) =>
   uploadBlob(blob, `places/${userId}`, stamp);
 
+// Fotka PONUKY v Markete (23. 12. 2026) — `market/<userId>/<stamp>`. Server (`bazaar_save`) inú adresu než vlastný priečinok neprijme,
+// zmazanie ponuky aj účtu ju z Cloudinary zmaže (`cloudinary-destroy`, `purge-accounts`).
+export const uploadMarketPhoto = (blob: Blob, userId: string, stamp: string) =>
+  uploadBlob(blob, `market/${userId}`, stamp);
+
 // Fotka priložená k zápisu do denníka psa (KROK 5, `components/pack/diary/`).
 // ⚠️ Priečinok je `dog-diary/<dogId>`, NIE `dogs/<...>` — `dogs/` nesie profilové fotky
 //    z heroflow (`cloudinary_main_url`) a zhoda `public_id` by ich prepísala. Fotka denníka

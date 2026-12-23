@@ -44,6 +44,7 @@ import { resetKomnaty, ukazPrehlad } from '@/components/pack/PackKomnaty';
 import { KOMNATY_ON } from '@/lib/env';
 import { STORIES_ON, ALBUMS_ON, APP_NEW, BAZAAR_ON } from '@/lib/packFlags';
 import { BazaarMine } from '@/components/pack/bazaar/BazaarMine';
+import { listListings, type BazaarListing } from '@/lib/bazaar/api';
 import { BrandIcon } from '@/components/pack/BrandIcon';
 import { BonesSheet } from '@/components/pack/BonesSheet';
 import { TripShareSheet, type TripShareData } from '@/components/pack/trip/TripShareSheet';
@@ -213,12 +214,12 @@ export default function PackMe() {
   }, []);
 
   // ── ULOŽENÉ (zámok): 🔖 z feedu. Príspevky = `post_marks`, výlety a citáty = `feed_marks` (`trip:` / `quote:`),
-  // zvitky = `useSaved()`. Príbeh AINUBISa = `story:hekthor`. Mapové značky (`map:`) sa neukladajú: karta na mape ☆ nemá, uložiť sa dá len lajk. RLS: každý číta len svoje riadky.
+  // zvitky = `useSaved()`. Príbeh AINUBISa = `story:hekthor`. Ponuky Marketu = `bazaar:<id>` (23. 12. 2026, dovtedy sa uložená ponuka nikde neukázala). Mapové značky (`map:`) sa neukladajú: karta na mape ☆ nemá, uložiť sa dá len lajk. RLS: každý číta len svoje riadky.
   const reads = useReads();
   const demoScrolls = useDemoScrolls();
   // Cudzí uložený príspevok nesie autora (`who`) z `get_feed_post` — ten istý zdroj ako otvorenie vo FEEDe.
   type Who = { name: string; avatar: string | null; ownerN: number | null };
-  const [savedRows, setSavedRows] = useState<{ posts: Array<{ p: MePost; at: string; mine: boolean; who?: Who }>; marks: Array<{ target: string; at: string }> } | null>(null);
+  const [savedRows, setSavedRows] = useState<{ posts: Array<{ p: MePost; at: string; mine: boolean; who?: Who }>; marks: Array<{ target: string; at: string }>; market?: BazaarListing[] } | null>(null);
   const [savedReading, setSavedReading] = useState<{ p: MePost; mine: boolean; who?: Who } | null>(null);
   const [savedQuote, setSavedQuote] = useState<FeedQuote | null>(null);
   const [savedStory, setSavedStory] = useState(false);
@@ -275,7 +276,11 @@ export default function PackMe() {
         };
         return [{ p, at: r.at, mine: mineP, who: mineP ? undefined : whoById.get(r.post_id) ?? undefined }];
       });
-      if (alive) setSavedRows({ posts, marks: (fm.data ?? []) as Array<{ target: string; at: string }> });
+      const marks = (fm.data ?? []) as Array<{ target: string; at: string }>;
+      // Ponuky Marketu: server vráti len tie, ktoré ešte žijú (predaná alebo skončená z police sama zmizne).
+      const offers = BAZAAR_ON ? marks.filter((m) => m.target.startsWith('bazaar:')).map((m) => m.target.slice(7)) : [];
+      const market = offers.length ? await listListings({ ids: offers, limit: 200 }).catch(() => []) : [];
+      if (alive) setSavedRows({ posts, marks, market });
     })().catch(() => { if (alive) setSavedRows({ posts: [], marks: [] }); });
     return () => { alive = false; };
   }, [uid, tab]);
@@ -285,6 +290,7 @@ export default function PackMe() {
     | { k: 'story'; at: string }
     | { k: 'trip'; at: string; tr: HeroTrail }
     | { k: 'quote'; at: string; q: FeedQuote }
+    | { k: 'market'; at: string; l: BazaarListing }
     | { k: 'scroll'; at: string; z: DemoScroll };
   const savedItems = useMemo<SavedItem[]>(() => {
     if (!savedRows) return [];
@@ -297,6 +303,9 @@ export default function PackMe() {
       } else if (m.target.startsWith('quote:')) {
         const q = FEED_QUOTES.find((x) => String(x.id) === m.target.slice(6));
         if (q) out.push({ k: 'quote', at: m.at, q });
+      } else if (m.target.startsWith('bazaar:')) {
+        const l = savedRows.market?.find((x) => x.id === m.target.slice(7));
+        if (l) out.push({ k: 'market', at: m.at, l });
       } else if (m.target === 'story:hekthor') {
         out.push({ k: 'story', at: m.at });
       }
@@ -688,6 +697,13 @@ export default function PackMe() {
                         <span className="cap">{feedQuoteText(it.q, lang)}</span>
                       </button>
                     );
+                    case 'market': return (
+                      <button key={`b${it.l.id}`} type="button" onClick={() => navigate(`/pack/bazaar/${it.l.id}`)}>
+                        {it.l.photos[0] && <img src={sizedUrl(it.l.photos[0], 320)} alt="" loading="lazy" />}
+                        <span className="me-tag">{tx('pack.bazaar.title', 'Market')}</span>
+                        <span className="cap">{it.l.title}</span>
+                      </button>
+                    );
                     case 'story': return (
                       <button key="story" type="button" onClick={() => setSavedStory(true)}>
                         <img src="/videos/WHO_IS_HEKTHOR.webp" alt="" loading="lazy" />
@@ -711,7 +727,7 @@ export default function PackMe() {
           )}
         </div>
       </section>
-      {/* BAZAAR (12. 12. 2026, len DEV): polica „Moje ponuky“ + moja pobočka — profil ostáva ten istý, pribudla karta pod ním. */}
+      {/* MARKET (12. 12. 2026): polica „Moje ponuky“ — profil ostáva ten istý, pribudla karta pod ním. */}
       {BAZAAR_ON && <BazaarMine />}
       {aboutDev && <DevotionSheet devotion={devotion} onClose={() => setAboutDev(false)} />}
       {todayOpen && <DevotionToday onClose={() => setTodayOpen(false)} />}

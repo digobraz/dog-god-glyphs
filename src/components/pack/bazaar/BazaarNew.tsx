@@ -3,9 +3,10 @@
 // 13. 12. 2026 (Matej): TRI kroky — 1 typ (+ kto ponúka) → 2 kategória → 3 fotky, názov, popis, cena, stav a poloha NA JEDNEJ obrazovke
 // so scrollom a Zverejniť. Krok „ukázať vo FEEDe“ aj odkaz na web zanikli: ponuka ide do FEEDu automaticky.
 // Progres = `FlowBar` z krstu (*„zosúladme prvky a nemajme furt nové“*), nie vlastný pruh.
-// Bez 100 % DOG ID (`canPost()`) namiesto sprievodcu pozvánka dokončiť DOG ID (DB to vynúti aj tak — RLS `bazaar_can_post()`).
+// Bez hotového DOG ID namiesto sprievodcu pozvánka dokončiť ho (`useGate`; server to vynúti aj tak, `bazaar_gate()`).
+// 23. 12. 2026 (pred ostrou): „Predávaš ako“ súkromná osoba / podnikateľ (povinné zo zákona, bez predvoľby) · po zverejnení ponuku
+// prečíta AINUBIS a obrazovka ukáže, ako dopadla · fotky sa pri úprave a v koncepte nestrácajú · mesto bez ulice.
 // 🔴 Rozrobený text sa drží v IndexedDB (`bigStore`), nikdy v localStorage; fotky sa nahrávajú hneď a v koncepte je len ich adresa.
-import { marketUrl } from '@/lib/bazaar/marketUrl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PackTopRow } from '@/components/pack/PackTopRow';
@@ -14,7 +15,8 @@ import { SosStyles } from '@/components/pack/sos/sosShared';
 import { SysIcon } from '@/components/pack/SysIcon';
 import { PLACE_FORM_CSS } from '@/components/pack/mapnotes/PlacePhotoSlots';
 import { DEV_NOAUTH } from '@/components/pack/mapnotes/devMockNotes';
-import { uploadPlaceFile } from '@/components/geo/placePosts';
+import { compressFile } from '@/lib/photoIntake';
+import { uploadMarketPhoto } from '@/services/cloudinaryService';
 import { useFeedPos } from '@/components/pack/feed/feedData';
 import { FONT_TITLE, FONT_UI, PACK_BOX, PACK_R, PACK_SPACE as S, PACK_TEXT, PACK_THEME as T, PF_FIELD_CSS, PROGRESS_CSS } from '@/components/pack/packTheme';
 import { LAPIS, PICK_INK } from '@/components/pack/navGoldSkin';
@@ -24,16 +26,17 @@ import { fpBarCss } from '@/components/screens/flowP3dSkin';
 import { bigDel, bigGet, bigSet } from '@/lib/bigStore';
 import { getSessionUser } from '@/lib/sharedFetch';
 import { MAPY_API_KEY, MAPY_BASE } from '@/lib/env';
-import { useToast } from '@/hooks/use-toast';
 import {
-  MAX_PHOTOS, bazaarApi, categoriesFor, defaultPriceMode, nameOf, useBazaarCatalog, useCanPost, useListing,
-  type BazaarBranch, type BazaarListingInput, type PriceMode,
+  MAX_PHOTOS, bazaarApi, categoriesFor, defaultPriceMode, nameOf, needsPhoto, useBazaarCatalog, useGate, useListing, useReviewWatch,
+  type BazaarListing, type BazaarListingInput, type PriceMode,
 } from '@/lib/bazaar/bazaarData';
-import { BAZAAR_CSS, Chip, MarketGlyph, useBazaarTx, useListingPrice } from './bazaarUi';
+import { marketUrl } from '@/lib/bazaar/marketUrl';
+import { BAZAAR_CSS, Chip, MarketGlyph, reviewNote, saveError, useBazaarTx, useListingPrice } from './bazaarUi';
 import { shareOut } from '@/components/pack/feed/feedShare';
-import type { BazaarListing } from '@/lib/bazaar/bazaarData';
 
 const DRAFT_KEY = 'bazaar-draft-v1';
+/** Ako človek predával naposledy ('0' súkromne, '1' podnik) + názov podniku: druhá ponuka sa na to isté nepýta znova. */
+const TRADER_KEY = 'bazaar-trader-v1';
 const STEPS = ['type', 'category', 'details'] as const;
 type Step = (typeof STEPS)[number];
 const CONDITIONS = ['like_new', 'good', 'worn'] as const;
@@ -42,9 +45,16 @@ interface Place { label: string; lat: number; lng: number; country: string | nul
 interface Draft {
   typeId: string | null; categoryId: string | null; title: string; description: string; photos: string[];
   priceText: string; priceMode: PriceMode | null; condition: string | null; place: Place | null;
-  showInFeed: boolean; webUrl: string; asBranch: boolean;
+  /** `null` = ešte nevybral; bez výberu sa nezverejní. */
+  trader: boolean | null; traderName: string;
 }
-const EMPTY: Draft = { typeId: null, categoryId: null, title: '', description: '', photos: [], priceText: '', priceMode: null, condition: null, place: null, showInFeed: true, webUrl: '', asBranch: false };
+const EMPTY: Draft = { typeId: null, categoryId: null, title: '', description: '', photos: [], priceText: '', priceMode: null, condition: null, place: null, trader: null, traderName: '' };
+const lastTrader = (): Pick<Draft, 'trader' | 'traderName'> => {
+  try {
+    const v = localStorage.getItem(TRADER_KEY);
+    return v ? { trader: v[0] === '1', traderName: v.slice(1) } : { trader: null, traderName: '' };
+  } catch { return { trader: null, traderName: '' }; }
+};
 
 // ⚠️ JS template literal — spätný apostrof v komentári ho ukončí (`npm run check:css`).
 const CSS = `
@@ -80,10 +90,14 @@ html.papyrus3d .bzn-tile.on,html.papyrus3d .bzn-row.on{background:color-mix(in s
 ${fpBarCss('html.papyrus3d .bzn-col')}
 `;
 
-// ── FOTKY: nahrávajú sa hneď (ako pri zápise miesta), max 6 ─────────────────────────────────────────────────
+// ── FOTKY: nahrávajú sa hneď do vlastného priečinka `market/<uid>/` (server inú adresu neprijme), max 6 ──────────
+async function uploadMarketFile(file: File, uid: string): Promise<string> {
+  const { blob } = await compressFile(file);
+  return (await uploadMarketPhoto(blob, uid, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`)).secureUrl;
+}
 type Slot = { preview: string; url: string | null; busy: boolean };
-function usePhotos(initial: string[]) {
-  const [slots, setSlots] = useState<Slot[]>(() => initial.map((u) => ({ preview: u, url: u, busy: false })));
+function usePhotos() {
+  const [slots, setSlots] = useState<Slot[]>([]);
   const [error, setError] = useState(false);
   const ref = useRef(slots); ref.current = slots;
   useEffect(() => () => ref.current.forEach((p) => { if (p.preview.startsWith('blob:')) URL.revokeObjectURL(p.preview); }), []);
@@ -101,13 +115,15 @@ function usePhotos(initial: string[]) {
       const preview = URL.createObjectURL(f);
       if (!uid) { setSlots((p) => [...p, { preview, url: preview, busy: false }]); continue; }
       setSlots((p) => [...p, { preview, url: null, busy: true }]);
-      uploadPlaceFile(f, uid)
+      uploadMarketFile(f, uid)
         .then((url) => setSlots((p) => p.map((x) => (x.preview === preview ? { ...x, url, busy: false } : x))))
         .catch(() => { setSlots((p) => p.filter((x) => x.preview !== preview)); setError(true); });
     }
   };
   const remove = (preview: string) => setSlots((p) => p.filter((x) => x.preview !== preview));
-  return { slots, add, remove, error, busy: slots.some((x) => x.busy), urls: slots.filter((x) => x.url && !x.url.startsWith('blob:')).map((x) => x.url as string) };
+  // Upravovaná ponuka aj koncept prídu až po prvom vykreslení: fotky sa vkladajú sem, inak by ich uloženie zmazalo.
+  const load = useCallback((urls: string[]) => setSlots(urls.map((u) => ({ preview: u, url: u, busy: false }))), []);
+  return { slots, add, remove, load, error, busy: slots.some((x) => x.busy), urls: slots.filter((x) => x.url && !x.url.startsWith('blob:')).map((x) => x.url as string) };
 }
 
 // ── POLOHA: hľadanie miesta (Mapy.com suggest — 4. kópia toho istého volania, viď PlaceSearch.tsx) ────────────
@@ -126,7 +142,7 @@ function useSuggest(q: string, lang: string, skip: string) {
     if (query.length < 2 || query === skip) { setItems([]); return; }
     const h = window.setTimeout(async () => {
       try {
-        const res = await fetch(`${MAPY_BASE}/v1/suggest?query=${encodeURIComponent(query)}&lang=${encodeURIComponent(lang)}&limit=5&type=regional.municipality&type=regional.address&apikey=${MAPY_API_KEY}`);
+        const res = await fetch(`${MAPY_BASE}/v1/suggest?query=${encodeURIComponent(query)}&lang=${encodeURIComponent(lang)}&limit=5&type=regional.municipality&type=regional.municipality_part&apikey=${MAPY_API_KEY}`);
         const data = await res.json() as { items?: MapyItem[] };
         setItems((data.items || []).map(toSug).filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng)));
       } catch { setItems([]); }
@@ -141,8 +157,10 @@ async function reverse(lat: number, lng: number, lang: string): Promise<Place> {
     const data = await res.json() as { items?: MapyItem[] };
     const it = data.items?.[0];
     const s = it ? toSug(it) : null;
-    const town = it?.regionalStructure?.find((r) => r.type === 'regional.municipality')?.name;
-    return { label: town || s?.name || '', lat, lng, country: s?.country ?? null, region: s?.region ?? null };
+    // Len obec a jej časť, nikdy ulica (veta pri poli to sľubuje).
+    const part = (type: string) => it?.regionalStructure?.find((r) => r.type === type)?.name;
+    const town = part('regional.municipality'), quarter = part('regional.municipality_part');
+    return { label: [quarter !== town ? quarter : null, town].filter(Boolean).join(', '), lat, lng, country: s?.country ?? null, region: s?.region ?? null };
   } catch { return { label: '', lat, lng, country: null, region: null }; }
 }
 
@@ -151,8 +169,7 @@ export default function BazaarNew() {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
   const editId = sp.get('edit');
-  const { toast } = useToast();
-  const canPost = useCanPost(!editId);
+  const { gate, failed: gateFailed, retry: gateRetry } = useGate(!editId);
   const { types, categories, ready } = useBazaarCatalog();
   const { l: editing, loading: editLoading } = useListing(editId ?? undefined);
   const { pos, canAsk, ask } = useFeedPos();
@@ -160,7 +177,6 @@ export default function BazaarNew() {
   const [d, setD] = useState<Draft>(EMPTY);
   const [step, setStep] = useState<Step>('type');
   const [hydrated, setHydrated] = useState(false);
-  const [myBranch, setMyBranch] = useState<BazaarBranch | null>(null);
   const [placeQ, setPlaceQ] = useState('');
   const [pickOpen, setPickOpen] = useState<null | 'type' | 'category'>(null);
   const [saving, setSaving] = useState(false);
@@ -170,7 +186,8 @@ export default function BazaarNew() {
   const qParam = sp.get('q') ?? '';
   const wantedApplied = useRef(false);
   const [err, setErr] = useState<string | null>(null);
-  const photos = usePhotos(editing?.photos ?? []);
+  const photos = usePhotos();
+  const loadPhotos = photos.load;
   const fileRef = useRef<HTMLInputElement>(null);
   const hydratedFor = useRef<string | null>(null);
 
@@ -183,16 +200,22 @@ export default function BazaarNew() {
         typeId: editing.offer_type, categoryId: editing.category_id, title: editing.title, description: editing.description ?? '', photos: editing.photos,
         priceText: editing.price_cents != null ? String(editing.price_cents / 100) : '', priceMode: editing.price_mode, condition: editing.condition,
         place: editing.lat != null && editing.lng != null ? { label: editing.place_label ?? '', lat: editing.lat, lng: editing.lng, country: editing.country, region: editing.region } : null,
-        showInFeed: editing.show_in_feed, webUrl: editing.web_url ?? '', asBranch: editing.seller_kind === 'branch',
+        trader: editing.trader, traderName: editing.trader_name ?? '',
       });
+      loadPhotos(editing.photos); setPlaceQ([editing.place_label, editing.country].filter(Boolean).join(', '));
       setStep('details'); setHydrated(true);
       return;
     }
     if (hydratedFor.current) return;
     hydratedFor.current = 'draft';
-    void bigGet<Draft>(DRAFT_KEY).then((v) => { if (v) setD({ ...EMPTY, ...v, photos: [] }); setHydrated(true); });
-  }, [editId, editing]);
-  useEffect(() => { void bazaarApi.branch().then(setMyBranch).catch(() => {}); }, []);
+    void bigGet<Draft>(DRAFT_KEY).then((v) => {
+      const last = lastTrader();
+      setD({ ...EMPTY, ...v, photos: [], trader: v?.trader ?? last.trader, traderName: v?.traderName || last.traderName });
+      if (v?.photos?.length) loadPhotos(v.photos.filter((u) => u.includes('/market/')));   // koncept spred 23. 12. mal iný priečinok
+      if (v?.place) setPlaceQ([v.place.label, v.place.country].filter(Boolean).join(', '));
+      setHydrated(true);
+    }).catch(() => setHydrated(true));
+  }, [editId, editing, loadPhotos]);
   // Ukladá sa len text a voľby; adresy fotiek ide z `photos.urls` (už nahraté), blob náhľady nikdy.
   useEffect(() => {
     if (!hydrated || editId) return;
@@ -221,13 +244,21 @@ export default function BazaarNew() {
     setStep(STEPS[idx - 1]);
   };
   const priceCents = d.priceText.trim() ? Math.round(Number(d.priceText.replace(',', '.')) * 100) : null;
-  const priceBad = priceCents != null && (!Number.isFinite(priceCents) || priceCents < 0 || priceCents > 100_000_000);
-  const priceOk = !priceBad && (!type?.has_price || d.priceMode === 'negotiable' || d.priceMode === 'free' || priceCents != null || d.typeId === 'wanted');
-  // VECI MAJÚ FOTKU (Matej 13. 12. 2026: *„ak človek nedá foto na inzerát musíme mať placeholder alebo podmienku“* → *„ano suhlasim“*):
-  // Produkt, Použitá vec, Darujem = aspoň 1 fotka; Služba a Hľadám bez fotky ukážu ikonku kategórie.
-  const needPhoto = d.typeId === 'product' || d.typeId === 'used' || d.typeId === 'gift';
-  const photoOk = !needPhoto || photos.urls.length > 0;
-  const detailsOk = !!d.categoryId && d.title.trim().length >= 3 && !photos.busy && priceOk && !!d.place && photoOk;
+  const priceBad = priceCents != null && (!Number.isFinite(priceCents) || priceCents < 1 || priceCents > 100_000_000);
+  const priceOk = !priceBad && (!type?.has_price || priceCents != null || d.priceMode === 'negotiable' || d.priceMode === 'max');
+  const needPhoto = needsPhoto(d.typeId);
+  // „Predávaš ako“ sa pýta len tam, kde sa predáva: dar a Hľadám podnikateľa neriešia.
+  const askTrader = !!type && type.id !== 'gift' && type.id !== 'wanted';
+  const traderOk = !askTrader || d.trader === false || (d.trader === true && d.traderName.trim().length >= 2);
+  // Čo ešte chýba, povie veta pri tlačidle: vypnuté tlačidlo bez dôvodu je slepá ulička.
+  const missing = [
+    !d.categoryId && tx('pack.bazaar.categories', 'Category'),
+    needPhoto && photos.urls.length === 0 && tx('pack.bazaar.new.photos', 'Photos'),
+    d.title.trim().length < 3 && tx('pack.bazaar.new.title', 'Title'),
+    !priceOk && tx('pack.bazaar.new.priceShort', 'Price'),
+    !traderOk && (d.trader ? tx('pack.bazaar.trader.name', 'Business name') : tx('pack.bazaar.trader.who', 'You are selling as')),
+    !d.place && tx('pack.bazaar.new.town', 'Town or area'),
+  ].filter((x): x is string => !!x);
 
   const pickType = (id: string) => {
     const ty = types.find((x) => x.id === id);
@@ -242,35 +273,35 @@ export default function BazaarNew() {
   };
 
   const publish = async () => {
-    if (saving || !d.typeId || !d.categoryId || !d.place) return;
+    if (saving || photos.busy || missing.length || !d.typeId || !d.categoryId || !d.place) return;
     setSaving(true); setErr(null);
-    const asBranch = d.asBranch && !!myBranch;
+    const trader = askTrader && d.trader === true;
     const body: BazaarListingInput = {
-      seller_kind: asBranch ? 'branch' : 'citizen', branch_id: asBranch ? myBranch!.id : null,
-      offer_type: d.typeId, category_id: d.categoryId, title: d.title.trim(), description: d.description.trim(),
-      photos: photos.urls.slice(0, MAX_PHOTOS), price_cents: type?.has_price ? priceCents : null, currency: 'EUR',
-      price_mode: type?.has_price ? (d.priceMode ?? 'fixed') : 'free', condition: d.typeId === 'used' ? d.condition : null,
+      offer_type: d.typeId, category_id: d.categoryId, title: d.title.trim(), description: d.description.trim(), photos: photos.urls.slice(0, MAX_PHOTOS),
+      price_cents: type?.has_price ? priceCents : null, price_mode: type?.has_price ? (d.priceMode ?? 'fixed') : 'free', condition: d.typeId === 'used' ? d.condition : null,
       lat: d.place.lat, lng: d.place.lng, place_label: d.place.label, country: d.place.country, region: d.place.region,
-      web_url: d.webUrl.trim() || null, show_in_feed: true,
+      trader, trader_name: trader ? d.traderName.trim() : null,
     };
     try {
-      const saved = editId ? await bazaarApi.update(editId, (({ seller_kind: _k, ...rest }) => rest)(body)) : await bazaarApi.create(body);
+      const id = await bazaarApi.saveListing(editId, body);
       if (!editId) await bigDel(DRAFT_KEY);
-      toast({ description: tx('pack.bazaar.published', 'Your offer is live.') });
-      setDone(saved);
+      if (askTrader) { try { localStorage.setItem(TRADER_KEY, `${trader ? 1 : 0}${trader ? d.traderName.trim() : ''}`); } catch { /* plné úložisko: opýta sa znova */ } }
+      const saved = await bazaarApi.getListing(id).catch(() => null);
+      if (saved) setDone(saved); else navigate(`/pack/bazaar/${id}`, { replace: true });
     } catch (e) {
-      const code = (e as { code?: string })?.code;
-      setErr(code === '42501' ? tx('pack.bazaar.gate.denied', 'Finish your DOG ID first, then you can offer something.') : tx('pack.bazaar.error', 'This did not load. Try again in a moment.'));
+      setErr(saveError(e, tx));
       setSaving(false);
     }
   };
+  // AINUBIS ponuku číta 1 až 4 sekundy; obrazovka po odoslaní počká na verdikt a povie ho.
+  useReviewWatch(done?.id ?? null, done?.review === 'pending' && !done.needs_human && !done.hidden, setDone);
 
   const shell = (children: ReactNode) => (
     <div className="pk-paper pk-plain bzn-wrap">
       <SosStyles />
       <style>{B3_CSS + PF_FIELD_CSS + PROGRESS_CSS + PLACE_FORM_CSS + BAZAAR_CSS + CSS}</style>
       <main className="bzn-col">
-        <PackTopRow onBack={back} backLabel={tx('pack.bazaar.back', 'BAZAAR')} task />
+        <PackTopRow onBack={back} backLabel={tx('pack.bazaar.back', 'Market')} task />
         {children}
       </main>
       <MessagingOverlayHost />
@@ -278,14 +309,25 @@ export default function BazaarNew() {
   );
 
   // ── BRÁNA: bez 100 % DOG ID pozvánka namiesto sprievodcu ──
-  if (!editId && canPost === null) return shell(<div className="pk-skel" style={{ height: 240, borderRadius: PACK_R.card }} aria-hidden />);
-  if (!editId && canPost === false) {
+  if (!editId && gateFailed) {
+    return shell(
+      <div className="bz-empty">
+        <b>{tx('pack.bazaar.error', 'This did not load. Try again in a moment.')}</b>
+        <button type="button" className="pk-b3 pk-b3--lapis" style={{ maxWidth: 280, minHeight: 52, padding: '0 24px' }} onClick={gateRetry}>{tx('pack.sos.retry', 'Try again')}</button>
+      </div>,
+    );
+  }
+  if (!editId && gate === null) return shell(<div className="pk-skel" style={{ height: 240, borderRadius: PACK_R.card }} aria-hidden />);
+  if (!editId && gate === 'no_dog') {
+    return shell(<div className="bz-empty" style={{ ...PACK_BOX.subblock }}><b>{tx('pack.bazaar.gate.noDog', 'Only the owner of a dog can offer things in Market.')}</b></div>);
+  }
+  if (!editId && gate === 'dogid') {
     return shell(
       <div className="bz">
         <div className="bz-empty" style={{ ...PACK_BOX.subblock }}>
           <SysIcon name="dog-id" size={48} />
           <b>{tx('pack.bazaar.gate.title', 'Finish your DOG ID first')}</b>
-          <p>{tx('pack.bazaar.gate.text', 'Only members whose DOG ID is complete can offer things in BAZAAR. It keeps the pack honest, and it takes a few minutes.')}</p>
+          <p>{tx('pack.bazaar.gate.text', 'Only members whose DOG ID is complete can offer things in Market. It keeps the pack honest, and it takes a few minutes.')}</p>
           <button type="button" className="pk-b3 pk-b3--lapis" style={{ maxWidth: 320 }} onClick={() => navigate('/pack/dogs/dogid')}>{tx('pack.bazaar.gate.cta', 'Finish DOG ID')}</button>
         </div>
       </div>,
@@ -293,16 +335,23 @@ export default function BazaarNew() {
   }
   if ((editId && editLoading) || !ready || !hydrated) return shell(<div className="pk-skel" style={{ height: 240, borderRadius: PACK_R.card }} aria-hidden />);
 
+  if (editId && !editing) return shell(<div className="bz-empty"><b>{tx('pack.bazaar.gone.title', 'This offer is gone')}</b></div>);
+
   if (done) {
+    const note = reviewNote(done, tx);
+    const live = !note && done.status !== 'hidden' && done.status !== 'done';
     return shell(
       <div className="bz" style={{ alignItems: 'center', textAlign: 'center', gap: S.lg }}>
-        <SysIcon name="fajka-zelena" size={48} />
-        <h1 className="bzn-q">{editId ? tx('pack.bazaar.done.saved', 'Saved') : tx('pack.bazaar.done.title', 'Done. It is live.')}</h1>
+        <SysIcon name={note ? 'ainubis' : 'fajka-zelena'} size={48} />
+        <h1 className="bzn-q" role="status">{note ? note.text : editId ? tx('pack.bazaar.done.saved', 'Saved') : tx('pack.bazaar.done.title', 'Done. It is live.')}</h1>
+        {note?.why && <p className="bzn-sub">{note.why}</p>}
         <p className="bzn-sub">{done.title} · {price(done)}</p>
         <div className="bzn-nav" style={{ width: '100%', marginTop: 0 }}>
-          <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => navigate(`/pack/bazaar/${done.id}`, { replace: true })}>{tx('pack.bazaar.done.open', 'Open the offer')}</button>
-          <button type="button" className="pk-b3 pk-b3--paper" onClick={() => void shareOut({ text: `${done.title} · ${price(done)}`, url: marketUrl(done.id), photo: done.photos[0] }, tx)}>{tx('pack.feed.act.share', 'Share')}</button>
-          <button type="button" className="bz-link" style={{ justifySelf: 'center' }} onClick={() => navigate('/pack/map?plane=market', { replace: true })}>{tx('pack.bazaar.done.list', 'Back to BAZAAR')}</button>
+          {note?.why
+            ? <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => { if (editId) { setDone(null); setSaving(false); } else navigate(`/pack/bazaar/new?edit=${done.id}`, { replace: true }); }}>{tx('pack.bazaar.edit', 'Edit')}</button>
+            : <button type="button" className="pk-b3 pk-b3--lapis" onClick={() => navigate(`/pack/bazaar/${done.id}`, { replace: true })}>{tx('pack.bazaar.done.open', 'Open the offer')}</button>}
+          {live && <button type="button" className="pk-b3 pk-b3--paper" onClick={() => void shareOut({ text: `${done.title} · ${price(done)}`, url: marketUrl(done.id), photo: done.photos[0] }, tx)}>{tx('pack.feed.act.share', 'Share')}</button>}
+          <button type="button" className="bz-link" style={{ justifySelf: 'center' }} onClick={() => navigate('/pack/map?plane=market', { replace: true })}>{tx('pack.bazaar.done.list', 'Back to Market')}</button>
         </div>
       </div>,
     );
@@ -314,13 +363,6 @@ export default function BazaarNew() {
       <FlowBar pct={pct} />
 
       {step === 'type' && (<>
-        {myBranch && !editId && (<>
-          <span className="bz-lbl">{tx('pack.bazaar.new.who', 'Who is offering')}</span>
-          <div className="bz-wrap" role="group">
-            <Chip on={!d.asBranch} onClick={() => set({ asBranch: false })}>{tx('pack.bazaar.new.whoMe', 'Me')}</Chip>
-            <Chip on={d.asBranch} onClick={() => set({ asBranch: true })}>{myBranch.name}</Chip>
-          </div>
-        </>)}
         <h1 className="bzn-q">{tx('pack.bazaar.new.type', 'What are you offering?')}</h1>
         <div className="bzn-tiles">
           {types.map((ty) => (
@@ -415,6 +457,16 @@ export default function BazaarNew() {
             <div className="bz-wrap">{CONDITIONS.map((c) => <Chip key={c} on={d.condition === c} onClick={() => set({ condition: d.condition === c ? null : c })}>{tx(`pack.bazaar.cond.${c}`, ({ like_new: 'Like new', good: 'Good', worn: 'Worn' } as Record<string, string>)[c])}</Chip>)}</div>
           </div>
         )}
+        {askTrader && (
+          <div className="bzn-field"><span className="bz-lbl">{tx('pack.bazaar.trader.who', 'You are selling as')}</span>
+            <div className="bz-wrap" role="group">
+              <Chip on={d.trader === false} onClick={() => set({ trader: false })}>{tx('pack.bazaar.trader.private', 'A private person')}</Chip>
+              <Chip on={d.trader === true} onClick={() => set({ trader: true })}>{tx('pack.bazaar.trader.business', 'A business')}</Chip>
+            </div>
+            {d.trader === true && <input className="pf-field" value={d.traderName} maxLength={80} onChange={(e) => set({ traderName: e.target.value })}
+              placeholder={tx('pack.bazaar.trader.name', 'Business name')} aria-label={tx('pack.bazaar.trader.name', 'Business name')} />}
+          </div>
+        )}
         <span className="bz-lbl">{tx('pack.bazaar.new.place', 'Where is it?')}</span>
         <p className="bzn-sub">{tx('pack.bazaar.new.placeText', 'Only the town or area is shown, never your street.')}</p>
         <div className="bz-wrap">
@@ -428,15 +480,17 @@ export default function BazaarNew() {
             {suggest.map((s) => <button key={`${s.lat}${s.lng}${s.name}`} type="button" onClick={() => pickPlace({ label: s.name, lat: s.lat, lng: s.lng, country: s.country, region: s.region })}>{s.name}<small>{s.sub}</small></button>)}
           </div>
         )}
-        {err && <p className="bz-note bz-note--bad" role="alert">{err}</p>}
       </>)}
 
       <div className="bzn-nav">
-        {lastStep && (
-          <button type="button" className="pk-b3 pk-b3--lapis" disabled={saving || !detailsOk} onClick={() => void publish()}>
+        {lastStep && (<>
+          <p className="bz-note">{tx('pack.bazaar.rules', 'Animals are not sold or given away here, and neither are medicines. Dogs find homes through shelters.')}</p>
+          {missing.length > 0 && <p className="bz-note">{tx('pack.bazaar.new.missing', 'Still missing: {x}', { x: missing.join(', ') })}</p>}
+          {err && <p className="bz-note bz-note--bad" role="alert">{err}</p>}
+          <button type="button" className="pk-b3 pk-b3--lapis" disabled={saving || photos.busy || missing.length > 0} onClick={() => void publish()}>
             {editId ? tx('pack.bazaar.save', 'Save') : tx('pack.bazaar.publish', 'Publish')}
           </button>
-        )}
+        </>)}
       </div>
     </>,
   );
