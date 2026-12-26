@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const up = vi.hoisted(() => ({
   notifyAppReady: vi.fn(async () => {}), current: vi.fn(async () => ({ native: '1.2', bundle: { id: 'builtin' } })), list: vi.fn(async () => ({ bundles: [] as unknown[] })),
   download: vi.fn(async () => ({ id: 'nova' })), set: vi.fn(async () => {}), next: vi.fn(async () => {}), delete: vi.fn(async () => {}),
+  setMultiDelay: vi.fn(async () => {}), cancelDelay: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/isApp', () => ({ IS_APP: true, APP_PLATFORM: 'ios' }));
 vi.mock('@/lib/env', () => ({ APP_DEV: false }));
@@ -22,22 +23,28 @@ describe('aktualizácia appky', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
   const spusti = async () => { const m = await import('@/lib/appUpdate'); m.startAppUpdate(); await vi.advanceTimersByTimeAsync(20_000); };
 
-  it('uprostred vstupu odchod do Fotiek ani do pošty appku neprepne, po vstupe áno', async () => {
+  /** Je teraz závora? Rozhoduje posledné volanie — tak to vidí aj natívna časť, keď appka ide do pozadia. */
+  const zavora = () => (up.setMultiDelay.mock.invocationCallOrder.at(-1) ?? 0) > (up.cancelDelay.mock.invocationCallOrder.at(-1) ?? 0);
+
+  it('uprostred vstupu drží závora, na FEEDe sa zdvihne a pri ďalšom vstupe spadne znova', async () => {
     na('/heroglyph/name'); await spusti();
-    expect(up.download).toHaveBeenCalledTimes(1);
+    expect(up.setMultiDelay).toHaveBeenCalledWith({ delayConditions: [{ kind: 'kill' }] });
+    expect(up.setMultiDelay.mock.invocationCallOrder[0]).toBeLessThan(up.next.mock.invocationCallOrder[0]);   // závora pred next()
     expect(localStorage.getItem('dogypt_app_next')).toBe('nova');   // ďalší štart ju zapne aj bez odchodu
-    odid(); na('/heroglyph/email'); odid(); na('/join/code'); odid(); na('/heroglyph/dogs'); odid();
-    expect(up.set).not.toHaveBeenCalled();
-    na('/pack'); odid();
-    expect(up.set).toHaveBeenCalledWith({ id: 'nova' });
-    odid(); expect(up.set).toHaveBeenCalledTimes(1);
+    for (const c of ['/heroglyph/email', '/join/code', '/heroglyph/dogs', '/login']) { na(c); await vi.advanceTimersByTimeAsync(1100); expect(zavora(), c).toBe(true); }
+    na('/pack'); await vi.advanceTimersByTimeAsync(1100); expect(zavora()).toBe(false);
+    na('/heroglyph/krst'); await vi.advanceTimersByTimeAsync(1100); expect(zavora()).toBe(true);
   });
 
-  it('natívne next() sa nevolá: Capgo by ho zaplo pri každom odchode, na Androide aj pri výbere fotky', async () => {
-    na('/pack'); await spusti();
-    document.body.innerHTML = '<input type="file" style="display:none">'; document.querySelector('input')!.click(); odid();
-    expect(up.set).not.toHaveBeenCalled();
-    expect(up.next).not.toHaveBeenCalled();
+  it('výber fotky zavrie závoru hneď v tom ťuku, na Androide je to už odchod do pozadia', async () => {
+    na('/pack'); await spusti(); expect(zavora()).toBe(false);
+    document.body.innerHTML = '<input type="file" style="display:none">'; document.querySelector('input')!.click();
+    expect(zavora()).toBe(true);
+  });
+
+  it('z kódu sa verzia pri odchode nikdy nezapína: v pozadí sa neohlási a Capgo ju zahodí', async () => {
+    na('/pack'); await spusti(); odid(); await vi.advanceTimersByTimeAsync(5000);
+    expect(up.next).toHaveBeenCalledTimes(1); expect(up.set).not.toHaveBeenCalled();
   });
 
   it('čakajúca verzia sa zapne hneď pri ďalšom štarte', async () => {

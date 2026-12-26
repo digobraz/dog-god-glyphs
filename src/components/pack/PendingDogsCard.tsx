@@ -53,7 +53,7 @@ export function PendingDogsCard({ dogs: baptized, uid }: { dogs: Array<{ life_st
   if (waiting?.length && profile && !profile.human?.krstHidden) {
     return (
       <Card tx={tx} title={tx('pack.onb.krst.title', 'Still waiting for the baptism: {names}', { names: waiting.map((d) => d.dog_name).filter(Boolean).join(', ') })}
-        sub={tx('pack.onb.krst.sub', 'A photo and a birth date are enough. The baptism gives every dog a heroglyph and a number.')}
+        sub={tx('pack.onb.krst.sub', 'A photo and the dates are enough. The baptism gives every dog a heroglyph and a number.')}
         cta={tx('krst.intro.cta', 'Start the baptism')} to={KRST_START} onClose={() => { saveHuman({ krstHidden: true }).catch(() => null); }} />
     );
   }

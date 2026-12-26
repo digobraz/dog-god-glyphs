@@ -32,7 +32,7 @@ import { initialLetter } from '@/lib/initialLetter';
 import { getChineseZodiac, getWesternZodiac } from '@/lib/zodiac';
 import { ZodiacSheet } from '@/components/screens/zodiacSheet';
 import { useFlowDogs, FlowDogHeader } from '@/components/screens/flowDogPicker';
-import { isKrst } from '@/lib/krst';
+import { isKrst } from '@/lib/krst';  // KRST: (?) Egypt je presunutý na úvod krstu (Matej 12. 12.)
 import { miestoVZivote } from '@/lib/krstVyber';
 
 // ════════════════════════════════════════════════════════════════════════════
