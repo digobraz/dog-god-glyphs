@@ -192,8 +192,6 @@ export type Krok = Omit<WizStep, 'since'> & {
   po?: string;
   /** Po kroku vráť človeka na túto adresu (krok žil na inej obrazovke, než kde komnata pokračuje). */
   spat?: string;
-  /** Koľko ms čakať na cieľ (predvolene ~1,5 s). Pre obrazovku, ktorá sa po ťuku ešte len sťahuje. */
-  cakaj?: number;
 };
 
 /** Riadok checklistu komnaty = jedna vec, ktorú komnata človeka naučí. Text žije v i18n
@@ -249,7 +247,7 @@ export const KOMNATY: Komnata[] = [
       { id: 'k0.aiTuk', anchor: '.pk-hub-ainubis', na: '/pack', tuk: true, text: tx('k0.aiTuk') },
       // Ťuk na AINUBISA otvára od 23. 11. 2026 CELÝ chat (`AINUBIS_FULL`), nie šuplík nad feedom. Krok ostal na `/pack` pri starom
       // terči, takže ho do 26. 12. nevidel nikto a úvod nedokončil ani jeden zo 14 ľudí.
-      { id: 'k0.preslov', anchor: WIZ.aiPlus, na: '/pack/ainubis?plane=chat', spat: '/pack', cakaj: 8000, text: tx('k0.preslov') },
+      { id: 'k0.preslov', anchor: WIZ.aiPlus, na: '/pack/ainubis?plane=chat', spat: '/pack', text: tx('k0.preslov') },
     ] },
   { id: 'pes', poradie: 1, spustac: 'po-uvode', routes: ['/pack/dogs'], start: '/pack',
     odznak: { id: 'pes', nazov: 'pack.wizard.k.odz.pes', obrazok: ODZ('strazca-psa') },

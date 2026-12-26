@@ -851,7 +851,8 @@ function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]
       dots={spots.length > 1 ? { n: spots.length, at } : null}
       okLabel={at === spots.length - 1 ? t('pack.wizard.k.hotovo') : undefined}
       tuk={krok.tuk}
-      cakaj={krok.cakaj}
+      // Iná obrazovka sa po ťuku ešte len sťahuje a číta dáta (na telefóne aj sekundy) → cieľ hľadaj dlhšie, inak by sa krok stratil.
+      cakaj={pos > 0 && k.kroky[pos - 1].na !== krok.na ? 8000 : undefined}
       onNext={prejdi}
       onSkip={preskoc}
       onShown={() => logWiz(scr(k.id), krok.id, 'shown')}
