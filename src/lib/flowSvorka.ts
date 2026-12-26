@@ -50,6 +50,8 @@ export function readSvorka(): SvorkaDog[] {
     selections: { ...s.selections, ...(s.dogEssence[MAIN_DOG_ID] || {}) },
     patronSvg: s.dogEssence[MAIN_DOG_ID]?.patronSvg || s.patronSvg,
   };
+  // Narodenie sa NEDEDÍ: bez vlastného dátumu dostali šiesti psi zo Vstupu ten istý deň ako prvý, aj zosnulí (25. 12. 2026, #160).
+  const { birthdayYear: _r, birthdayMonth: _m, birthdayDay: _d, ...spolocne } = s.selections;
   const rest: SvorkaDog[] = s.extraDogs.map((d) => {
     const ess = s.dogEssence[d.id] || {};
     const [y, m, day] = (d.birthday || '').split('-');
@@ -60,7 +62,7 @@ export function readSvorka(): SvorkaDog[] {
       lifeStatus: d.lifeStatus,
       deathDate: d.deathDate,
       selections: {
-        ...s.selections,
+        ...spolocne,
         ...ess,
         ...(y ? { birthdayYear: y, birthdayMonth: m || '01', birthdayDay: day || '01' } : {}),
         ...(d.country ? { country: d.country } : {}),

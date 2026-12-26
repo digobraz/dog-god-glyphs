@@ -73,6 +73,14 @@ describe('krst po jednom', () => {
     expect(useDogyptStore.getState().krstLater).toEqual([]);
   });
 
+  it('ďalší pes bez dátumu nededí narodenie prvého, krajinu áno', () => {
+    useDogyptStore.setState(stav({ selections: { country: 'Czech Republic', birthdayYear: '2026', birthdayMonth: '08', birthdayDay: '10' }, extraDogs: [pes('esi', { lifeStatus: 'deceased' }), pes('b', { birthday: '2015-05-06' })] }));
+    const [prvy, esi, b] = readSvorka().map((d) => d.selections);
+    expect(prvy.birthdayYear).toBe('2026');
+    expect(esi).toEqual({ country: 'Czech Republic' });
+    expect([b.birthdayYear, b.birthdayMonth, b.birthdayDay]).toEqual(['2015', '05', '06']);
+  });
+
   it('fotka, ktorá sa pri rozdelení ešte nahráva, príde za svojím psom', () => {
     useDogyptStore.setState(stav({ extraDogs: [pes('b', { ...HOTOVY, photoUrl: 'blob:b' })] }));
     const hlavny = cielFotky(MAIN_DOG_ID), b = cielFotky('b');
