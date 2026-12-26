@@ -42,8 +42,10 @@ async function uploadBlob(blob: Blob, folder: string, publicId: string): Promise
 //    členov na WALL, v DOG ID aj v share kartách. Kým sa platené fotky neodsťahujú
 //    (Cloudinary `rename` pri platbe + PATCH `cloudinary_main_url`), sú koncept a člen
 //    v jednom vreci a od seba sa podľa cesty rozoznať NEDAJÚ.
+// 🔴 `public_id` nesie ČAS (26. 12. 2026), ako výrez nižšie a fotky výletu: unsigned preset neprepisuje, takže na pevnej
+//    adrese `main` vrátil Cloudinary pri výbere INEJ fotky URL tej prvej a pes ostal so starou.
 export const uploadMainPhoto = (blob: Blob, sessionId: string) =>
-  uploadBlob(blob, `tmp/${sessionId}`, 'main');
+  uploadBlob(blob, `tmp/${sessionId}`, `main-${Date.now().toString(36)}`);
 
 export const uploadCroppedPhoto = (blob: Blob, sessionId: string) =>
   uploadBlob(blob, `tmp/${sessionId}`, 'main_crop');
@@ -94,9 +96,9 @@ export const uploadBuddyPhoto =(blob: Blob, userId: string, stamp: number) =>
 //    galériu hlavného psa (`uploadExtraPhoto`, indexuje od 1) — to isté číslo by
 //    jednu z fotiek ticho prepísalo, lebo `public_id` je ADRESA, nie meno súboru.
 //    A poradie sa v zozname ťahá myšou: dvaja psi, ktorí si vymenia miesto, by si
-//    pri ďalšom nahratí vymenili aj fotky.
+//    pri ďalšom nahratí vymenili aj fotky. Čas v názve z toho istého dôvodu ako `uploadMainPhoto`.
 export const uploadPackDogPhoto = (blob: Blob, sessionId: string, dogId: string) =>
-  uploadBlob(blob, `tmp/${sessionId}/pack`, dogId);
+  uploadBlob(blob, `tmp/${sessionId}/pack`, `${dogId}-${Date.now().toString(36)}`);
 
 // Member-submitted trip photos (issue #32 fáza F5, packStore.ts `pack_trips` write-through).
 // `payload.photos` v DB nesmie niesť base64 — sem idú predtým, než sa riadok upsertne.

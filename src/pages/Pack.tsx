@@ -178,6 +178,7 @@ function PackLegacy() {
   const [dogs, setDogs] = useState<DogRow[] | null>(null);
   const [stats, setStats] = useState<PackStats | null>(null);
   const [user, setUser] = useState<UserMeta | null>(null);
+  const [uid, setUid] = useState<string | null>(null);
   // Meno svorky na zlatom ráme v bloku 1. Profil sa aj tak číta z vyrovnávacej pamäte,
   // takže prvé vykreslenie nečaká na sieť a bez session (DEV_NOAUTH) beží ďalej.
   const { profile } = useProfile();
@@ -213,6 +214,7 @@ function PackLegacy() {
       const { data: { session: sess } } = await supabase.auth.getSession();
       const u = sess?.user;
       if (!u) return;
+      if (mounted) setUid(u.id);
 
       const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
       const fullName = (meta.full_name || meta.name) as string | undefined;
@@ -249,7 +251,7 @@ function PackLegacy() {
       let dogsQuery = (supabase as any)
         .from('dogs')
         .select('id, dog_name, owner_name, cloudinary_main_url, share_card_url, country, pack_number, created_at, life_status, owner_gender:selections->>ownerGender')
-        .in('payment_status', ['paid', 'guest']);
+        .in('payment_status', ['paid', 'guest']).not('heroglyph_sealed_at', 'is', null); // nepokrstený pes v appke ešte nie je
       dogsQuery = accessIds ? dogsQuery.in('id', accessIds) : dogsQuery.eq('user_id', u.id);
       // Poradie = psie číslo vzostupne (13. 10. 2026, Danka #42: „pri mojom profile
       // nech je Belga“ — mala pri sebe Adu #45, lebo sa radilo podľa pridania).
@@ -305,7 +307,7 @@ function PackLegacy() {
         <AmbientOrbs />
 
         {/* ČAKAJÚ NA ZÁPIS (11. 12. 2026) — psy z /join, ktorých človek nezapísal; počet klesá s každým pridaným psom, × ju schová. */}
-        <Suspense fallback={null}><PendingDogsCard dogs={dogs} /></Suspense>
+        <Suspense fallback={null}><PendingDogsCard dogs={dogs} uid={uid} /></Suspense>
 
         {/* ── JA + SVORKA (`HeroCard`) z DOMOVA ODIŠLO 23. 10. 2026 — Matej: „1blok je už teraz
             aplikovaný v /profile = vymaž ho z homepage". Meno, psy, DEVOTION a BONES nesie

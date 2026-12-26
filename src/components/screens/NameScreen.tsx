@@ -5,6 +5,7 @@ import { SHEET_INTRO } from '@/components/screens/flowIntro';
 import { SHEET_TOPIC } from '@/components/screens/flowTopicChips';
 import { Sheets } from '@/lib/styleOnce';
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { setKrst } from '@/lib/krstFlag';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
@@ -72,6 +73,9 @@ export function NameScreen() {
   useFlowKeyboardFix();
   const navigate = useNavigate();
   const t = useT();
+  // Menom začína ten, kto pridáva ďalšieho psa. Krst menom nezačína, a kto odišiel z druhého krstu (karta „Ešte bez krstu“),
+  // by mal inak zvyšok vstupu v režime krstu (26. 12. 2026).
+  useEffect(() => setKrst(false), []);
   const setDogName = useDogyptStore((s) => s.setDogName);
   const storedDogName = useDogyptStore((s) => s.dogName);
   const setSelection = useDogyptStore((s) => s.setSelection);

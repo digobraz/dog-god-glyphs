@@ -15,5 +15,8 @@ export function setKrst(on: boolean): void {
   try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch { /* súkromné okno */ }
 }
 
+/** Úvod krstu. Tu, nie v `krst.ts`: karta na FEEDe naň odkazuje a nesmie so sebou ťahať celý krst. */
+export const KRST_START = '/heroglyph/krst';
+
 /** Dnešný sumár po krste — hlavička tu logo NESKRÝVA (Matej 14. 12. 2026: *„logo bude len na bráne a v dnešnom sumári“*). */
 export const KRST_SUMMARY = '/heroglyph/ziskal';

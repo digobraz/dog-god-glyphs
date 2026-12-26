@@ -5,7 +5,7 @@
 // Každý `go-live` nahrá na dogypt.com aj `app-update.json` (scripts/app-manifest.mjs) =
 // verzia + SHA-256 každého súboru dist/. Appka po štarte porovná verziu so svojou
 // (`/app-version.json` v jej balíku), stiahne len súbory, ktoré nemá, a novú verziu
-// zapne pri najbližšom odchode z appky do pozadia (nie uprostred písania).
+// zapne pri najbližšom odchode z appky do pozadia, ak nemá človek nič rozrobené (`lib/appPrepnutie.ts`).
 //
 // Poistky:
 //   · notifyAppReady() — nová verzia, ktorá spadne pri štarte, sa do 10 s vráti späť sama
@@ -14,6 +14,7 @@
 //   · na webe sa nič z tohto nespustí ani nenačíta (IS_APP)
 import { IS_APP } from '@/lib/isApp';
 import { APP_DEV } from '@/lib/env';
+import { mozePrepnut, sledujVyberSuboru } from '@/lib/appPrepnutie';
 
 // Odkiaľ sa aktualizuje. Prepísať sa dá len pri skúške buildu (VITE_APP_UPDATE_BASE), nikdy v go-live.
 const LIVE = (import.meta.env.VITE_APP_UPDATE_BASE as string) || 'https://dogypt.com';
@@ -54,7 +55,7 @@ const SIET_PO_MS = 15_000;
 const PENDING_KEY = 'dogypt_app_next';   // id stiahnutej verzie, ktorá čaká na zapnutie
 
 function rememberPending(id: string) {
-  try { localStorage.setItem(PENDING_KEY, id); } catch { /* bez úložiska ostáva next() */ }
+  try { localStorage.setItem(PENDING_KEY, id); } catch { /* bez úložiska ju zapne najbližší odchod z appky */ }
 }
 function readPending(): string {
   try { return localStorage.getItem(PENDING_KEY) || ''; } catch { return ''; }
@@ -65,10 +66,13 @@ function forgetPending() {
 
 type Updater = typeof import('@capgo/capacitor-updater')['CapacitorUpdater'];
 
-/** Zapni čakajúcu verziu, keď človek odíde z appky — reload vtedy nikoho neruší. */
+/** Zapni čakajúcu verziu, keď človek odíde z appky a nemá nič rozrobené. Inak čaká na ďalší odchod, najneskôr na ďalší
+ *  štart (rýchla cesta v `check`).
+ *  🔴 26. 12. 2026: natívne `next()` sa tu už NEVOLÁ. Capgo zapína `next` pri KAŽDOM odchode do pozadia a nášho pravidla sa
+ *  nepýta; na Androide je odchodom aj samotný výber fotky ⇒ appka sa reštartovala a fotka bola preč. */
 function applyOnHide(updater: Updater, id: string) {
   const onHide = () => {
-    if (document.visibilityState !== 'hidden') return;
+    if (document.visibilityState !== 'hidden' || !mozePrepnut()) return;
     document.removeEventListener('visibilitychange', onHide);
     updater.set({ id }).catch(() => {});
   };
@@ -115,14 +119,12 @@ async function check() {
   if (m.version === mine) return;
   if (!nativeOk(cur.native, m.minNative)) return;
 
-  // ⚠️ `next()` sa zapne až pri odchode na plochu a späť. Kto appku ZABIJE švihom
-  // z prepínača (Matej 21. 10. 2026), ten prechod nikdy nespraví — preto si id pamätáme
-  // (PENDING_KEY) a ďalší štart ho zapne rýchlou cestou hore. Do 28. 10. tu bol `set()`
-  // hneď = reload uprostred štartu. Overené v simulátore 21. 10.: kill → štart = stará verzia.
+  // ⚠️ Kto appku ZABIJE švihom z prepínača (Matej 21. 10. 2026), odchod na plochu nikdy nespraví —
+  // preto si id pamätáme (PENDING_KEY) a ďalší štart ho zapne rýchlou cestou hore. Do 28. 10. tu bol
+  // `set()` hneď = reload uprostred štartu. Overené v simulátore 21. 10.: kill → štart = stará verzia.
   const { bundles } = await CapacitorUpdater.list();
   const have = bundles.find((b) => b.version === m.version);
   if (have && (have.status === 'success' || have.status === 'pending')) {
-    await CapacitorUpdater.next({ id: have.id });
     rememberPending(have.id);
     applyOnHide(CapacitorUpdater, have.id);
     return;
@@ -130,7 +132,6 @@ async function check() {
   if (have) await CapacitorUpdater.delete({ id: have.id }).catch(() => {});
 
   const bundle = await CapacitorUpdater.download({ url: `${LIVE}/app-update.json`, version: m.version, manifest: m.files });
-  await CapacitorUpdater.next({ id: bundle.id });
   rememberPending(bundle.id);
   applyOnHide(CapacitorUpdater, bundle.id);
 
@@ -160,5 +161,6 @@ export async function appWebVersion(): Promise<string> {
 /** Zavolaj raz pri štarte (main.tsx). Na webe nerobí nič. */
 export function startAppUpdate() {
   if (!IS_APP) return;
+  sledujVyberSuboru();
   check().catch((e) => console.warn('[appUpdate]', e));
 }

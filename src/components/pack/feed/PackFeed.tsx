@@ -686,7 +686,7 @@ export function PackFeed() {
         {/* SOS (4. 11. 2026): červený blok stratených psov NAD VŠETKÝM, mimo `weave()`. Len TEST_BUILD (hook inak nevolá nič). */}
         {!searching && <FeedSosBlock rows={sosRows} />}
         {/* ČAKAJÚ NA ZÁPIS (11. 12. 2026) — psy z /join, ktoré človek nezapísal; až po načítaní psov (inak by sa východisko zapísalo ako 0). */}
-        {!searching && <Suspense fallback={null}><PendingDogsCard dogs={dogsLoading ? null : dogs} /></Suspense>}
+        {!searching && <Suspense fallback={null}><PendingDogsCard dogs={dogsLoading ? null : dogs} uid={uid} /></Suspense>}
         {searching ? (<>
           <div className="pkf-sb" role="search">
             <SearchMark size={20} />

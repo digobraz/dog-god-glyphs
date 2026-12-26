@@ -104,6 +104,12 @@ export interface DogyptState {
   mainDogPos: number;
   dogOrderStart: number;
   /**
+   * KRST PO JEDNOM (26. 12. 2026) — psi, ktorých človek pri krste nechal na neskôr; `at` = ich miesto v celom zozname.
+   * Zámerne MIMO `extraDogs`: ďalšie kroky, zápis ani pečať ich nesmú vidieť. Svorka si ich pri návrate vráti do zoznamu.
+   * Na serveri čakajú ďalej ako zo Vstupu (hosť bez pečate). Rozdelenie a návrat: `lib/krstVyber.ts`.
+   */
+  krstLater: { dog: ExtraDog; at: number }[];
+  /**
    * PODSTATA PODĽA PSA (24. 9. 2026) — pohlavie · farba · pôvod · rodokmeň.
    *
    * 🔴 PREČO NOVÉ POLE A NIE `selections`. `selections` je JEDEN plochý záznam
@@ -165,6 +171,7 @@ const freshState = () => ({
   extraDogs: [] as ExtraDog[],
   mainDogPos: 0,
   dogOrderStart: 1,
+  krstLater: [] as { dog: ExtraDog; at: number }[],
   dogEssence: {} as Record<string, Record<string, string>>,
   ownerName: '',
   currentStep: 0,

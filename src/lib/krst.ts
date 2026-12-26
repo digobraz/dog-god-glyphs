@@ -6,16 +6,14 @@
 // ako hosť bez čísla a bez pečate; zápis krstu ho cez `create-checkout` (tier guest, páruje e-mail + meno)
 // PREKLOPÍ, zapečatí a pridelí mu číslo (`seal_pack_number`).
 import { supabase } from '@/integrations/supabase/client';
-import { useDogyptStore, MAIN_DOG_ID } from '@/store/dogyptStore';
+import { useDogyptStore, MAIN_DOG_ID, type ExtraDog } from '@/store/dogyptStore';
 import { ONBOARD_V2 } from '@/lib/flowMode';
 import { snapshot, applyDraft } from '@/lib/flowDraft';
 import { readHuman, patchHuman } from '@/lib/humanPrefs';
 
 // Príznak krstu žije v `krstFlag.ts` (14. 12. 2026) — číta ho aj PageTopBar a nesmie ťahať store a supabase do hlavičky webu.
 import { isKrst } from '@/lib/krstFlag';
-export { isKrst, setKrst, KRST_SUMMARY } from '@/lib/krstFlag';
-
-export const KRST_START = '/heroglyph/krst';
+export { isKrst, setKrst, KRST_START, KRST_SUMMARY } from '@/lib/krstFlag';
 
 /** Poradie krokov krstu pre pruh postupu (`flowRedress.tsx`). */
 export const KRST_ORDER = [
@@ -28,23 +26,25 @@ export const KRST_ORDER = [
   '/heroglyph/reveal',
 ];
 
-type Row = { id: string; dog_name: string; life_status: string | null; death_date: string | null; owner_name: string | null; created_at: string };
+type Row = { id: string; dog_name: string; life_status: string | null; death_date: string | null; owner_name: string | null; created_at: string; cloudinary_main_url: string | null; photo_review: string | null };
 
-/** Psy prihláseného človeka, ktoré čakajú na krst (hosť, bez pečate). */
-async function waitingDogs(): Promise<{ rows: Row[]; email: string; sealed: number } | null> {
+/** Psy prihláseného človeka, ktoré čakajú na krst = hosť BEZ PEČATE.
+ *  26. 12. 2026: rozhoduje pečať, nie číslo. Pes, ktorý prišiel s fotkou zo starého balíka appky, dostal číslo už pri Vstupe
+ *  (#160) a bránou krstu prešiel bez heroglyfu. Staré psy s číslom majú pečať od migrácie `20270113`. */
+async function waitingDogs(): Promise<{ uid: string; rows: Row[]; email: string; sealed: number } | null> {
   const { data: { session } } = await supabase.auth.getSession();
   const uid = session?.user?.id;
   const email = session?.user?.email ?? '';
   if (!uid) return null;
   const { data, error } = await supabase.from('dogs')
-    .select('id, dog_name, life_status, death_date, owner_name, created_at, heroglyph_sealed_at, pack_number')
+    .select('id, dog_name, life_status, death_date, owner_name, created_at, heroglyph_sealed_at, cloudinary_main_url, photo_review')
     .eq('user_id', uid).in('payment_status', ['guest', 'paid']);
   if (error) return null;
-  const all = (data ?? []) as unknown as (Row & { heroglyph_sealed_at: string | null; pack_number: number | null })[];
-  const sealed = all.filter((d) => d.heroglyph_sealed_at || d.pack_number != null).length;
-  const rows = all.filter((d) => !d.heroglyph_sealed_at && d.pack_number == null)
+  const all = (data ?? []) as unknown as (Row & { heroglyph_sealed_at: string | null })[];
+  const sealed = all.filter((d) => d.heroglyph_sealed_at).length;
+  const rows = all.filter((d) => !d.heroglyph_sealed_at)
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
-  return { rows, email, sealed };
+  return { uid, rows, email, sealed };
 }
 
 /** Potrebuje človek krst? = má účet, nemá ani jedného zapečateného psa a aspoň jeden čaká. */
@@ -66,11 +66,25 @@ export async function loadKrstDogs(): Promise<boolean> {
   st.setLifeStatus(first.life_status === 'deceased' ? 'deceased' : 'alive');
   st.setDeathDate(first.death_date);
   if (first.owner_name && !st.ownerName) st.setOwnerName(first.owner_name);
-  st.setExtraDogs(rest.map((r) => ({
+  // Fotku, ktorú už máme (prišla so starým balíkom appky), nežiadaj znova. Zamietnutú áno.
+  const fotka = (r: Row) => (r.photo_review === 'rejected' ? null : r.cloudinary_main_url);
+  if (fotka(first)) st.setDogPhotoUrl(fotka(first)!);
+  const dalsi = rest.map((r): ExtraDog => ({
     id: crypto.randomUUID(), name: r.dog_name, lifeStatus: r.life_status === 'deceased' ? 'deceased' : 'alive',
-    deathDate: r.death_date, birthday: '', country: null, photoUrl: null, publicId: null,
-  })));
-  st.setGuest({ [MAIN_DOG_ID]: first.id }, w.email);
+    deathDate: r.death_date, birthday: '', country: null, photoUrl: fotka(r), publicId: null,
+  }));
+  st.setExtraDogs(dalsi);
+  // DRUHÝ KRST (karta „Ešte bez krstu“): majiteľa a krajinu poznáme z prvého psa, znova sa nepýtame.
+  if (w.sealed) {
+    const { data } = await supabase.from('dogs').select('selections').eq('user_id', w.uid).not('heroglyph_sealed_at', 'is', null)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const znama = (data?.selections ?? {}) as Record<string, string>;
+    for (const k of ['ownerGender', 'ownerBirthday', 'ownerZodiac', 'ownerChineseZodiac', 'country']) if (znama[k]) st.setSelection(k, znama[k]);
+    // Poradie v živote pokračuje za pokrstenými, inak by „prvý pes“ boli dvaja. Ťuk na číslo ho zmení ako vždy.
+    st.setDogOrderStart(w.sealed + 1);
+  }
+  // Riadok v databáze pozná KAŽDÝ pes, nie len prvý: dvaja s rovnakým menom (živá a zosnulá Amálka) by sa inak zapísali do jedného.
+  st.setGuest({ [MAIN_DOG_ID]: first.id, ...Object.fromEntries(dalsi.map((d, i) => [d.id, rest[i].id])) }, w.email);
   return true;
 }
 

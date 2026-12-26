@@ -56,7 +56,8 @@ async function loadPackDogsNow<T>(select: string): Promise<T[]> {
   // vráti tú istú množinu; pri `null` (RPC zlyhala) ostáva filter na vlastníka.
   const accessIds = await getAccessibleDogIds();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q = (supabase as any).from('dogs').select(select).in('payment_status', ['paid', 'guest']);
+  // Nepokrstený pes v appke ešte nie je (`loadWaitingDogs` v hooks/usePackUser.ts).
+  let q = (supabase as any).from('dogs').select(select).in('payment_status', ['paid', 'guest']).not('heroglyph_sealed_at', 'is', null);
   q = accessIds ? q.in('id', accessIds) : q.eq('user_id', uid);
   const [{ data }, order] = await Promise.all([
     q.order('pack_number', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }),

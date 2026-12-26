@@ -1,10 +1,10 @@
 import { SHEET_PALE, SHEET_CARVE } from '@/components/screens/flowPaleSkin';
 import { SHEET_MEDAL } from '@/components/screens/flowMedallion';
 import { Sheets } from '@/lib/styleOnce';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, Reorder, useDragControls } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useDogyptStore, newExtraDog, type ExtraDog } from '@/store/dogyptStore';
+import { useDogyptStore, newExtraDog, MAIN_DOG_ID, type ExtraDog } from '@/store/dogyptStore';
 import { PageTopBar } from '@/components/PageTopBar';
 import { DateDropdowns } from '@/components/DateDropdowns';
 import { MIN_DOG_YEAR } from '@/lib/dogAge';
@@ -19,10 +19,10 @@ import { track } from '@/lib/analytics';
 import { FLOW_CARVE_CSS } from './flowPaleSkin';
 import { FlowMedallion } from './flowMedallion';
 import { hekthorFace } from '@/lib/hekthorFaces';
-import { intakePhoto, finishPhotoChoice, mainPhotoTarget, type PhotoTarget } from '@/lib/photoIntake';
+import { intakePhoto, finishPhotoChoice } from '@/lib/photoIntake';
 import { openPhotoConfirm } from '@/components/gods/photoConfirm';
-import { uploadPackDogPhoto } from '@/services/cloudinaryService';
 import { isKrst } from '@/lib/krst';
+import { cielFotky, miestoVZivote, nechajNaNeskor, vratCakajucich } from '@/lib/krstVyber';
 // Farebné kresby z továrne ikon (17. 11. 2026) — tie isté ako `LifeStatusPick`.
 const legendIconUrl = '/icons/sys/zivuca-legenda.webp';
 const angelIconUrl = '/icons/sys/psi-anjel.webp';
@@ -66,7 +66,7 @@ type Row = {
   country: string | null;
 };
 
-const MAIN = 'main';
+const MAIN = MAIN_DOG_ID;
 
 // ── MANTINELY ZOZNAMU (24. 9. 2026) ─────────────────────────────────────────
 // Matej: *„ak je teraz 6 psov, celá stránka sa roztiahne a je zle — musíme si
@@ -130,6 +130,10 @@ export function DogsScreen() {
   const setMainDogPos = useDogyptStore((s) => s.setMainDogPos);
   const dogOrderStart = useDogyptStore((s) => s.dogOrderStart);
   const setDogOrderStart = useDogyptStore((s) => s.setDogOrderStart);
+  // KRST PO JEDNOM (26. 12. 2026): kto sa z ďalších krokov vráti, vidí zasa celú svorku, aj psov na neskôr.
+  // Pred prvým obrazom, inak by riadky doskočili.
+  useLayoutEffect(() => { vratCakajucich(); }, []);
+
   // DEV náhľad väčšej svorky (`?psi=7`, Matej 12. 12.: *„chcem vidieť nasimulovať 6–7 psov“*). Produkčný build vetvu vyhodí.
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -268,23 +272,8 @@ export function DogsScreen() {
 
   // ── FOTKA KAŽDÉHO PSA (23. 9. 2026) ───────────────────────────────────────
   // Matej: *„fotku pýtaj hneď"*. Cesta je TÁ ISTÁ ako na stene: vyber súbor →
-  // popup s výrezom → nahranie na pozadí. Líši sa jedine CIEĽ zápisu
-  // (`PhotoTarget`) — hlavný pes píše do store polí, ďalší do svojho riadka.
-  const targetFor = (row: Row): PhotoTarget => {
-    if (!row.id) return mainPhotoTarget();
-    const id = row.id;
-    const write = (p: Partial<ExtraDog>) => {
-      const st = useDogyptStore.getState();
-      st.setExtraDogs(st.extraDogs.map((d) => (d.id === id ? { ...d, ...p } : d)));
-    };
-    return {
-      read: () => useDogyptStore.getState().extraDogs.find((d) => d.id === id)?.photoUrl ?? null,
-      write: (url) => write({ photoUrl: url }),
-      writePublicId: (pid) => write({ publicId: pid }),
-      upload: (blob, sessionId) => uploadPackDogPhoto(blob, sessionId, id),
-    };
-  };
-
+  // popup s výrezom → nahranie na pozadí. Líši sa jedine CIEĽ zápisu (`cielFotky`) —
+  // hlavný pes píše do store polí, ďalší do svojho riadka, a cieľ psa sleduje aj po rozdelení svorky.
   const askPhoto = (row: Row) => {
     pickFor.current = row.key;
     // ⚠️ Hodnota sa nuluje PRED otvorením — inak by výber tej istej fotky
@@ -299,7 +288,7 @@ export function DogsScreen() {
     if (!file || !key) return;
     const row = rows.find((r) => r.key === key);
     if (!row) return;
-    const target = targetFor(row);
+    const target = cielFotky(row.key);
     const { previewUrl, uploaded } = intakePhoto(file, target);
     track('flow_dogs_photo', { main: !row.id });
     openPhotoConfirm({
@@ -331,6 +320,9 @@ export function DogsScreen() {
   });
   const dogDone = (d: Row) => Object.values(dogFlags(d)).every(Boolean);
   const allDone = rows.every(dogDone);
+  // KRST: na pokračovanie stačí JEDEN hotový pes, ostatní počkajú na svoj krst (`lib/krstVyber.ts`). Mimo krstu všetci.
+  const hotovi = rows.filter(dogDone);
+  const canGo = krst ? hotovi.length > 0 : allDone;
   const fillHintKey = (() => {
     const miss = { photo: false, born: false, other: false };
     rows.forEach((r) => { const f = dogFlags(r); if (!f.photo) miss.photo = true; if (!f.born) miss.born = true; if (!f.name || !f.gone || !f.country) miss.other = true; });
@@ -345,13 +337,15 @@ export function DogsScreen() {
   const backToOwner = params.get('back') === 'owner';
 
   const handleContinue = () => {
-    if (!allDone) return;
+    if (!canGo) return;
     if (nat) setSelection('country', nat);
+    if (krst) nechajNaNeskor(hotovi.map((r) => r.key));
     // 🔑 PORADIE V ŽIVOTE → HEROGLYF. 12. segment kódu (`ranking`) sa doteraz
     //    pýtal samostatnou obrazovkou; teraz je to poloha psa v zozname svorky.
-    const mine = rows.findIndex((r) => r.key === MAIN);
-    setSelection('ranking', String(dogOrderStart + Math.max(0, mine)));
-    track('flow_dogs_continue', { dogs: rows.length });
+    //    Číta sa až po rozdelení: hlavným psom sa mohol stať iný a psi na neskôr si miesto držia.
+    const st = useDogyptStore.getState();
+    setSelection('ranking', String(dogOrderStart + miestoVZivote(st.krstLater, st.mainDogPos)));
+    track('flow_dogs_continue', { dogs: hotovi.length, later: rows.length - hotovi.length });
     // Návrat z MAJITEĽA (PORADIE → ZMENIŤ) ide späť na poradie, nie ďalej na
     // e-mail — Matej 26. 9.: *„musí ho hodiť naspäť na poradie, nie na 3. krok"*.
     navigate(backToOwner ? '/heroglyph/owner-info?topic=order' : isKrst() ? '/heroglyph/essence' : '/heroglyph/email');
@@ -422,7 +416,7 @@ export function DogsScreen() {
               <h2>{t('heroglyph.flow.dogs.packTitle')}</h2>
               {/* ⚠️ JEDNA VETA. Druhá („Nezabudni na žiadneho psa v tvojom
                   živote!") tu ráno bola a Matej ju vzápätí vyhodil. */}
-              <p>{t(isKrst() ? 'krst.dogs.sub' : 'heroglyph.flow.dogs.title')}</p>
+              <p>{t(!krst ? 'heroglyph.flow.dogs.title' : rows.length > 1 ? 'krst.dogs.subMany' : 'krst.dogs.subOne')}</p>
             </span>
           </motion.div>
 
@@ -486,7 +480,9 @@ export function DogsScreen() {
               {/* Veta o doplnení stojí HNEĎ pod blokom psov; červená šípka v riadku ukazuje na krúžok fotky
                   (Matej 19. 11. 2026). */}
               {/* Veta pýta len to, čo naozaj chýba (Matej 19. 11. 2026: „píše doplň foto a narodeniny, a pritom narodeniny som vyplnil“). */}
-              {!allDone && <p className="hf-photohint" role="status">{t(fillHintKey)}</p>}
+              {!allDone && (canGo
+                ? <p className="hf-photohint is-calm" role="status">{t('krst.dogs.later')}</p>
+                : <p className="hf-photohint" role="status">{t(fillHintKey)}</p>)}
 
               {/* ŤUKNUTIE NA ČÍSLO — jedna otázka pre celý zoznam.
                   Ťahanie určuje vzájomné poradie, číslo určuje, kde tá skupina
@@ -522,8 +518,8 @@ export function DogsScreen() {
               {/* JEDEN PES = povedz nahlas, že to stačí (Matej 8. 10. 2026: *„stačilo by pri
                   tom kroku dať že pridať psa neskôr"*). Otázka „máš aj ďalšieho psa?" bez
                   zjavnej odpovede NIE zastavila jediného človeka, ktorý sem z IG došiel. */}
-              <button type="button" className="hf-cta hf-dock" onClick={handleContinue} disabled={!allDone}>
-                {rows.length > 1 || isKrst() ? t('heroglyph.flow.name.continue') : t('heroglyph.flow.dogs.continueOne')}
+              <button type="button" className="hf-cta hf-dock" onClick={handleContinue} disabled={!canGo}>
+                {(krst ? hotovi.length === 1 && rows.length > 1 : rows.length === 1) ? t('heroglyph.flow.dogs.continueOne') : t('heroglyph.flow.name.continue')}
               </button>
               {rows.length === 1 && (
                 <p className="hf-ordnote" style={{ textAlign: 'center', flex: 'none' }}>{t('heroglyph.flow.dogs.laterNote')}</p>
@@ -634,6 +630,10 @@ export function DogsScreen() {
                 />
               </>
             )}
+
+            {/* Všetky tri rolety sú povinné, ale deň narodenia psa z detstva alebo z útulku nepozná nikto (26. 12. 2026).
+                Matej 24. 10. k výročiu: „ak človek nevie, dá približne“. */}
+            <p className="hf-ordnote" style={{ textAlign: 'center' }}>{t('heroglyph.flow.dogs.approx')}</p>
 
             {/* ── NÁRODNOSŤ V DETAILE PSA ─────────────────────────────────────
                 Matej 28. 8.: „v detaile psa nie je národnosť ak je pes inej!"

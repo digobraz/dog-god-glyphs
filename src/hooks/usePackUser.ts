@@ -27,6 +27,8 @@ export interface PackDogFull {
   } | null;
   created_at: string;
   pack_number: number | null;
+  /** Pečať krstu. `null` = pes zo Vstupu, ktorý na krst ešte čaká (26. 12. 2026) — taký v zoznamoch appky nie je. */
+  heroglyph_sealed_at?: string | null;
   // Pre-rendered heroglyf (rovnaký zdroj, aký zobrazuje PackTree). Kruhová fotka
   // v OH, MY DOG! ho stavia vedľa seba (Matej 2026-07-26: „foto do kruhu +
   // heroglyph"). Fake/unicode aproximácia sa NEKRESLÍ — bez URL sa zobrazí
@@ -182,17 +184,28 @@ function writeStoredUser(uid: string, { loading: _l, ...data }: PackUserData) {
 
 /** Zaplatení psi, ku ktorým má človek prístup (B3c — práva, pri zlyhaní RPC vlastníctvo). */
 async function loadDogs(uid: string): Promise<PackDogFull[] | null> {
+  return (await loadAll(uid))?.filter((d) => d.heroglyph_sealed_at !== null) ?? null;
+}
+export const loadUserDogsShared = loadDogs;
+
+// NEPOKRSTENÝ PES V APPKE EŠTE NIE JE (26. 12. 2026). Krstu stačí jeden hotový pes (`lib/krstVyber.ts`), ostatní zo Vstupu
+// čakajú bez fotky, narodenia, čísla aj heroglyfu a v zoznamoch by boli prázdny kruh s rozbitým obrázkom. Pripomína ich karta
+// na FEEDe. Ten istý dotaz ako zoznam psov, žiadny ďalší. Len vlastní: pawmate cudzích nekrstí.
+export async function loadWaitingDogs(uid: string): Promise<PackDogFull[]> {
+  return (await loadAll(uid))?.filter((d) => d.heroglyph_sealed_at === null && d.user_id === uid) ?? [];
+}
+
+function loadAll(uid: string): Promise<PackDogFull[] | null> {
   // Audit LIVE 23. 11. 2026: domov robil dotaz na `dogs` 2× (tu a v usePackIdentity). Zdieľaný sľub 30 s;
   // usePackIdentity berie ten istý cez `loadUserDogsShared` (iné stĺpce = podmnožina tohto zoznamu).
   return shared(`user-dogs:${uid}`, () => loadDogsRaw(uid), 30_000);
 }
-export const loadUserDogsShared = loadDogs;
 async function loadDogsRaw(uid: string): Promise<PackDogFull[] | null> {
   const ids = await getAccessibleDogIds();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let dogsQuery = (supabase as any)
     .from('dogs')
-    .select('id, user_id, dog_name, cloudinary_main_url, selections, created_at, pack_number, heroglyph_png_url, owner_name, country, life_status, death_date')
+    .select('id, user_id, dog_name, cloudinary_main_url, selections, created_at, pack_number, heroglyph_sealed_at, heroglyph_png_url, owner_name, country, life_status, death_date')
     .in('payment_status', ['paid', 'guest']);
   dogsQuery = ids ? dogsQuery.in('id', ids) : dogsQuery.eq('user_id', uid);
   const { data: dogRows } = await dogsQuery
