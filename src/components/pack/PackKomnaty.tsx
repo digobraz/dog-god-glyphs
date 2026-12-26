@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { consentSettled } from '@/lib/consent';
 import { ukazMoment, listeners } from './moment/momentBus';
 import { MomentHost } from './moment/MomentHost';
-import { KOMNATY, ZNALEC, komnataFor, komnataHotova, novePolozky, type Komnata, type KomnataId } from './wizSteps';
+import { KOMNATY, ZNALEC, komnataFor, komnataHotova, novePolozky, type Komnata, type KomnataId, type Krok } from './wizSteps';
 import { Spot, WIZ_CSS, ainubisFace, forgetShown, logWiz, pushSeenToAccount, readSeenLocal, writeSeenLocal, wizOffLocal, type WizAction } from './PackWizard';
 import { MAP_COACH_CSS } from './MapCoach';
 import { AINUBIS } from './ainubisSkin';
@@ -42,7 +42,8 @@ import { todayKey } from './diary/diaryModel';
 //   · kľúčik pri AINUBISovi v lište = `KomnataKluc` nižšie (PackLayout); jeho význam vysvetľuje preslov v komnate 0.
 //
 // PRAVIDLÁ: Preskočiť zavrie komnatu, ale nič neoznačí (kľúčik svieti ďalej) · videné kroky ostávajú = návrat
-// pokračuje, kde prestal · komnata sa dokončí len skutočným prejdením (kroky s chýbajúcou kotvou sa vynechajú).
+// pokračuje, kde prestal · komnata sa dokončí len skutočným prejdením (jeden krok s chýbajúcou kotvou sa vynechá).
+// Krok na obrazovke bez lišty (SNIFFER, chat AINUBISA): tá obrazovka musí niesť `PackKomnaty` sama, inak prehliadka zmizne.
 // PRIPOMIENKA DOG ID: deň 1 · 3 · 7, potom raz za týždeň, max 1× za deň, po 3 odmietnutiach ticho.
 // ════════════════════════════════════════════════════════════════════════════
 
@@ -107,12 +108,17 @@ function cudziStav(uid: string): boolean {
 }
 
 const scr = (id: string) => `kom:${id}`;
-/** Je človek na stránke, kde krok žije? `/pack` presne, ostatné aj s podstránkou. */
-const naOk = (na: string | undefined, p: string) => {
+/** Je človek na stránke, kde krok žije? `/pack` presne, ostatné aj s podstránkou; dotaz v `na` (`?plane=chat`) musí sedieť. */
+const naOk = (na: string | undefined, p: string, s: string = window.location.search) => {
   if (!na) return true;
+  const [cesta, dotaz = ''] = na.split('?');
   const q = p.replace(/\/+$/, '') || '/';
-  return na === '/pack' ? q === '/pack' : q === na || q.startsWith(`${na}/`);
+  if (!(cesta === '/pack' ? q === '/pack' : q === cesta || q.startsWith(`${cesta}/`))) return false;
+  const mam = new URLSearchParams(s);
+  return [...new URLSearchParams(dotaz)].every(([k, v]) => mam.get(k) === v);
 };
+/** Beží práve nejaká komnata? Chat AINUBISA nemá lištu, prehliadku si preto nesie sám, ale len keď už beží (kôš 3 sa nepreruší). */
+export const komnataBezi = () => !!ss.get(K_AKT);
 
 /** Kde komnata začne: prvý nevidený krok (pokračuje, kde prestal); hotová komnata od začiatku (bez privítania). */
 function kurzor(k: Komnata, seen: Set<string>, p: string, o: { uk?: string; kluc?: boolean }): { pos: number; rep: boolean } | null {
@@ -122,6 +128,11 @@ function kurzor(k: Komnata, seen: Set<string>, p: string, o: { uk?: string; kluc
   let i = k.kroky.findIndex((x) => !seen.has(x.id));
   const rep = i < 0;
   if (rep) i = k.kroky[0].anchor === 'welcome' ? 1 : 0;
+  // Krok po ťuku začína ťukom: ten otvára to, o čom krok hovorí (chat, panel `+`, menu). Bez neho by návrat hľadal cieľ, ktorý
+  // na obrazovke nie je. Neplatí, keď by ťuk človeka odviedol zo stránky, na ktorej nevidený krok práve je.
+  let z = i;
+  while (z > 0 && k.kroky[z - 1].tuk) z -= 1;
+  if (z < i && (naOk(k.kroky[z].na, p) || !naOk(k.kroky[i].na, p))) i = z;
   // Kľúčik na stránke komnaty: nevoď človeka preč kvôli krokom „ťukni sem, aby si sa tu dostal“.
   // Kľúčik ani automatický štart NIKDY neprenesú človeka inam (Matej 19. 11. 2026: „otvorilo map a človek nerozumie,
   // na akej je obrazovke“): ak komnata tu nemá žiadny krok, nespustí sa vôbec.
@@ -423,7 +434,7 @@ export function PackKomnaty(props: { dogs: PackDog[]; avatarUrl: string | null }
 function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]; avatarUrl: string | null; potrebujeHosta: () => void }) {
   const t = useT();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
   const [seen, setSeen] = useState<Set<string>>(readSeenLocal);
@@ -629,10 +640,10 @@ function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]
 
   // Krok žije na inej stránke → zaveď človeka tam. Spot sa vykreslí až na správnej stránke (celý čas na hľadanie kotvy).
   useEffect(() => {
-    if (!krok || naOk(krok.na, pathname)) return undefined;
+    if (!krok || naOk(krok.na, pathname, search)) return undefined;
     const t0 = window.setTimeout(() => { if (krok.na && !naOk(krok.na, pathRef.current)) navigate(krok.na); }, 350);
     return () => window.clearTimeout(t0);
-  }, [krok, pathname, navigate]);
+  }, [krok, pathname, search, navigate]);
 
   // Komnata hotová → odznak (moment), potom prehľad dverí. Všetkých sedem → Znalec chrámu.
   const odmena = useCallback(async (kom: Komnata, seenNow: Set<string>) => {
@@ -666,6 +677,11 @@ function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]
   }, [akt, polica, done, seen, odmena, pct, vylet, zvitok]);
 
   const klikni = (sel?: string) => { if (sel) (document.querySelector(sel) as HTMLElement | null)?.click(); };
+  /** Krok skončil (prejdený, preskočený aj bez cieľa): zavri, čo otvoril predošlý, a vráť človeka tam, kde komnata pokračuje. */
+  const uprac = useCallback((x?: Krok) => {
+    klikni(x?.po);
+    if (x?.spat) navigate(x.spat, { replace: true });
+  }, [navigate]);
 
   /** Komnata skončila. `prejdena` = posledný krok bol naozaj prejdený (nie len vynechaný pre chýbajúcu kotvu):
    *  vtedy sa komnata označí za dokončenú a ide odznak. Pri opakovaní sa vrátime do prehľadu. */
@@ -689,22 +705,25 @@ function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]
     logWiz(scr(k.id), krok.id, action === 'tap' ? 'tap' : 'next');
     mark([krok.id]);
     // `po` až po ťuknutí na cieľ nechceme prepísať: pri ťukacom kroku `po` nikdy nie je.
-    klikni(krok.po);
+    uprac(krok);
     dalsi(k, pos + 1, true, readSeenLocal());
-  }, [k, krok, pos, mark, dalsi]);
+  }, [k, krok, pos, mark, dalsi, uprac]);
 
   const preskoc = useCallback(() => {
     if (k && krok) logWiz(scr(k.id), krok.id, 'skip');
-    klikni(krok?.po);
+    uprac(krok);
     setAkt(null);
     if (rep) setPolica(PREHLAD);
-  }, [k, krok, rep, setAkt, setPolica]);
+  }, [k, krok, rep, setAkt, setPolica, uprac]);
 
   const chyba = useCallback(() => {
     if (!k || !krok) return;
     logWiz(scr(k.id), krok.id, 'missing');
-    dalsi(k, pos + 1, false, readSeenLocal());
-  }, [k, krok, pos, dalsi]);
+    uprac(krok);
+    // Jeden stratený cieľ nesmie zablokovať odznak ani ďalšie komnaty: keď je všetko ostatné videné, komnata je prejdená.
+    const s = readSeenLocal();
+    dalsi(k, pos + 1, k.kroky.every((x) => x.id === krok.id || s.has(x.id)), s);
+  }, [k, krok, pos, dalsi, uprac]);
 
   // Krok s `klik` najprv otvorí, o čom hovorí (záložka, panel); výrez sa hľadá až potom.
   const [pripraveny, setPripraveny] = useState<string | null>(null);
@@ -817,7 +836,7 @@ function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]
   }
 
   // Krok žije na inej stránke: kým tam človek nie je, drží sa tma (bez blikania a bez zásahu do appky).
-  if (!naOk(krok.na, pathname)) return createPortal(<><div className="wzc"><div className="wzc-dim" /></div><style>{WIZ_CSS}</style></>, document.body);
+  if (!naOk(krok.na, pathname, search)) return createPortal(<><div className="wzc"><div className="wzc-dim" /></div><style>{WIZ_CSS}</style></>, document.body);
 
   if (pripraveny !== krok.id) return null;
   const spots = k.kroky.filter((x) => x.anchor !== 'welcome');
@@ -832,6 +851,7 @@ function PackKomnatyJadro({ dogs, avatarUrl, potrebujeHosta }: { dogs: PackDog[]
       dots={spots.length > 1 ? { n: spots.length, at } : null}
       okLabel={at === spots.length - 1 ? t('pack.wizard.k.hotovo') : undefined}
       tuk={krok.tuk}
+      cakaj={krok.cakaj}
       onNext={prejdi}
       onSkip={preskoc}
       onShown={() => logWiz(scr(k.id), krok.id, 'shown')}

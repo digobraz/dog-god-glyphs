@@ -4985,7 +4985,7 @@ export const tur: Partial<Dict> = {
   "pack.wizard.k.reset": "Turu sıfırla (test)",
   "pack.wizard.k0.fotkaTuk": "Fotoğrafına dokun.",
   "pack.wizard.k0.aiTuk": "Ve son olarak ben. Simgeme dokun.",
-  "pack.wizard.k0.preslov": "Simgemi neredeyse her ekranda bulursun, her zaman senin için buradayım. Bir şey çalışmazsa <b>hedefe</b> dokun: ekran görüntüsü alırım, sen sadece yeri işaretlersin, telefonuna fotoğraf çekmeden. Yanımda <b>anahtar</b> yandığında ise sana anlatacağım bir yeniliğim var demektir.",
+  "pack.wizard.k0.preslov": "Simgemi neredeyse her ekranda bulursun, her zaman senin için buradayım. Bir şey çalışmazsa önce <b>+</b> işaretine, sonra <b>hedefe</b> dokun: ekran görüntüsü alırım, sen sadece yeri işaretlersin, telefonuna fotoğraf çekmeden. Yanımda <b>anahtar</b> yandığında ise sana anlatacağım bir yeniliğim var demektir.",
   "pack.wizard.k1.navFotka": "Fotoğrafına dokun.",
   "pack.wizard.k1.navSvorka": "<b>SÜRÜ</b>'ye dokun.",
   "pack.wizard.k1.zivotTuk": "<b>Hayat</b>'a dokun.",

@@ -3031,7 +3031,7 @@ export const sk: Partial<Dict> = {
   "pack.wizard.k0.fotkaTuk": "Ťukni na svoju fotku.",
   "pack.wizard.k0.menu": "Hore je <b>TVOJ PROFIL</b>, dole <b>TVOJA SVORKA</b>. Dvojklik na fotku otvorí druhú možnosť, ako na Instagrame.",
   "pack.wizard.k0.aiTuk": "A nakoniec ja. Ťukni na moju ikonku.",
-  "pack.wizard.k0.preslov": "Moju ikonku nájdeš takmer na každej obrazovke, som tu vždy pre teba. Keď niečo nefunguje, ťukni na <b>terč</b>: urobím screen a ty len označíš miesto, bez fotiek do mobilu. A keď pri mne zasvieti <b>kľúčik</b>, mám pre teba novinku, ktorú ti vysvetlím.",
+  "pack.wizard.k0.preslov": "Moju ikonku nájdeš takmer na každej obrazovke, som tu vždy pre teba. Keď niečo nefunguje, ťukni na <b>+</b> a potom na <b>terč</b>: urobím screen a ty len označíš miesto, bez fotiek do mobilu. A keď pri mne zasvieti <b>kľúčik</b>, mám pre teba novinku, ktorú ti vysvetlím.",
   "pack.wizard.k1.navFotka": "Ťukni na svoju fotku.",
   "pack.wizard.k1.navSvorka": "Ťukni na <b>SVORKU</b>.",
   "pack.wizard.k1.fotka": "<b>MOJA SVORKA.</b> Tu nájdeš administratívu k tvojim psom. Mať všetky info o psíkovi na jednom mieste je zodpovedný a užitočný čin. Ťukni sem a vyber jeho najlepšiu fotku.",

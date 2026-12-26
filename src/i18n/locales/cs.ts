@@ -5596,7 +5596,7 @@ export const cs: Partial<Dict> = {
   "pack.wizard.k.reset": "Reset prohlídky (test)",
   "pack.wizard.k0.fotkaTuk": "Ťukni na svou fotku.",
   "pack.wizard.k0.aiTuk": "A nakonec já. Ťukni na mou ikonku.",
-  "pack.wizard.k0.preslov": "Mou ikonku najdeš skoro na každé obrazovce, jsem tu pro tebe vždycky. Když něco nefunguje, ťukni na <b>terč</b>: udělám screen a ty jen označíš místo, bez fotek do mobilu. A když u mě zasvítí <b>klíček</b>, mám pro tebe novinku, kterou ti vysvětlím.",
+  "pack.wizard.k0.preslov": "Mou ikonku najdeš skoro na každé obrazovce, jsem tu pro tebe vždycky. Když něco nefunguje, ťukni na <b>+</b> a potom na <b>terč</b>: udělám screen a ty jen označíš místo, bez fotek do mobilu. A když u mě zasvítí <b>klíček</b>, mám pro tebe novinku, kterou ti vysvětlím.",
   "pack.wizard.k1.navFotka": "Ťukni na svou fotku.",
   "pack.wizard.k1.navSvorka": "Ťukni na <b>SMEČKU</b>.",
   "pack.wizard.k1.zivotTuk": "Ťukni na <b>Život</b>.",

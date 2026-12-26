@@ -3359,7 +3359,7 @@ export const en = {
   "pack.wizard.k0.fotkaTuk": "Tap your photo.",
   "pack.wizard.k0.menu": "At the top is <b>YOUR PROFILE</b>, at the bottom <b>YOUR PACK</b>. A double tap on the photo opens the other option, like on Instagram.",
   "pack.wizard.k0.aiTuk": "And finally, me. Tap my icon.",
-  "pack.wizard.k0.preslov": "You will find my icon on almost every screen, I am always here for you. When something does not work, tap the <b>target</b>: I take a screenshot and you just mark the spot, no photos on your phone. And when the <b>little key</b> lights up next to me, I have news for you, and I will explain it.",
+  "pack.wizard.k0.preslov": "You will find my icon on almost every screen, I am always here for you. When something does not work, tap <b>+</b> and then the <b>target</b>: I take a screenshot and you just mark the spot, no photos on your phone. And when the <b>little key</b> lights up next to me, I have news for you, and I will explain it.",
   "pack.wizard.k1.navFotka": "Tap your photo.",
   "pack.wizard.k1.navSvorka": "Tap <b>PACK</b>.",
   "pack.wizard.k1.fotka": "<b>MY PACK.</b> Here you will find the paperwork for your dogs. Keeping all the info about your dog in one place is a responsible and useful act. Tap here and pick the best photo of your dog.",

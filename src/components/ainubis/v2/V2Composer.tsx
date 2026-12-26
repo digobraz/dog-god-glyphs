@@ -2,6 +2,7 @@
 // diktafón (vlna + čas, ✕ zruší, fajka prepíše), príloha (snímka / nahrávka) a pás s hodnosťou a AI kreditmi.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { SysIcon } from '@/components/pack/SysIcon';
+import { WIZ } from '@/components/pack/wizAnchors';
 import { useMicAvailable } from './useRecorder';
 import type { V2Dog } from './useV2Dogs';
 import { V2_TIERS, type V2Credits, type V2Pick, type V2Tier } from './v2Api';
@@ -188,7 +189,7 @@ export function V2Composer(p: ComposerProps) {
           </>
         )}
         <div className="av2-opts">
-          <button type="button" className="pk-b3 pk-b3--ai-nt av2-o44" aria-label={c('plusAria')} disabled={p.recActive} onClick={() => setPop(pop === 'plus' ? null : 'plus')}>
+          <button type="button" id={WIZ.aiPlus} className="pk-b3 pk-b3--ai-nt av2-o44" aria-label={c('plusAria')} disabled={p.recActive} onClick={() => setPop(pop === 'plus' ? null : 'plus')}>
             <SysIcon name="plus" size={26} />
           </button>
           {!AI_LITE && <button type="button" className="pk-b3 pk-b3--ai-nt av2-mode" aria-label={c('forWho')} disabled={p.recActive} onClick={() => setPop(pop === 'dog' ? null : 'dog')}>

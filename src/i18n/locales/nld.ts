@@ -4985,7 +4985,7 @@ export const nld: Partial<Dict> = {
   "pack.wizard.k.reset": "Rondleiding resetten (test)",
   "pack.wizard.k0.fotkaTuk": "Tik op je foto.",
   "pack.wizard.k0.aiTuk": "En als laatste: ik. Tik op mijn icoon.",
-  "pack.wizard.k0.preslov": "Mijn icoon vind je op bijna elk scherm, ik ben er altijd voor je. Werkt er iets niet, tik dan op het <b>doelwit</b>: ik maak een screenshot en jij markeert alleen de plek, zonder foto's op je telefoon. En als het <b>sleuteltje</b> naast mij oplicht, heb ik nieuws voor je dat ik je uitleg.",
+  "pack.wizard.k0.preslov": "Mijn icoon vind je op bijna elk scherm, ik ben er altijd voor je. Werkt er iets niet, tik dan op <b>+</b> en daarna op het <b>doelwit</b>: ik maak een screenshot en jij markeert alleen de plek, zonder foto's op je telefoon. En als het <b>sleuteltje</b> naast mij oplicht, heb ik nieuws voor je dat ik je uitleg.",
   "pack.wizard.k1.navFotka": "Tik op je foto.",
   "pack.wizard.k1.navSvorka": "Tik op <b>ROEDEL</b>.",
   "pack.wizard.k1.zivotTuk": "Tik op <b>Leven</b>.",

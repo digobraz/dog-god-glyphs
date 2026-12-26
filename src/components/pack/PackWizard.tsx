@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { useT } from '@/i18n/LanguageContext';
@@ -334,7 +334,7 @@ export function PackWizard({ dogName, hasDog }: { dogName: string | null; hasDog
 }
 
 // ─── Výrez + bublina ─────────────────────────────────────────────────────────
-export function Spot({ step, body, dots, onNext, onSkip, onShown, onMissing, okLabel, tuk }: {
+export function Spot({ step, body, dots, onNext, onSkip, onShown, onMissing, okLabel, tuk, cakaj = 1500 }: {
   step: Pick<WizStep, 'id' | 'anchor' | 'handoff'>; body: string; dots: { n: number; at: number } | null;
   onNext: (action?: WizAction) => void; onSkip: () => void; onShown: () => void; onMissing: () => void;
   /** Komnaty (17. 11. 2026): vlastný nápis tlačidla („Hotovo“). */
@@ -342,6 +342,8 @@ export function Spot({ step, body, dots, onNext, onSkip, onShown, onMissing, okL
   /** ŤUKACÍ KROK: bez „Ďalej“, ťuk na prvok vo výreze prejde do appky a posunie krok (`onNext('tap')`);
    *  mimo výrezu sa ťuk zahodí. Výrez nesie šípku, prst a vlnu. */
   tuk?: boolean;
+  /** Koľko ms hľadať cieľ, kým sa krok preskočí. Dlhšie len pre obrazovku, ktorá sa po ťuku ešte sťahuje (chat). */
+  cakaj?: number;
 }) {
   const t = useT();
   const naostro = !!tuk;
@@ -353,8 +355,12 @@ export function Spot({ step, body, dots, onNext, onSkip, onShown, onMissing, okL
   const nextRef = useRef(onNext);
   useEffect(() => { nextRef.current = onNext; }, [onNext]);
   const anchor = step.anchor as string;
+  // Výška bubliny: nad vysokým cieľom (šuplík SOS, kalendár) by dlhší preklad vyšiel nad okraj okna a pod výrez telefónu.
+  const bubRef = useRef<HTMLDivElement>(null);
+  const [bh, setBh] = useState(0);
+  useLayoutEffect(() => { const h = bubRef.current?.offsetHeight ?? 0; if (h && h !== bh) setBh(h); });
 
-  // Kotva sa hľadá v kolách (dáta psov dobehnú o chvíľu neskôr); ~1,5 s a nikde → krok sa
+  // Kotva sa hľadá v kolách (dáta psov dobehnú o chvíľu neskôr); `cakaj` ms a nikde → krok sa
   // PRESKOČÍ (nie označí ako videný — keď kotva neskôr pribudne, ukáže sa).
   // Po nájdení: posun do stredu okna a sledovanie polohy — diera sa hýbe s prvkom.
   useEffect(() => {
@@ -403,10 +409,10 @@ export function Spot({ step, body, dots, onNext, onSkip, onShown, onMissing, okL
         shownRef.current();
         follow();
         if (naostro) document.addEventListener('click', tapNaostro, true);
-      } else if (++tries > 12) { clearInterval(iv); missRef.current(); }
+      } else if (++tries * 120 > cakaj) { clearInterval(iv); missRef.current(); }
     }, 120);
     return () => { alive = false; clearInterval(iv); cancelAnimationFrame(raf); document.removeEventListener('click', tapNaostro, true); };
-  }, [anchor, naostro]);
+  }, [anchor, naostro, cakaj]);
 
   if (!box) {
     // Prvok sa ešte hľadá: tma ostáva (výrez stojí na predošlom mieste), bublina zatiaľ nie.
@@ -435,7 +441,9 @@ export function Spot({ step, body, dots, onNext, onSkip, onShown, onMissing, okL
   const bubbleLeft = Math.min(Math.max(12, left + w / 2 - bw / 2), Math.max(12, vw - bw - 12));
   // Ťukací krok: medzi výrezom a bublinou sa vojde šípka (20 px + skok), preto väčší odstup.
   const gap = tuk ? 44 : 14;
-  const pos = below ? { top: Math.min(bottom + gap, vh - 200) } : { bottom: Math.min(vh - top + gap, vh - 200) };
+  // Celá bublina ostáva v okne aj mimo výrezu telefónu; keď miesto nestačí, kúsok prekryje cieľ.
+  const vOkne = (px: number, okraj: 'top' | 'bottom') => `min(${Math.min(px, vh - 200)}px, calc(${vh - bh - PACK_SPACE.sm}px - env(safe-area-inset-${okraj}, 0px)))`;
+  const pos = below ? { top: vOkne(bottom + gap, 'bottom') } : { bottom: vOkne(vh - top + gap, 'top') };
   // Cieľ v dolnej polovici okna: šípka ukazuje zhora nadol a prst prichádza zdola; inak naopak.
   const cx = left + w / 2; const cy = top + h / 2;
   const dole = cy > vh / 2;
@@ -454,7 +462,7 @@ export function Spot({ step, body, dots, onNext, onSkip, onShown, onMissing, okL
           </svg>
         </>
       )}
-      <div className="mcoach-bubble" style={{ left: bubbleLeft, width: bw, ...pos, ...(naostro ? { pointerEvents: 'auto' } : null) }}>
+      <div ref={bubRef} className="mcoach-bubble" style={{ left: bubbleLeft, width: bw, ...pos, ...(naostro ? { pointerEvents: 'auto' } : null) }}>
         <span className={`mcoach-arrow${below ? ' up' : ' down'}`} style={{ left: Math.min(Math.max(left + w / 2, 28), vw - 28) }} aria-hidden="true" />
         {dots && <div className="wzc-dots">{Array.from({ length: dots.n }).map((_, i) => <i key={i} className={i === dots.at ? 'on' : ''} />)}</div>}
         <img className="mcoach-face" src={ainubisFace} alt="" aria-hidden="true" />

@@ -5132,7 +5132,7 @@ export const pol: Partial<Dict> = {
   "pack.wizard.k.reset": "Reset zwiedzania (test)",
   "pack.wizard.k0.fotkaTuk": "Stuknij swoje zdjęcie.",
   "pack.wizard.k0.aiTuk": "I na koniec ja. Stuknij moją ikonkę.",
-  "pack.wizard.k0.preslov": "Moją ikonkę znajdziesz prawie na każdym ekranie, zawsze jestem tu dla ciebie. Gdy coś nie działa, stuknij <b>tarczę</b>: zrobię zrzut ekranu, a ty tylko zaznaczysz miejsce, bez zdjęć w telefonie. A gdy obok mnie zaświeci się <b>kluczyk</b>, mam dla ciebie nowość, którą ci wyjaśnię.",
+  "pack.wizard.k0.preslov": "Moją ikonkę znajdziesz prawie na każdym ekranie, zawsze jestem tu dla ciebie. Gdy coś nie działa, stuknij <b>+</b>, a potem <b>tarczę</b>: zrobię zrzut ekranu, a ty tylko zaznaczysz miejsce, bez zdjęć w telefonie. A gdy obok mnie zaświeci się <b>kluczyk</b>, mam dla ciebie nowość, którą ci wyjaśnię.",
   "pack.wizard.k1.navFotka": "Stuknij swoje zdjęcie.",
   "pack.wizard.k1.navSvorka": "Stuknij <b>SFORĘ</b>.",
   "pack.wizard.k1.zivotTuk": "Stuknij <b>Życie</b>.",

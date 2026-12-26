@@ -16,7 +16,6 @@ import {
 } from './ainubisHistory';
 import ainubisBadge from '@/assets/ainubis-badge.webp';
 import { AI_LOGO } from '@/components/pack/ainubis/3d/zaklad';
-import { WIZ } from '@/components/pack/wizAnchors';
 import './AinubisWidget.css';
 
 /** Logo AINUBISA: v appke (APP_NEW) pes s cyan očami, na webe pôvodný badge. */
@@ -2034,7 +2033,6 @@ function AinubisWidgetInner() {
               </button>
               <button
                 type="button"
-                id={WIZ.aiTerc}
                 className="ainubis-composer__icon-btn"
                 onClick={() => setTarget('aim')}
                 aria-label={copy.targetStart}

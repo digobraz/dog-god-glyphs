@@ -5,6 +5,7 @@
 //
 //   npm run check:wizard          → kontrola (exit 1 pri chybe)
 //   npm run check:wizard -- --mapa → vypíše mapu obrazovka × kôš × stav × kroky
+//   Naživo ako nový človek (mobil, PC): `node scripts/skuska-prehliadka.mjs` z koreňa DOGYPT.
 //
 // Kontroluje aj opačný smer: vzor v registri, ktorý v App.tsx už nie je (mŕtvy riadok),
 // kotvu kroku, ktorá vo `wizAnchors.ts` nie je, a duplicitné ID krokov.
@@ -23,11 +24,14 @@ const out = await build({
   define: { 'import.meta.env': '{"MODE":"production","DEV":false,"PROD":true}' },
 });
 const mod = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
-const { WIZ_SCREENS } = mod;
+const { WIZ_SCREENS, KOMNATY } = mod;
 
 const app = readFileSync(join(root, 'src/App.tsx'), 'utf8');
 import { execFileSync } from 'node:child_process';
-const srcHas = (cls) => { try { execFileSync('grep', ['-rqw', '--include=*.tsx', '--include=*.ts', cls, join(root, 'src')]); return true; } catch { return false; } };
+// Register krokov sa nepočíta: trieda, ktorú pozná už len on, je práve tá stratená.
+const srcHas = (cls) => { try { execFileSync('grep', ['-rqw', '--include=*.tsx', '--include=*.ts', '--exclude=wizSteps.ts', '--exclude=wizAnchors.ts', cls, join(root, 'src')]); return true; } catch { return false; } };
+const WIZ = readFileSync(join(root, 'src/components/pack/wizAnchors.ts'), 'utf8');
+const menoKotvy = (id) => WIZ.match(new RegExp(`(\\w+): '${id}'`))?.[1];
 const routes = [...new Set([...app.matchAll(/<Route\s+path="(\/pack[^"]*)"/g)].map((m) => m[1]))];
 const inReg = new Map();
 for (const s of WIZ_SCREENS) for (const r of s.routes) inReg.set(r, s);
@@ -42,10 +46,27 @@ for (const s of WIZ_SCREENS) {
   for (const st of s.steps) {
     if (ids.has(st.id)) zle.push(`🔴 duplicitné id kroku: ${st.id}`);
     ids.add(st.id);
+    if (st.on === false) continue;
     if (!st.anchor) zle.push(`🔴 ${st.id}: kotva neexistuje vo wizAnchors.ts`);
     // Kotva `.trieda` = trieda, ktorú si obrazovka nesie sama. Keď ju redizajn zmaže, krok by
     // ticho zmizol (runtime ho preskočí) — tu sa to ozve ešte pred buildom.
     else if (st.anchor.startsWith('.')) for (const c of st.anchor.split(',').map((x) => x.trim().slice(1))) if (!srcHas(c)) zle.push(`🔴 ${st.id}: trieda .${c} už v src/ nie je`);
+  }
+}
+
+// KOMNATY (to, čo ľudia naozaj vidia od 23. 11. 2026). Či cieľ na obrazovke aj JE, povie až prejdenie: `node scripts/skuska-prehliadka.mjs`
+// z koreňa DOGYPT (26. 12. 2026: terč ostal v starom chate, statická kontrola bola zelená a úvod mesiac nikto nedokončil).
+let krokov = 0;
+for (const k of KOMNATY) {
+  const mena = new Set(k.kroky.map((x) => x.id));
+  for (const u of k.uci) if (!mena.has(u.uk)) zle.push(`🔴 komnata ${k.id}: položka ${u.id} ukazuje na krok ${u.uk}, ktorý nie je`);
+  for (const st of k.kroky) {
+    krokov += 1;
+    if (ids.has(st.id)) zle.push(`🔴 duplicitné id kroku: ${st.id}`);
+    ids.add(st.id);
+    if (st.anchor === 'welcome') continue;
+    if (st.anchor?.startsWith('.')) { for (const c of new Set([...st.anchor.matchAll(/\.([A-Za-z][\w-]*)/g)].map((m) => m[1]))) if (!srcHas(c)) zle.push(`🔴 ${st.id}: trieda .${c} už v src/ nie je`); }
+    else if (!menoKotvy(st.anchor) || !srcHas(`WIZ.${menoKotvy(st.anchor)}`)) zle.push(`🔴 ${st.id}: kotvu ${st.anchor} nenesie žiadny prvok (id={WIZ.…})`);
   }
 }
 
@@ -58,5 +79,5 @@ if (mapa) {
   }
 }
 if (zle.length) { console.log(zle.join('\n')); process.exit(1); }
-console.log(`✓ prehliadka: ${routes.length} rout /pack, každá má rozhodnutie · ${ids.size} krokov`
+console.log(`✓ prehliadka: ${routes.length} rout /pack, každá má rozhodnutie · ${KOMNATY.length} komnát, ${krokov} krokov`
   + (caka.length ? ` · 🟠 čaká na text: ${caka.map((s) => s.key).join(', ')}` : ''));

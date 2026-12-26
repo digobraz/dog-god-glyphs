@@ -5158,7 +5158,7 @@ export const deu: Partial<Dict> = {
   "pack.wizard.k.reset": "Führung zurücksetzen (Test)",
   "pack.wizard.k0.fotkaTuk": "Tippe auf dein Foto.",
   "pack.wizard.k0.aiTuk": "Und zum Schluss ich. Tippe auf mein Symbol.",
-  "pack.wizard.k0.preslov": "Mein Symbol findest du auf fast jedem Bildschirm, ich bin immer für dich da. Wenn etwas nicht funktioniert, tippe auf die <b>Zielscheibe</b>: Ich mache einen Screenshot und du markierst nur die Stelle, ganz ohne Fotos auf dem Handy. Und wenn bei mir das <b>Schlüsselchen</b> leuchtet, habe ich eine Neuigkeit für dich, die ich dir erkläre.",
+  "pack.wizard.k0.preslov": "Mein Symbol findest du auf fast jedem Bildschirm, ich bin immer für dich da. Wenn etwas nicht funktioniert, tippe auf <b>+</b> und dann auf die <b>Zielscheibe</b>: Ich mache einen Screenshot und du markierst nur die Stelle, ganz ohne Fotos auf dem Handy. Und wenn bei mir das <b>Schlüsselchen</b> leuchtet, habe ich eine Neuigkeit für dich, die ich dir erkläre.",
   "pack.wizard.k1.navFotka": "Tippe auf dein Foto.",
   "pack.wizard.k1.navSvorka": "Tippe auf <b>RUDEL</b>.",
   "pack.wizard.k1.zivotTuk": "Tippe auf <b>Leben</b>.",

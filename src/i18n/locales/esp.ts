@@ -5149,7 +5149,7 @@ export const esp: Partial<Dict> = {
   "pack.wizard.k.reset": "Reiniciar la visita (test)",
   "pack.wizard.k0.fotkaTuk": "Toca tu foto.",
   "pack.wizard.k0.aiTuk": "Y por último, yo. Toca mi icono.",
-  "pack.wizard.k0.preslov": "Encontrarás mi icono en casi todas las pantallas, siempre estoy aquí para ti. Si algo no funciona, toca la <b>diana</b>: hago una captura y tú solo marcas el sitio, sin fotos en el móvil. Y cuando se encienda la <b>llavecita</b> a mi lado, tengo una novedad para ti y te la explico.",
+  "pack.wizard.k0.preslov": "Encontrarás mi icono en casi todas las pantallas, siempre estoy aquí para ti. Si algo no funciona, toca <b>+</b> y luego la <b>diana</b>: hago una captura y tú solo marcas el sitio, sin fotos en el móvil. Y cuando se encienda la <b>llavecita</b> a mi lado, tengo una novedad para ti y te la explico.",
   "pack.wizard.k1.navFotka": "Toca tu foto.",
   "pack.wizard.k1.navSvorka": "Toca <b>MANADA</b>.",
   "pack.wizard.k1.zivotTuk": "Toca <b>Vida</b>.",

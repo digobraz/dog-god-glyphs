@@ -88,7 +88,7 @@ export const WIZ_SCREENS: WizScreen[] = [
   { key: 'tripStory', routes: ['/pack/map/:country/:slug/pribeh/:n'], basket: 2, status: 'nie', why: 'čítanie príbehu — nič nové na ovládanie', steps: [] },
   { key: 'dogs', routes: ['/pack/dogs'], basket: 2, status: 'kroky', steps: [
     { id: 'dogs.block', anchor: '.hub-hover', text: 'pack.wizard.dogs.block', since: '2026-10-06' },
-    { id: 'dogs.tiles', anchor: '.hub-tiles', text: 'pack.wizard.dogs.tiles', since: '2026-10-06' },
+    { id: 'dogs.tiles', anchor: '.hub-tiles', text: 'pack.wizard.dogs.tiles', on: false, since: '2026-10-06' }, // dlaždice zanikli s /dogs v2
     { id: 'dogs.quiz', anchor: '.hub-hero', text: 'pack.wizard.dogs.quiz', since: '2026-10-06' },
     { id: 'dogs.calendar', anchor: '.cal-head', text: 'pack.wizard.dogs.calendar', since: '2026-10-06' },
   ] },
@@ -108,7 +108,7 @@ export const WIZ_SCREENS: WizScreen[] = [
   { key: 'profile', routes: ['/pack/profile'], basket: 1, status: 'kroky', steps: [
     { id: 'profile.head', anchor: '.pf-head', text: 'pack.wizard.profile.head', on: false, since: '2026-10-06' },
     { id: 'profile.pilgrim', anchor: '.pf-tap', text: 'pack.wizard.profile.pilgrim', on: false, since: '2026-10-06' },
-    { id: 'profile.bones', anchor: '.pknet-side', text: 'pack.wizard.profile.bones', since: '2026-10-06' },
+    { id: 'profile.bones', anchor: '.pknet-side', text: 'pack.wizard.profile.bones', on: false, since: '2026-10-06' }, // blok zanikol s JA v2
   ] },
   { key: 'member', routes: ['/pack/u/:id'], basket: 2, status: 'nie', why: 'cudzí profil — rovnaké prvky ako môj', steps: [] },
   { key: 'nature', routes: ['/pack/nature'], basket: 2, status: 'caka', steps: [] },
@@ -182,12 +182,18 @@ export type Krok = Omit<WizStep, 'since'> & {
   /** ŤUKACÍ KROK (18. 11. 2026): bublina bez „Ďalej“, výrez prepúšťa ťuk do appky a krok postúpi až skutočným
    *  ťuknutím na cieľ (pulzujúci výrez + šípka + prst). Ťuk mimo cieľa sa zahodí, Preskočiť funguje vždy. */
   tuk?: boolean;
-  /** Kde krok žije (cesta presne ako `pathname`). Keď je človek inde, prehliadka ho tam zavedie. */
+  /** Kde krok žije (cesta ako `pathname`, rovina aj s dotazom: `/pack/ainubis?plane=chat`). Keď je človek inde, prehliadka
+   *  ho tam zavedie. 🔴 Obrazovka musí niesť `PackKomnaty` (lišta ho má v sebe, chat a SNIFFER lištu nemajú), inak
+   *  prehliadka po ťuku zmizne. */
   na?: string;
   /** Pred krokom ťukni na tento prvok (otvor záložku, panel), aby svietilo to, o čom krok hovorí. */
   klik?: string;
-  /** Po kroku ťukni sem (zavri menu, panel, chat, ktorý predošlý krok otvoril). */
+  /** Po kroku ťukni sem (zavri menu alebo panel, ktorý predošlý krok otvoril). */
   po?: string;
+  /** Po kroku vráť človeka na túto adresu (krok žil na inej obrazovke, než kde komnata pokračuje). */
+  spat?: string;
+  /** Koľko ms čakať na cieľ (predvolene ~1,5 s). Pre obrazovku, ktorá sa po ťuku ešte len sťahuje. */
+  cakaj?: number;
 };
 
 /** Riadok checklistu komnaty = jedna vec, ktorú komnata človeka naučí. Text žije v i18n
@@ -223,7 +229,6 @@ const ODZ = (n: string) => `/icons/sys/odznak-${n}.webp`;
 const RIADOK = (id: string): `.${string}` => `.att-entry-row[data-create-id="${id}"]`;
 const MENU_PROFIL = '.pack-avatar-menu button:first-of-type';
 const MENU_SVORKA = '.pack-avatar-menu button:last-of-type';
-const AI_ZAVRI = '.ainubis-launcher[aria-expanded="true"]';
 const tx = (id: string) => `pack.wizard.${id}`;
 
 export const KOMNATY: Komnata[] = [
@@ -242,7 +247,9 @@ export const KOMNATY: Komnata[] = [
       { id: 'k0.fotkaTuk', anchor: WIZ.navMe, na: '/pack', tuk: true, text: tx('k0.fotkaTuk') },
       { id: 'k0.menu', anchor: '.pack-avatar-menu', na: '/pack', text: tx('k0.menu') },
       { id: 'k0.aiTuk', anchor: '.pk-hub-ainubis', na: '/pack', tuk: true, text: tx('k0.aiTuk') },
-      { id: 'k0.preslov', anchor: WIZ.aiTerc, na: '/pack', po: AI_ZAVRI, text: tx('k0.preslov') },
+      // Ťuk na AINUBISA otvára od 23. 11. 2026 CELÝ chat (`AINUBIS_FULL`), nie šuplík nad feedom. Krok ostal na `/pack` pri starom
+      // terči, takže ho do 26. 12. nevidel nikto a úvod nedokončil ani jeden zo 14 ľudí.
+      { id: 'k0.preslov', anchor: WIZ.aiPlus, na: '/pack/ainubis?plane=chat', spat: '/pack', cakaj: 8000, text: tx('k0.preslov') },
     ] },
   { id: 'pes', poradie: 1, spustac: 'po-uvode', routes: ['/pack/dogs'], start: '/pack',
     odznak: { id: 'pes', nazov: 'pack.wizard.k.odz.pes', obrazok: ODZ('strazca-psa') },
@@ -258,7 +265,8 @@ export const KOMNATY: Komnata[] = [
       { id: 'k1.dennikTuk', anchor: CARE_ON ? '.dv2-tab:nth-child(4)' : '.dv2-tab:nth-child(3)', na: '/pack/dogs', tuk: true, text: tx('k1.dennikTuk') },
       { id: 'k1.dennik', anchor: '.dv2-sheet', na: '/pack/dogs', text: tx('k1.dennik') },
       { id: 'k1.dogTuk', anchor: '.dv2-tab:nth-child(1)', na: '/pack/dogs', tuk: true, text: tx('k1.dogTuk') },
-      { id: 'k1.vyplnit', anchor: '.dv2-out', na: '/pack/dogs', tuk: true, text: tx('k1.vyplnit') },
+      // Jeden pes = „Vyplniť“ pri jeho karte, svorka = „Vyplniť za všetkých“. Pri 100 % tlačidlo nie je a krok sa vynechá.
+      { id: 'k1.vyplnit', anchor: '.dv2-out, .dv2-cta[href="/pack/dogs/dogid"]', na: '/pack/dogs', tuk: true, text: tx('k1.vyplnit') },
     ] },
   { id: 'ja', poradie: 2, spustac: 'prva-navsteva', routes: ['/pack/profile'], start: '/pack',
     odznak: { id: 'ja', nazov: 'pack.wizard.k.odz.ja', obrazok: ODZ('kronikar') },
@@ -289,7 +297,8 @@ export const KOMNATY: Komnata[] = [
     kroky: [
       { id: 'k4.navTuk', anchor: WIZ.navMap, na: '/pack', tuk: true, text: tx('k4.navTuk') },
       { id: 'k4.vrstvy', anchor: '.trp-layersdd', na: '/pack/map', text: tx('k4.vrstvy') },
-      { id: 'k4.vylety', anchor: '.trp-mheader-cats, .trp-sidebar-top', na: '/pack/map', text: tx('k4.vylety') },
+      // `.trp-planepill` = hlavička s Marketom (`BAZAAR_ON`), kde je prepínač rovín schovaný pod pilulkou.
+      { id: 'k4.vylety', anchor: '.trp-mheader-cats, .trp-planepill, .trp-sidebar-top', na: '/pack/map', text: tx('k4.vylety') },
       { id: 'k4.labka', anchor: WIZ.navAdd, na: '/pack/map', text: tx('k4.labka') },
     ] },
   { id: 'sniffer', poradie: 5, spustac: 'prva-navsteva', routes: ['/pack/sniffer'], start: '/pack', bezListy: true,

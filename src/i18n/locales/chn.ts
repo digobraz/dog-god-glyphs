@@ -4974,7 +4974,7 @@ export const chn: Partial<Dict> = {
   "pack.wizard.k.reset": "重置导览（测试）",
   "pack.wizard.k0.fotkaTuk": "点一下你的照片。",
   "pack.wizard.k0.aiTuk": "最后是我。点一下我的图标。",
-  "pack.wizard.k0.preslov": "几乎每个页面上都能找到我的图标，我一直都在你身边。遇到问题时，点一下<b>靶心</b>：我会截屏，你只需标出位置，不用往手机里存照片。当我旁边的<b>小钥匙</b>亮起时，说明我有新内容要讲给你听。",
+  "pack.wizard.k0.preslov": "几乎每个页面上都能找到我的图标，我一直都在你身边。遇到问题时，先点<b>+</b>，再点<b>靶心</b>：我会截屏，你只需标出位置，不用往手机里存照片。当我旁边的<b>小钥匙</b>亮起时，说明我有新内容要讲给你听。",
   "pack.wizard.k1.navFotka": "点一下你的照片。",
   "pack.wizard.k1.navSvorka": "点一下<b>狗群</b>。",
   "pack.wizard.k1.zivotTuk": "点一下<b>生命</b>。",

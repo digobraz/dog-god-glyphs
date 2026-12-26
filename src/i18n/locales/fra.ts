@@ -5149,7 +5149,7 @@ export const fra: Partial<Dict> = {
   "pack.wizard.k.reset": "Réinitialiser la visite (test)",
   "pack.wizard.k0.fotkaTuk": "Touche ta photo.",
   "pack.wizard.k0.aiTuk": "Et pour finir, moi. Touche mon icône.",
-  "pack.wizard.k0.preslov": "Tu trouves mon icône sur presque chaque écran, je suis toujours là pour toi. Si quelque chose ne marche pas, touche la <b>cible</b> : je fais une capture d'écran et tu n'as qu'à marquer l'endroit, sans photos dans ton téléphone. Et quand la <b>petite clé</b> s'allume près de moi, j'ai une nouveauté pour toi et je te l'explique.",
+  "pack.wizard.k0.preslov": "Tu trouves mon icône sur presque chaque écran, je suis toujours là pour toi. Si quelque chose ne marche pas, touche <b>+</b> puis la <b>cible</b> : je fais une capture d'écran et tu n'as qu'à marquer l'endroit, sans photos dans ton téléphone. Et quand la <b>petite clé</b> s'allume près de moi, j'ai une nouveauté pour toi et je te l'explique.",
   "pack.wizard.k1.navFotka": "Touche ta photo.",
   "pack.wizard.k1.navSvorka": "Touche <b>MEUTE</b>.",
   "pack.wizard.k1.zivotTuk": "Touche <b>Vie</b>.",

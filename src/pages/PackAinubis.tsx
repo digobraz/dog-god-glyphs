@@ -39,6 +39,8 @@ import { PAPER_BG } from '@/components/pack/packTheme';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { PackBottomNav, MessagingOverlayHost } from '@/components/pack/PackLayout';
+import { PackKomnaty, komnataBezi } from '@/components/pack/PackKomnaty';
+import { KOMNATY_ON } from '@/lib/env';
 import { PackIdentityBar } from '@/components/pack/PackIdentityBar';
 import { usePackIdentity, type PackIdentity } from '@/components/pack/usePackIdentity';
 import { useMagnetPreview, usePackNavigate, isFreeScrollCode, MagnetAinubisBlock, type LockWhat } from '@/components/pack/magnetPreview';
@@ -1677,6 +1679,11 @@ function AinubisScreen({ id, pv }: { id: PackIdentity; pv: ReturnType<typeof use
           (2. kolo testu: lišta cez text článku) — zatvára ho šípka `.zv-back`. */}
       {plane2 === 'vault' && !pv && !knowOpen && !openZ && (
         <PackBottomNav avatarUrl={id.avatarUrl} avatarInitial={id.avatarInitial} dogs={id.dogs} />
+      )}
+      {/* PREHLIADKA žije v lište a chat lištu nemá: posledný krok úvodu (ukazuje na `+` v chate) si preto obrazovka nesie sama,
+          tak ako SNIFFER. Len keď prehliadka už beží, rozhovor nikdy nepreruší (kôš 3). */}
+      {KOMNATY_ON && plane2 === 'chat' && !pv && komnataBezi() && (
+        <PackKomnaty dogs={id.dogs ?? []} avatarUrl={id.avatarUrl ?? null} />
       )}
       {synPick && (() => {
         const key = VAULT_WORLDS[synPick.wi].key;

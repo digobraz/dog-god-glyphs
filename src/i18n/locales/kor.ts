@@ -4977,7 +4977,7 @@ export const kor: Partial<Dict> = {
   "pack.wizard.k.reset": "투어 초기화 (테스트)",
   "pack.wizard.k0.fotkaTuk": "네 사진을 탭해 봐.",
   "pack.wizard.k0.aiTuk": "마지막으로 나야. 내 아이콘을 탭해 봐.",
-  "pack.wizard.k0.preslov": "내 아이콘은 거의 모든 화면에 있어. 나는 언제나 네 곁에 있거든. 뭔가 안 되면 <b>과녁</b>을 탭해. 내가 화면을 캡처하고, 너는 위치만 표시하면 돼. 휴대폰에 사진도 안 남아. 그리고 내 옆에 <b>작은 열쇠</b>가 빛나면 새 소식이 있다는 뜻이야. 내가 설명해 줄게.",
+  "pack.wizard.k0.preslov": "내 아이콘은 거의 모든 화면에 있어. 나는 언제나 네 곁에 있거든. 뭔가 안 되면 <b>+</b>를 누른 다음 <b>과녁</b>을 탭해. 내가 화면을 캡처하고, 너는 위치만 표시하면 돼. 휴대폰에 사진도 안 남아. 그리고 내 옆에 <b>작은 열쇠</b>가 빛나면 새 소식이 있다는 뜻이야. 내가 설명해 줄게.",
   "pack.wizard.k1.navFotka": "네 사진을 탭해 봐.",
   "pack.wizard.k1.navSvorka": "<b>무리</b>를 탭해 봐.",
   "pack.wizard.k1.zivotTuk": "<b>수명</b>을 탭해 봐.",
