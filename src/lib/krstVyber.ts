@@ -3,7 +3,7 @@
 // fotku, narodenie a zosnulý aj dátum smrti. Od 22. 12. sem došli štyria noví ľudia a neprešiel ani jeden; jeden mal
 // šesť psov, z toho päť zosnulých. Predtým, keď sem človek prichádzal s jedným psom, prešlo na webe 17 z 18 (SK a CZ).
 //
-// Matej 10. 12. 2026: ďalší psi *„voliteľne, teraz alebo v appke“*. Krst ostáva povinný, stačí naň JEDEN hotový pes.
+// Rozhodnutie z 10. 12. 2026: ďalší psi sú voliteľní, teraz alebo neskôr v appke. Krst ostáva povinný, stačí naň JEDEN hotový pes.
 // Ostatní počkajú: v úložisku v `krstLater` (ďalšie kroky, zápis ani pečať ich nevidia), na serveri ako zo Vstupu
 // (hosť bez pečate). Pripomenie ich karta na FEEDe (`PendingDogsCard`), pokrstia sa tým istým krstom.
 import { MAIN_DOG_ID, useDogyptStore, type DogyptState, type ExtraDog } from '@/store/dogyptStore';
