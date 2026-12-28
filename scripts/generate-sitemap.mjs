@@ -29,6 +29,7 @@ function dogSlug(name, pack) {
 
 const STATIC_PAGES = [
   { loc: `${SITE}/`, priority: '1.0' },
+  { loc: `${SITE}/nasiel-som-psa`, priority: '0.8' }, // SOS pre nálezcu bez účtu (22. 12. 2026)
   // FLIP 7. 10. 2026: / = film (aj /wall, canonical /); /heroglyph, /religion, /vision, /about sú presmerované.
 ];
 

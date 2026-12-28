@@ -187,16 +187,22 @@ const BROWSER_LANG_MAP: Record<string, LangCode> = {
   ja: 'jpn', hi: 'ind', ar: 'ara', ko: 'kor', nl: 'nld', tr: 'tur',
 };
 
-/** Jazyk podľa prehliadača — prvý podporovaný z `navigator.languages`, inak EN. */
+// Slovenská adresa = slovenská stránka (22. 12. 2026). Googlebot chodí s angličtinou, takže `/nasiel-som-psa` videl ako „Found dog“
+// a na „našiel som psa“ by ju nikdy neukázal. Platí LEN namiesto angličtiny: Čech dostane češtinu, Nemec nemčinu, zvolený jazyk vždy vyhrá.
+// Meria sa raz pri načítaní stránky — po odchode na inú obrazovku sa jazyk uprostred návštevy nesmie prepnúť.
+const URL_SK = typeof window !== 'undefined' && /^\/nasiel-som-psa\/?$/.test(window.location.pathname);
+
+/** Jazyk podľa prehliadača — prvý podporovaný z `navigator.languages`, inak EN (na slovenskej adrese SK). */
 function detectBrowserLang(): LangCode {
-  if (typeof navigator === 'undefined') return 'en';
+  const fallback: LangCode = URL_SK ? 'sk' : 'en';
+  if (typeof navigator === 'undefined') return fallback;
   const candidates = navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const tag of candidates) {
     if (!tag) continue;
     const mapped = BROWSER_LANG_MAP[tag.toLowerCase().split('-')[0]];
-    if (mapped) return mapped;
+    if (mapped) return mapped === 'en' ? fallback : mapped;
   }
-  return 'en';
+  return fallback;
 }
 
 function readStoredLang(): LangCode {

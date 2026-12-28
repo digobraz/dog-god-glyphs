@@ -38,6 +38,7 @@ import { GiftSheet, useGiftReturn } from './appWeb/GiftSheet';
 import { WebTop, scrollToId } from './appWeb/WebTop';
 import { loadLang, WEB_LANGS } from './appWeb/langs';
 import { flagUrl } from '@/lib/flagUrl';
+import { FOUND_ON } from '@/lib/env';
 import { intlLocale } from '@/i18n/bcp47';
 import { IgMock, IgIcon } from './appWeb/IgMock';
 import { BAZAAR_ON } from '@/lib/packFlags';
@@ -118,7 +119,8 @@ const FEATS: { p: string; cls?: string; ic: string; isNew?: boolean; li: B[] }[]
 /** CLAIM 2: SOS na webe = to isté, čo SOS v appke (`SosButton.tsx`), aj s pripravovaným. Prvá pomoc bez „čoskoro“ —
  *  pri FLIPe je hotová (Matej 21. 11.); zbierky, útulky a týranie ostávajú „čoskoro“ ako v appke. */
 /* 22. 11. (Matej): každý riadok na jeden riadok; nahlásenie týrania je hotové, „čoskoro“ ostáva len pri zbierkach a útulkoch */
-const SOS_LI_V2: [string, boolean?][] = [['fx_sos_4'], ['sos_vet'], ['sos_lost2'], ['fx_sos_2'], ['sos_danger2'], ['sos_abuse'], ['sos_fund2', true]];
+/* 22. 12.: „Našiel som psa“ je jediný riadok s ODKAZOM — funguje aj bez účtu, nálezca ho hľadá práve tu (tretia hodnota = kam vedie) */
+const SOS_LI_V2: [string, boolean?, string?][] = [['fx_sos_4'], ['sos_vet'], ['sos_lost2'], ...(FOUND_ON ? [['sos_found', false, '/nasiel-som-psa'] as [string, boolean, string]] : []), ['fx_sos_2'], ['sos_danger2'], ['sos_abuse'], ['sos_fund2', true]];
 /** stĺpce mriežky funkcií na PC: 9 kariet = 3 × 3, inak 4 (CSS `.fgrid.g9`) */
 const FCOLS_PC = FEATS.length % 3 === 0 && FEATS.length % 4 !== 0 ? 3 : 4;
 const SOON: { ic: string }[] = [
@@ -703,7 +705,7 @@ export default function AppWeb() {
                   {f.isNew && <span className="fnew">{c('f_new')}</span>}
                   <h3>{c(`fx_${f.ic}_h`)}</h3><p>{c(f.p)}</p>
                 </button>
-                <ul className={`fmore${V2 && f.ic === 'sos' ? ' dense' : ''}`}>{(V2 && f.ic === 'sos' ? SOS_LI_V2 : f.li).map(([tx, soon], k) => <li key={k} className={soon ? 'soon' : ''}>{c(tx)}{soon && <em>{c('soon')}</em>}</li>)}</ul>
+                <ul className={`fmore${V2 && f.ic === 'sos' ? ' dense' : ''}`}>{(V2 && f.ic === 'sos' ? SOS_LI_V2 : f.li as [string, boolean?, string?][]).map(([tx, soon, to], k) => <li key={k} className={soon ? 'soon' : ''}>{to ? <a href={to}>{c(tx)}</a> : c(tx)}{soon && <em>{c('soon')}</em>}</li>)}</ul>
               </Rv>
             ))}
           </div>
