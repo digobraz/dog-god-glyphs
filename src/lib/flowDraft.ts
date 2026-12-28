@@ -30,7 +30,7 @@ const FIELDS = [
   'dogPhotoUrl', 'cloudinaryPublicId', 'cloudinaryExtraPublicIds',
   'patronCategory', 'patronSvg', 'breed', 'isMix', 'patronCategory2', 'patronSvg2',
   'certCropData', 'gridCropData', 'extraPhotos', 'gdprConsent', 'draftId',
-  'lifeStatus', 'deathDate', 'extraDogs', 'mainDogPos', 'dogOrderStart', 'dogEssence',
+  'lifeStatus', 'deathDate', 'extraDogs', 'mainDogPos', 'dogOrderStart', 'krstLater', 'dogEssence',
   // Hosť zapísaný pred Vstupným (11. 11. 2026): návrat zo Stripe je nové načítanie stránky, a bez id psov by Vitaj nevedelo, na koho ukázať.
   // `guestNumbers` (19. 11. 2026): bez nich Vitaj po Stripe ukázalo psa bez čísla, hoci ho zápis už pridelil.
   'guestIds', 'guestEmail', 'guestNumbers',
@@ -43,7 +43,9 @@ export function snapshot(s: DogyptState): Record<string, unknown> {
   for (const k of FIELDS) o[k] = (s as any)[k];
   if (isBlob(o.dogPhotoUrl)) o.dogPhotoUrl = '';
   o.extraPhotos = (s.extraPhotos || []).filter((u) => !isBlob(u));
-  o.extraDogs = (s.extraDogs || []).map((d) => ({ ...d, photoUrl: isBlob(d.photoUrl) ? null : d.photoUrl }));
+  const bezBlobu = (d: DogyptState['extraDogs'][number]) => ({ ...d, photoUrl: isBlob(d.photoUrl) ? null : d.photoUrl });
+  o.extraDogs = (s.extraDogs || []).map(bezBlobu);
+  o.krstLater = (s.krstLater || []).map((k) => ({ ...k, dog: bezBlobu(k.dog) }));
   return o;
 }
 

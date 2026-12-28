@@ -75,6 +75,8 @@ export interface HumanProfile {
   dogKinds?: string[];
   /** NOVÝ ONBOARDING (11. 12.): psi z kroku „Tvoji psi", ktorých človek v /join nezapísal — appka ich pripomenie. */
   dogsPending?: { alive: number; angels: number };
+  /** Karta „Ešte bez krstu“ na FEEDe schovaná krížikom (26. 12. 2026). */
+  krstHidden?: boolean;
   /** NOVÝ ONBOARDING: roky so psami, ako ich človek zadal. SLUŽOBNÍK = vyššie z tohto a z „Spolu od“. */
   yearsWithDogs?: number;
   interests: ActivityTag[];

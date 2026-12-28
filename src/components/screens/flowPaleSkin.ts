@@ -571,6 +571,8 @@ export const FLOW_PALE_CSS = FLOW_STAGE_CSS + `
 @media (prefers-reduced-motion: reduce) { .hf-picarrow { animation: none; } }
 /* Veta o doplnení hneď pod blokom psov. */
 .hf-photohint { margin: 8px 0 0; width: 100%; text-align: center; font-size: 14px; font-weight: 600; color: #B25640; letter-spacing: 0; text-transform: none; }
+/* KRST PO JEDNOM (26. 12. 2026): jeden pes je hotový, ostatní počkajú. Nič nechýba, preto nie červená. */
+.hf-photohint.is-calm { color: rgba(35,22,8,0.75); }
 /* ZELENÝ BLOK = PES JE HOTOVÝ (Matej 23. 9.: „celý blok so psom bude na zeleno
    ak bude celý vyplnený"). Doteraz to hovorili len pilulky — štyri malé značky
    namiesto jednej odpovede. Zámok tlačidla POKRAČOVAŤ je presne súčet zelených
@@ -718,6 +720,8 @@ export const FLOW_PALE_CSS = FLOW_STAGE_CSS + `
   box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 3px rgba(201,154,63,.15);
   margin: auto 0;
 }
+/* Malý telefón: panel anjela (dva dátumy + poznámka o približnom dni) sa zmestí aj s HOTOVO bez rolovania. */
+@media (max-height: 640px) { .hf-legpanel { gap: 8px; } }
 .hf-legpanel .who {
   margin: 0; text-align: center; font-family: 'Cinzel', serif; font-weight: 700;
   font-size: 15px; letter-spacing: .06em; color: ${LAB.ink};

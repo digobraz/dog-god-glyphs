@@ -33,6 +33,7 @@ import { getChineseZodiac, getWesternZodiac } from '@/lib/zodiac';
 import { ZodiacSheet } from '@/components/screens/zodiacSheet';
 import { useFlowDogs, FlowDogHeader } from '@/components/screens/flowDogPicker';
 import { isKrst } from '@/lib/krst';  // KRST: (?) Egypt je presunutý na úvod krstu (Matej 12. 12.)
+import { miestoVZivote } from '@/lib/krstVyber';
 
 // ════════════════════════════════════════════════════════════════════════════
 // MAJITEĽ — poradie, meno, pohlavie a obidva horoskopy na JEDNEJ obrazovke
@@ -169,7 +170,9 @@ export function OwnerScreen() {
   const dog = dogs[Math.min(cur, Math.max(0, dogs.length - 1))];
   const dogId = dog?.id ?? MAIN_DOG_ID;
   /** Koľký pes v živote je pes na indexe `i` — ten istý výpočet ako krok 3. */
-  const rankOf = (i: number) => (dogOrderStart || 1) + i;
+  // Psi, ktorých krst nechal na neskôr, si miesto v živote držia (`lib/krstVyber.ts`).
+  const krstLater = useDogyptStore((s) => s.krstLater);
+  const rankOf = (i: number) => (dogOrderStart || 1) + miestoVZivote(krstLater, i);
 
   const [input, setInput] = useState(ownerName || '');
   const gender = selections.ownerGender || '';

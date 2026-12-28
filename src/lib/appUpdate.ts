@@ -5,7 +5,7 @@
 // Každý `go-live` nahrá na dogypt.com aj `app-update.json` (scripts/app-manifest.mjs) =
 // verzia + SHA-256 každého súboru dist/. Appka po štarte porovná verziu so svojou
 // (`/app-version.json` v jej balíku), stiahne len súbory, ktoré nemá, a novú verziu
-// zapne pri najbližšom odchode z appky do pozadia (nie uprostred písania).
+// zapne pri najbližšom odchode z appky do pozadia, ak nemá človek nič rozrobené (`lib/appPrepnutie.ts`).
 //
 // Poistky:
 //   · notifyAppReady() — nová verzia, ktorá spadne pri štarte, sa do 10 s vráti späť sama
@@ -14,6 +14,7 @@
 //   · na webe sa nič z tohto nespustí ani nenačíta (IS_APP)
 import { IS_APP } from '@/lib/isApp';
 import { APP_DEV } from '@/lib/env';
+import { mozePrepnut, sledujVyberSuboru } from '@/lib/appPrepnutie';
 
 // Odkiaľ sa aktualizuje. Prepísať sa dá len pri skúške buildu (VITE_APP_UPDATE_BASE), nikdy v go-live.
 const LIVE = (import.meta.env.VITE_APP_UPDATE_BASE as string) || 'https://dogypt.com';
@@ -48,13 +49,13 @@ async function ownVersion(): Promise<string> {
 // ťahal 12 spojeniami (2,5–4,4 MB) a prihlásenie s dátami /pack čakalo v rade za nimi. A už
 // stiahnutú verziu zapínal `set()` uprostred štartu = okamžitý reload, prvé načítanie do koša.
 // Teraz: sieť sa dotkne až po SIET_PO_MS, keď je /pack vykreslený; stiahnutá verzia sa zapne
-// pri odchode z appky (stránka skrytá) — alebo hneď na začiatku ďalšieho štartu, kým sa
+// pri odchode z appky, keď nie je nič rozrobené, alebo hneď na začiatku ďalšieho štartu, kým sa
 // ešte nič nenačítava (lokálne, bez siete; to pokrýva aj zabitie appky švihom).
 const SIET_PO_MS = 15_000;
 const PENDING_KEY = 'dogypt_app_next';   // id stiahnutej verzie, ktorá čaká na zapnutie
 
 function rememberPending(id: string) {
-  try { localStorage.setItem(PENDING_KEY, id); } catch { /* bez úložiska ostáva next() */ }
+  try { localStorage.setItem(PENDING_KEY, id); } catch { /* bez úložiska ju zapne najbližší odchod z appky */ }
 }
 function readPending(): string {
   try { return localStorage.getItem(PENDING_KEY) || ''; } catch { return ''; }
@@ -65,14 +66,30 @@ function forgetPending() {
 
 type Updater = typeof import('@capgo/capacitor-updater')['CapacitorUpdater'];
 
-/** Zapni čakajúcu verziu, keď človek odíde z appky — reload vtedy nikoho neruší. */
-function applyOnHide(updater: Updater, id: string) {
-  const onHide = () => {
-    if (document.visibilityState !== 'hidden') return;
-    document.removeEventListener('visibilitychange', onHide);
-    updater.set({ id }).catch(() => {});
+// ── STIAHNUTÁ VERZIA POD ZÁVOROU (26. 12. 2026) ─────────────────────────────────
+// Zapína ju NATÍVNA časť (`next()`): keď appka ide do pozadia, prepne sa hneď a pri návrate už beží nová. Lenže „do pozadia“
+// ide človek aj vtedy, keď si odskočí pre fotku či kód, a na Androide už samotným výberom fotky. Preto závora: kým má Capgo
+// podmienku odkladu, `next` nezapne. Držíme ju, kým je niečo rozrobené (`mozePrepnut`), po zavretí appky padne sama.
+// 🔴 NEZAPÍNAJ JU ODTIAĽTO cez `set()` pri `visibilitychange` (tak to tu bolo od 28. 10. popri `next()`). Appka je vtedy už
+//    uspatá, nová verzia sa neohlási do 10 s a Capgo ju vráti späť a označí za pokazenú. Zmerané v simulátore 26. 12.
+const ZAVORA = { delayConditions: [{ kind: 'kill' as const }] };
+
+async function nachystaj(updater: Updater, id: string) {
+  rememberPending(id);
+  await updater.setMultiDelay(ZAVORA);   // najprv závora, až potom `next` — opačne by ju odchod v tej chvíli zapol
+  await updater.next({ id });
+
+  let zavrete = true;
+  const prehodnot = () => {
+    const zavri = !mozePrepnut();
+    if (zavri === zavrete) return;
+    zavrete = zavri;
+    (zavri ? updater.setMultiDelay(ZAVORA) : updater.cancelDelay()).catch(() => { zavrete = !zavri; });
   };
-  document.addEventListener('visibilitychange', onHide);
+  prehodnot();
+  window.setInterval(prehodnot, 1000);
+  // Ťuk, ktorý otvára výber fotky alebo okno, nesmie čakať na ďalšiu sekundu.
+  document.addEventListener('click', () => { prehodnot(); window.setTimeout(prehodnot, 100); }, true);
 }
 
 async function check() {
@@ -116,23 +133,18 @@ async function check() {
   if (!nativeOk(cur.native, m.minNative)) return;
 
   // ⚠️ `next()` sa zapne až pri odchode na plochu a späť. Kto appku ZABIJE švihom
-  // z prepínača (Matej 21. 10. 2026), ten prechod nikdy nespraví — preto si id pamätáme
-  // (PENDING_KEY) a ďalší štart ho zapne rýchlou cestou hore. Do 28. 10. tu bol `set()`
-  // hneď = reload uprostred štartu. Overené v simulátore 21. 10.: kill → štart = stará verzia.
+  // z prepínača (Matej 21. 10. 2026), ten prechod nikdy nespraví — preto si id pamätáme (PENDING_KEY) a ďalší štart ho zapne rýchlou cestou hore. Do 28. 10. tu bol
+  // `set()` hneď = reload uprostred štartu. Overené v simulátore 21. 10.: kill → štart = stará verzia.
   const { bundles } = await CapacitorUpdater.list();
   const have = bundles.find((b) => b.version === m.version);
   if (have && (have.status === 'success' || have.status === 'pending')) {
-    await CapacitorUpdater.next({ id: have.id });
-    rememberPending(have.id);
-    applyOnHide(CapacitorUpdater, have.id);
+    await nachystaj(CapacitorUpdater, have.id);
     return;
   }
   if (have) await CapacitorUpdater.delete({ id: have.id }).catch(() => {});
 
   const bundle = await CapacitorUpdater.download({ url: `${LIVE}/app-update.json`, version: m.version, manifest: m.files });
-  await CapacitorUpdater.next({ id: bundle.id });
-  rememberPending(bundle.id);
-  applyOnHide(CapacitorUpdater, bundle.id);
+  await nachystaj(CapacitorUpdater, bundle.id);
 
   // Staré stiahnuté verzie (okrem bežiacej a práve naplánovanej) by len zaberali miesto.
   for (const b of bundles) {
@@ -160,5 +172,6 @@ export async function appWebVersion(): Promise<string> {
 /** Zavolaj raz pri štarte (main.tsx). Na webe nerobí nič. */
 export function startAppUpdate() {
   if (!IS_APP) return;
+  sledujVyberSuboru();
   check().catch((e) => console.warn('[appUpdate]', e));
 }
