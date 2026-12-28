@@ -243,8 +243,9 @@ export const BAZAAR_ON: boolean = import.meta.env.DEV || import.meta.env.MODE ==
 
 /** 🐾 SLUŽBY NA MAPE (13. 12. 2026, Matej: „v tejto session budeme pridávať miesta na mapu“) — salóny,
  *  psie hotely, útulky, pet shopy, výcvik, kaviarne/reštaurácie/ubytovanie, kam smie pes. Body sú
- *  v dlaždiciach POI ako typ `svc_*` (zdroj `plany/sluzby-zber/na-mapu.mjs`). Len DEV, LIVE až na jeho „ok“. */
-export const SLUZBY_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev'; // + DEV appka v telefóne (Matej 13. 12.: „prepni to nech to viem testovať“)
+ *  v dlaždiciach POI ako typ `svc_*` (zdroj `plany/sluzby-zber/na-mapu.mjs`). 
+ *  ✅ LIVE 28. 12. 2026 (Matej: „ostatne urob čo treba“): migrácie `20270119_sluzby_live` + `20270119b_utulky_data`, edge `shelter-approve`, `notify-shelter`. */
+export const SLUZBY_ON: boolean = true;
 
 /** 📅 KALENDÁR PSA + 🔥 SÉRIA TÝŽDŇA (13. 12. 2026, zadanie `plany/zadanie-seria-kalendar-2026-12-13.md`).
  *  ✅ LIVE 22. 12. 2026 (Matej: „nasad to“): migrácie `20261213_dog_care` + `20270116_kalendar_psa_live`. */
