@@ -47,11 +47,10 @@ export const MISIA_ON = MISIA_LIVE || TEST_BUILD || IS_APP; // 24. 11. 2026: v a
 
 type Dash = { revenue_by_month?: PrijemMesiac[]; gifts_by_month?: Record<string, number>; treasuries?: { dev?: number; help?: number; hektor?: number }; givers?: number;
   dogs?: number; people?: number; supporters?: number; monthly_eur?: number; ranks_monthly_eur?: number };
-type Thanks = { paid: boolean; amount: number; interval: 'month' | 'once'; next: string | null; manage: string | null };
 type NodeKey = 'rank' | 'gift' | 'merch' | 'more' | 'run' | 'app' | 'res' | 'gear' | 'help' | 'people' | 'centers' | 'vet';
 type Sec = 'in' | 'out';
 type Node = { k: NodeKey; icon: string; color: string; eur: number | null };
-type Sheet = { kind: 'all'; sec: Sec } | { kind: 'vision' } | { kind: 'gift' } | { kind: 'thanks'; t: Thanks } | { kind: 'manage' };
+type Sheet = { kind: 'all'; sec: Sec } | { kind: 'vision' } | { kind: 'gift' } | { kind: 'manage' };
 
 async function call<R>(body: Record<string, unknown>, auth?: string): Promise<R> {
   const r = await fetch(`${EDGE_BASE}/prispevok`, {
@@ -281,15 +280,8 @@ export function MisiaBody() {
     // Čísla VŽDY z ostrej pokladnice (Matej 24. 10.: *„použime reálne a live dáta“*) — aj v deve; verejný GET, nič nezapisuje.
     getDashboardStats<Dash>(LIVE_EDGE_BASE).then(setDash).catch(() => {});
     const sid = params.get('dakujeme');
-    // Poďakovanie LEN za zaplatenú session (ako `appWeb/GiftSheet`) — podstrčené či nezaplatené `cs_…` ho neotvorí.
-    if (sid && !IS_APP) call<Thanks>({ action: 'session', session_id: sid }).then((th) => { if (th.paid) setSheet({ kind: 'thanks', t: th }); }).catch(() => {});
-    // Adresu upracme: obnovenie stránky by poďakovanie otvorilo znova.
-    if (sid && typeof window !== 'undefined') {
-      const q = new URLSearchParams(window.location.search);
-      q.delete('dakujeme');
-      const qs = q.toString().replace(/=(?=&|$)/g, '');
-      window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
-    }
+    // Zaplatený dar má od 28. 12. 2026 vlastnú stránku `/thanks/gift`; sem príde len platba začatá predtým.
+    if (sid && !IS_APP) { window.location.replace(`/thanks/gift?from=profile&session_id=${encodeURIComponent(sid)}`); return; }
     if (params.has('odkaz') && !IS_APP) setSheet({ kind: 'manage' });
     // Odkaz z mailu D1 (`misia-labka`): rovno formulár daru — len na webe, v appke sa nedaruje (Apple 3.1.1).
     if (params.has('dar') && !IS_APP) setSheet({ kind: 'gift' });
@@ -471,8 +463,7 @@ export function MisiaBody() {
         <MiSheet wide={sheet.kind === 'all'} onClose={() => setSheet(null)} title={
           sheet.kind === 'all' ? (sheet.sec === 'in' ? tx('pack.misia.in', 'Income') : tx('pack.misia.out', 'Spending'))
             : sheet.kind === 'vision' ? tx('pack.misia.vision', 'Our idea')
-              : sheet.kind === 'thanks' ? tx('carry.thanks.h', 'Thank you')
-                : sheet.kind === 'manage' ? tx('carry.thanks.manage', 'Change or cancel')
+              : sheet.kind === 'manage' ? tx('carry.thanks.manage', 'Change or cancel')
                   : tx('pack.misia.giftTitle', 'Gift')
         } icon={sheet.kind === 'all' ? 'money' : sheet.kind === 'vision' ? 'ankh' : 'heartpaw'}
           sys={sheet.kind === 'all' ? (sheet.sec === 'in' ? 'hlava-prijem' : 'hlava-vydaj') : sheet.kind === 'vision' ? 'hlava-predstava' : 'hlava-dar'}>
@@ -482,7 +473,6 @@ export function MisiaBody() {
           )}
           {sheet.kind === 'vision' && <Vision tx={tx} />}
           {sheet.kind === 'gift' && <GiftForm tx={tx} gl={gl} loc={loc} onManage={() => setSheet({ kind: 'manage' })} />}
-          {sheet.kind === 'thanks' && <ThanksBody t={sheet.t} tx={tx} loc={loc} />}
           {sheet.kind === 'manage' && <ManageForm tx={tx} gl={gl} bad={params.has('odkaz')} />}
         </MiSheet>
       )}
@@ -673,21 +663,6 @@ function GiftForm({ tx, gl, loc, onManage }: { tx: Tx; gl: string; loc: string; 
       {/* Zmena / zrušenie mesačného daru — patrí k daru, nie na hlavnú plochu (tam ho nepotrebuje 99 % ľudí). */}
       <button type="button" className="mi-link" style={{ display: 'block', margin: `${S.lg}px auto 0` }} onClick={onManage}>{tx('carry.manage.q', 'Already giving monthly? Change or cancel')}</button>
       <p className="mi-note" style={{ marginTop: S.lg, textAlign: 'center' }}>{tx('carry.legal', 'Recipient: DOGYPT s. r. o., ID 54444594. A gift with nothing in return.')}</p>
-    </>
-  );
-}
-
-function ThanksBody({ t: th, tx, loc }: { t: Thanks; tx: Tx; loc: string }) {
-  const next = th.next ? new Date(th.next).toLocaleDateString(loc, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
-  return (
-    <>
-      <p style={{ whiteSpace: 'pre-line', textAlign: 'center' }}>{tx('carry.thanks.p', 'Your gift goes to running DOGYPT and to dogs in need.')}</p>
-      <div className="mi-kv">
-        <span>{th.interval === 'month' ? tx('carry.monthly', 'Monthly') : tx('carry.once', 'Once')}</span><b>{th.amount} €</b>
-        {next && <><span>{tx('carry.thanks.next', 'Next payment')}</span><b>{next}</b></>}
-        <span>{tx('carry.thanks.receipt', 'Receipt')}</span><b>{tx('carry.thanks.inMail', 'in your e-mail')}</b>
-      </div>
-      {th.manage && <a className="mi-link" href={th.manage} style={{ display: 'block', textAlign: 'center' }}>{tx('carry.thanks.manage', 'Change or cancel')}</a>}
     </>
   );
 }

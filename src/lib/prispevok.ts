@@ -2,6 +2,14 @@
 // Nákres plany/nakres-milodar-2026-10-24.html · stránka /carry ZMAZANÁ 24. 10. (Matej: blok v /profile) · server `prispevok` (+ `_shared/prispevok.ts`).
 // Poplatok Stripe berie z tej istej `pokladnica.json` (zo `sluzby.js`) ako pokladnica — jedno číslo, nie dve.
 import DATA from '@/data/pokladnica.json';
+import { EDGE_BASE } from '@/lib/env';
+
+/** Návrat zo Stripe: čo server o platbe vie. `paid` je pravda len pri skutočne zaplatenej session. */
+export type GiftPaid = { paid: boolean; amount: number; interval: 'month' | 'once'; next: string | null; manage: string | null };
+export async function giftSession(sid: string): Promise<GiftPaid | null> {
+  const r = await fetch(`${EDGE_BASE}/prispevok`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'session', session_id: sid }) });
+  return r.ok ? ((await r.json()) as GiftPaid) : null;
+}
 
 export const GIFT_TIERS = [
   { eur: 3, key: 'bite' },

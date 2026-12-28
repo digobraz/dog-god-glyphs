@@ -130,7 +130,7 @@ export const CLAIM22: Record<string, Row> = {
   fund_or: { sk: 'alebo nás podpor bez registrácie', en: 'or support us without signing up', cs: 'nebo nás podpoř bez registrace', deu: 'oder unterstütze uns ohne Anmeldung', pol: 'albo wesprzyj nas bez rejestracji', ukr: 'або підтримай нас без реєстрації', esp: 'o apóyanos sin registrarte', fra: 'ou soutiens-nous sans t’inscrire', ita: 'o sostienici senza registrarti', prt: 'ou apoia-nos sem te registares', nld: 'of steun ons zonder account', tur: 'ya da kayıt olmadan destek ol:', rus: 'или поддержи нас без регистрации', ara: 'أو ادعمنا دون تسجيل', chn: '或者无需注册，支持我们：', jpn: 'または登録なしの応援は', kor: '또는 가입 없이 후원하기:', ind: 'या बिना साइनअप किए हमारा साथ दो' },
   fund_here: { sk: 'TU', en: 'HERE', cs: 'TADY', deu: 'HIER', pol: 'TUTAJ', ukr: 'ТУТ', esp: 'AQUÍ', fra: 'ICI', ita: 'QUI', prt: 'AQUI', nld: 'HIER', tur: 'BURADA', rus: 'ЗДЕСЬ', ara: 'هنا', chn: '这里', jpn: 'こちら', kor: '여기', ind: 'यहाँ' },
   /* DAR BEZ REGISTRÁCIE (okno `GiftSheet.tsx`, otvára ho „TU“ vo FAQ) — formulár má texty `carry.*` z appky */
-  gift_h: { sk: 'Podpor DOGYPT', en: 'Support DOGYPT' },
-  gift_p: { sk: 'Bez konta, bez psa, bez registrácie. Dar ide na prevádzku DOGYPTU a psom v núdzi. Hodnosť zaň nedostaneš, len našu vďaku.', en: 'No account, no dog, no sign-up. Your gift goes to running DOGYPT and to dogs in need. You get no rank for it, just our thanks.' },
-  gift_back: { sk: 'Späť na web', en: 'Back to the site' },
+  gift_h: { sk: 'Podpor DOGYPT', en: 'Support DOGYPT', cs: 'Podpoř DOGYPT' },
+  gift_p: { sk: 'Bez konta, bez psa, bez registrácie. Dar ide na prevádzku DOGYPTU a psom v núdzi. Hodnosť zaň nedostaneš, len našu vďaku.', en: 'No account, no dog, no sign-up. Your gift goes to running DOGYPT and to dogs in need. You get no rank for it, just our thanks.', cs: 'Bez účtu, bez psa, bez registrace. Dar jde na provoz DOGYPTU a psům v nouzi. Hodnost za něj nedostaneš, jen naše díky.' },
+  gift_back: { sk: 'Späť na web', en: 'Back to the site', cs: 'Zpět na web' },
 };

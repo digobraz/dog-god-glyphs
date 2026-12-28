@@ -1,6 +1,6 @@
 /** DAR BEZ REGISTRÁCIE z webu (Matej 22. 11. 2026: blok „Nehráš? Aj tak môžeš POMÔCŤ“ zanikol, ostala veta vo FAQ
  *  „…alebo nás podpor bez registrácie TU“). Ten istý dar ako v profile appky (`MisiaGroup.tsx` · GiftForm) a ten istý
- *  server `prispevok` — len s `back:'web'`, takže Stripe vráti človeka na homepage s `?dakujeme=cs_…`.
+ *  server `prispevok` — len s `back:'web'`. Zaplatený dar sa od 28. 12. 2026 vracia na ďakovnú stránku `/thanks/gift`, zrušený sem (`?zrusene=1`).
  *  Dar sa sám pripočíta do pokladnice (Rozvoj). Nič zaň nedostane — inak by to nebol dar, ale platba za službu.
  *  Texty formulára = `carry.*` z i18n appky; nadpis a popis = `gift_*` v `claim22.ts`. */
 import { useEffect, useState } from 'react';
@@ -10,8 +10,6 @@ import { intlLocale } from '@/i18n/bcp47';
 import { EDGE_BASE } from '@/lib/env';
 import { GIFT_TIERS, GIFT_DEFAULT, GIFT_MIN, GIFT_MAX, giftFee } from '@/lib/prispevok';
 
-type Thanks = { paid: boolean; amount: number; interval: 'month' | 'once'; next: string | null; manage: string | null };
-
 async function call<R>(body: Record<string, unknown>): Promise<R> {
   const r = await fetch(`${EDGE_BASE}/prispevok`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -19,24 +17,24 @@ async function call<R>(body: Record<string, unknown>): Promise<R> {
   return j as R;
 }
 
-/** Návrat zo Stripe: `?dakujeme=cs_…` → zhrnutie pre poďakovanie; `?zrusene=1` → nič sa nestiahlo. Adresu hneď upracme. */
+/** Návrat zo Stripe: `?zrusene=1` → nič sa nestiahlo, adresu hneď upracme. Starý odkaz `?dakujeme=cs_…` (platba začatá pred
+ *  28. 12. 2026) pošleme na ďakovnú stránku. */
 export function useGiftReturn() {
-  const [thanks, setThanks] = useState<Thanks | null>(null);
   const [canceled, setCanceled] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     const sid = q.get('dakujeme');
-    if (!sid && !q.has('zrusene')) return;
-    if (sid) call<Thanks>({ action: 'session', session_id: sid }).then((t) => { if (t.paid) setThanks(t); }).catch(() => {});
-    else setCanceled(true);
-    q.delete('dakujeme'); q.delete('zrusene');
+    if (sid) { location.replace(`/thanks/gift?from=web&session_id=${encodeURIComponent(sid)}`); return; }
+    if (!q.has('zrusene')) return;
+    setCanceled(true);
+    q.delete('zrusene');
     const qs = q.toString().replace(/=(?=&|$)/g, '');  /* „?claim“ ostane „?claim“, nie „?claim=“ */
     history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
   }, []);
-  return { thanks, canceled, close: () => { setThanks(null); setCanceled(false); } };
+  return { canceled, close: () => setCanceled(false) };
 }
 
-export function GiftSheet({ c, onClose, thanks, canceled }: { c: (k: string) => string; onClose: () => void; thanks?: Thanks | null; canceled?: boolean }) {
+export function GiftSheet({ c, onClose, canceled }: { c: (k: string) => string; onClose: () => void; canceled?: boolean }) {
   const t = useT();
   const { lang } = useLang();
   const loc = intlLocale(lang);
@@ -71,7 +69,6 @@ export function GiftSheet({ c, onClose, thanks, canceled }: { c: (k: string) => 
       location.href = url;
     } catch { setErr(true); setBusy(false); }
   };
-  const next = thanks?.next ? new Date(thanks.next).toLocaleDateString(loc, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
 
   /* portál do body: `.aw` drží vlastnú vrstvu, takže závoj by inak ostal POD AINUBIS bublinou (z 60) */
   return createPortal(
@@ -79,17 +76,7 @@ export function GiftSheet({ c, onClose, thanks, canceled }: { c: (k: string) => 
       <div className="gift pk-stage" role="dialog" aria-modal="true" aria-labelledby="gift-h">
         <button type="button" className="gift-x" aria-label={c('pl_back')} onClick={onClose}><i /><i /></button>
         <img className="gift-ic" src="/web-app/ikony/centra.webp" alt="" />
-        {thanks ? (<>
-          <h3 id="gift-h">{t('carry.thanks.h')}</h3>
-          <p className="gift-p">{t('carry.thanks.p')}</p>
-          <div className="gift-kv">
-            <span>{thanks.interval === 'month' ? t('carry.monthly') : t('carry.once')}</span><b>{e2(thanks.amount)}</b>
-            {next && <><span>{t('carry.thanks.next')}</span><b>{next}</b></>}
-            <span>{t('carry.thanks.receipt')}</span><b>{t('carry.thanks.inMail')}</b>
-          </div>
-          {thanks.manage && <a className="gift-link" href={thanks.manage}>{t('carry.thanks.manage')}</a>}
-          <button type="button" className="pk-cta" onClick={onClose}>{c('gift_back')}</button>
-        </>) : canceled ? (<>
+        {canceled ? (<>
           <h3 id="gift-h">{c('gift_h')}</h3>
           <p className="gift-p">{t('carry.canceled')}</p>
           <button type="button" className="pk-cta" onClick={onClose}>{c('gift_back')}</button>

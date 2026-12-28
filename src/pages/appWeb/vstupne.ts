@@ -47,8 +47,9 @@ export async function myRank(): Promise<string | null> {
   return r.status === 200 && typeof r.json.rank === 'string' ? r.json.rank : null;
 }
 
-/** Návrat zo Stripe (`?vstupne=cs_…`) → hodnosť pre poďakovanie. */
-export async function paidRank(sessionId: string): Promise<Rank | null> {
+/** Návrat zo Stripe → čo server o platbe vie (hodnosť, suma). `null` = nezaplatené alebo cudzia session. */
+export async function paidMembership(sessionId: string): Promise<{ paid: boolean; rank: Rank; amount: number; interval: 'month' | 'once' } | null> {
   const r = await call({ action: 'session', session_id: sessionId }, false);
-  return r.json.paid ? (r.json.rank as Rank) : null;
+  return r.json.paid ? { paid: true, rank: r.json.rank as Rank, amount: Number(r.json.amount ?? 0), interval: r.json.interval === 'once' ? 'once' : 'month' } : null;
 }
+export const paidRank = (sessionId: string): Promise<Rank | null> => paidMembership(sessionId).then((p) => p?.rank ?? null);

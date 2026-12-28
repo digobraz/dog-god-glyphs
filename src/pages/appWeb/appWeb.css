@@ -1711,7 +1711,6 @@ body:has(.aw){overflow:auto!important;overflow-x:hidden!important}
 .aw .cit-err{margin-top:var(--s-sm);color:#B25640}
 .aw .cit-manage{margin:var(--s-md) 0 0}
 .aw .cit-mine{display:inline-block;margin:0;padding:var(--s-md) var(--s-xl);border-radius:12px;font:600 var(--t-lead)/1.2 var(--font-ui);color:var(--ink-strong)}
-.aw .cit-thanks{display:inline-block;margin:0 auto var(--s-lg);padding:var(--s-md) var(--s-lg);border-radius:12px;font:500 var(--t-lead)/1.4 var(--font-ui)}
 .aw .cit-sup{max-width:640px;margin:var(--s-xxl) auto 0;padding:var(--s-xl) var(--s-lg);text-align:center;box-sizing:border-box}
 .aw .cit-sup-ic{display:block;width:96px;height:96px;margin:0 auto var(--s-md);object-fit:contain;filter:drop-shadow(0 8px 14px rgba(60,36,8,.35));transform:rotate(-4deg)}
 .aw .cit-sup h3{margin:0;font-size:clamp(22px,4vw,28px);line-height:1.2}
@@ -1865,6 +1864,13 @@ body:has(.aw){overflow:auto!important;overflow-x:hidden!important}
 .aw .gift-kv{display:grid;grid-template-columns:1fr auto;gap:var(--s-sm) var(--s-lg);text-align:left;padding:var(--s-md);border-radius:var(--r-tile);background:rgba(179,130,45,.1);font:500 var(--t-body)/1.3 var(--font-ui);color:var(--ink-body)}
 .aw .gift-kv b{color:var(--ink-strong);text-align:right}
 .aw .gift-link{font:600 var(--t-label)/1 var(--font-ui);color:var(--lapis-edge)}
+/* ĎAKOVNÁ STRÁNKA `/thanks/gift` · `/thanks/membership` (28. 12. 2026): tá istá karta daru, len na stránke namiesto v okne.
+   Stránka vypĺňa zvyšok okna pod hlavičkou; karta sa centruje cez margin:auto, nízke okno teda roluje od vrchu. */
+.aw.aw-thx{min-height:100dvh;display:flex;flex-direction:column}
+.aw .thx{flex:1;display:flex;padding:calc(var(--s-xxxl) + var(--s-xl)) var(--s-lg) var(--s-xxxl)}
+.aw .thx .gift{margin:auto;box-shadow:var(--lab-shadow)}
+.aw .thx h1{margin:0;font:700 var(--t-h1)/1.2 var(--font-title);color:var(--ink-strong);text-wrap:balance}
+.aw .thx .gift-ic.is-rank{width:120px;height:120px;margin-top:-88px;object-fit:contain}
 /* odkazy v odpovedi FAQ (Napíš nám · TU) musia vyzerať ako odkaz */
 .aw .faq details p a{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600}
 

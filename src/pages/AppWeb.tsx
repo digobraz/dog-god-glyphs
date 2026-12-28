@@ -45,7 +45,7 @@ import { BAZAAR_ON } from '@/lib/packFlags';
 import { AlbaCount, AlbaTrio, GlyphZones } from './appWeb/AlbaGlyph';
 import { BadgeDock } from './appWeb/BadgeDock';
 import { Stores } from './appWeb/Stores';
-import { FARAO_AMOUNTS, RANK_OF_CARD, loginUrl, myRank, openPortal, paidRank, startCheckout } from './appWeb/vstupne';
+import { FARAO_AMOUNTS, RANK_OF_CARD, loginUrl, myRank, openPortal, startCheckout } from './appWeb/vstupne';
 import { APP_CHIPS, APPS_TYPE_CSS } from '@/components/lab/filmAppsType';
 import './appWeb/appWeb.css';
 
@@ -450,7 +450,7 @@ export default function AppWeb() {
   /* vysvetlivka odznaku v hero: ťuk otvorí, druhý ťuk alebo ťuk mimo zavrie (Matej 7. 11.: „pils nejdú zavrieť“) */
   const [tipOn, setTipOn] = useState(0);
   const [vidOn, setVidOn] = useState(false);
-  /* dar bez registrácie: „TU“ vo FAQ otvorí okno, návrat zo Stripe (`?dakujeme` / `?zrusene`) ukáže poďakovanie */
+  /* dar bez registrácie: „TU“ vo FAQ otvorí okno, návrat zo Stripe po zrušení (`?zrusene`) povie, že sa nič nestiahlo; poďakovanie = `/thanks/gift` */
   const [giftOn, setGiftOn] = useState(false);
   const gift = useGiftReturn();
   useEffect(() => { if (V2 && location.hash === '#dar') setGiftOn(true); }, [V2]);
@@ -492,7 +492,6 @@ export default function AppWeb() {
   const [payBusy, setPayBusy] = useState(false);
   const [payErr, setPayErr] = useState(false);
   const [rankNow, setRankNow] = useState<string | null>(null);
-  const [thanks, setThanks] = useState<string | null>(null);
   // Kotva z inej stránky (`/wall` → `/#join`, odkazy zo /story) — SPA ju sama neodroluje.
   // `/hall` (Sieň psov, 21. 11. 2026) = tá istá stránka otvorená na stene, preto ide rovno na `#join`.
   useEffect(() => {
@@ -515,11 +514,8 @@ export default function AppWeb() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const sid = qs.get('vstupne');
-    if (sid && /^cs_(test|live)_/.test(sid)) {
-      paidRank(sid).then((r) => { if (r) setThanks(r); }).catch(() => {});
-      window.history.replaceState(null, '', '/#badges');
-      setTimeout(() => document.getElementById('badges')?.scrollIntoView(), 300);
-    }
+    // Zaplatené členské má od 28. 12. 2026 vlastnú stránku; sem príde len platba začatá predtým.
+    if (sid && /^cs_(test|live)_/.test(sid)) { window.location.replace(`/thanks/membership?from=web&session_id=${sid}`); return; }
     myRank().then((r) => {
       setRankNow(r);
       const k = RANK_OF_CARD.indexOf(r as never);
@@ -953,7 +949,6 @@ export default function AppWeb() {
           </div>
           <Rv className="cit-cta">
             <p className="lead" style={{ margin: '0 auto 24px', maxWidth: 640 }}>{c('fee_tiers')}</p>
-            {thanks && <p className="cit-thanks pk-stage" role="status">{c('pay_thanks')} <b>{c(`t${RANK_OF_CARD.indexOf(thanks as never)}`)}</b>.</p>}
             {pick === 4 && (
               <div className="cit-opts" role="group" aria-label={c('t4')}>
                 <div className="cit-row">{FARAO_AMOUNTS.map((a) => (
@@ -1017,7 +1012,7 @@ export default function AppWeb() {
       </section>
 
       {/* 11 · ŽIVÁ PLANÉTKA — finále */}
-      {V2 && (giftOn || gift.thanks || gift.canceled) && <GiftSheet c={c} thanks={gift.thanks} canceled={gift.canceled} onClose={() => { setGiftOn(false); gift.close(); }} />}
+      {V2 && (giftOn || gift.canceled) && <GiftSheet c={c} canceled={gift.canceled} onClose={() => { setGiftOn(false); gift.close(); }} />}
       <LivePlanet soon={c('soon')} v2={V2 ? { enter: c('start'), href: START, find: c('pl_find'), hall: c('pl_hall'), back: c('pl_back'), center: c('pl_center') } : undefined} />
       </main>
 

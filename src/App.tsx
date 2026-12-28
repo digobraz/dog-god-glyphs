@@ -192,6 +192,7 @@ const Privacy = lazy(() => import("./pages/Privacy.tsx"));
 // /app — nový web = výkladná skriňa FREE appky (6. 11. 2026, nákres v2): noindex, kým `/` ostáva film.
 const AppWeb = lazy(() => import("./pages/AppWeb.tsx"));
 const StoryWeb = lazy(() => import("./pages/StoryWeb.tsx"));
+const Thanks = lazyPack(() => import("./pages/Thanks.tsx")); // /thanks/gift · /thanks/membership — návrat zo Stripe, noindex (28. 12. 2026)
 // MagnetPreview — obal /pack obrazoviek v režime náhľadu; dnes ho nesie verejná /map.
 const MagnetPreview = lazyPack(() => import("@/components/pack/magnetPreview").then((m) => ({ default: m.MagnetPreview })));
 const Pack = lazyPack(() => import("./pages/Pack.tsx"));
@@ -754,6 +755,8 @@ const App = () => (
               <Route path="/app" element={<AppNaKoren />} />
               {/* /story — príbeh Hekthora, podstránka nového webu (nákres kolo 4, 11. 11. 2026) */}
               <Route path="/story" element={<StoryWeb />} />
+              {/* ĎAKOVNÁ STRÁNKA po dare a po členskom — vlastná adresa kvôli meraniu (Matej 28. 12. 2026) */}
+              <Route path="/thanks/:kind" element={<Thanks />} />
               {/* /map — verejná mapa výletov 1:1 s appkou (nákres 7. 11. 2026): všetky výlety na čítanie, zápis = popup appky */}
               <Route path="/map" element={<MagnetPreview kind="map"><PackMap /></MagnetPreview>} />
               <Route path="/map/triplist" element={<MagnetPreview kind="map"><PackTriplist /></MagnetPreview>} />

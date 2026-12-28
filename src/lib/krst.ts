@@ -26,7 +26,7 @@ export const KRST_ORDER = [
   '/heroglyph/reveal',
 ];
 
-type Row = { id: string; dog_name: string; life_status: string | null; death_date: string | null; owner_name: string | null; created_at: string; cloudinary_main_url: string | null; photo_review: string | null };
+type Row = { id: string; dog_name: string; life_status: string | null; death_date: string | null; owner_name: string | null; created_at: string; cloudinary_main_url: string | null; photo_review: string | null; selections: Record<string, string> | null };
 
 /** Psy prihláseného človeka, ktoré čakajú na krst = hosť BEZ PEČATE.
  *  26. 12. 2026: rozhoduje pečať, nie číslo. Pes, ktorý prišiel s fotkou zo starého balíka appky, dostal číslo už pri Vstupe
@@ -37,7 +37,7 @@ async function waitingDogs(): Promise<{ uid: string; rows: Row[]; email: string;
   const email = session?.user?.email ?? '';
   if (!uid) return null;
   const { data, error } = await supabase.from('dogs')
-    .select('id, dog_name, life_status, death_date, owner_name, created_at, heroglyph_sealed_at, cloudinary_main_url, photo_review')
+    .select('id, dog_name, life_status, death_date, owner_name, created_at, heroglyph_sealed_at, cloudinary_main_url, photo_review, selections')
     .eq('user_id', uid).in('payment_status', ['guest', 'paid']);
   if (error) return null;
   const all = (data ?? []) as unknown as (Row & { heroglyph_sealed_at: string | null })[];
@@ -69,9 +69,16 @@ export async function loadKrstDogs(): Promise<boolean> {
   // Fotku, ktorú už máme (prišla so starým balíkom appky), nežiadaj znova. Zamietnutú áno.
   const fotka = (r: Row) => (r.photo_review === 'rejected' ? null : r.cloudinary_main_url);
   if (fotka(first)) st.setDogPhotoUrl(fotka(first)!);
+  // 28. 12. 2026: s fotkou príde aj DÁTUM NARODENIA. Dovtedy sa po návrate z iného zariadenia ukázal pes s fotkou, ale s vypnutým
+  // POKRAČOVAŤ (MIREČEK #160). 🔴 Len psovi s fotkou: starý balík appky zapísal dátum prvého psa všetkým, bez fotky je teda cudzí.
+  const narodenie = (r: Row): string[] | null => {
+    const { birthdayYear: y, birthdayMonth: m, birthdayDay: d } = r.selections ?? {};
+    return fotka(r) && y ? [y, m || '01', d || '01'] : null;
+  };
+  narodenie(first)?.forEach((v, i) => st.setSelection(['birthdayYear', 'birthdayMonth', 'birthdayDay'][i], v));
   const dalsi = rest.map((r): ExtraDog => ({
     id: crypto.randomUUID(), name: r.dog_name, lifeStatus: r.life_status === 'deceased' ? 'deceased' : 'alive',
-    deathDate: r.death_date, birthday: '', country: null, photoUrl: fotka(r), publicId: null,
+    deathDate: r.death_date, birthday: narodenie(r)?.join('-') ?? '', country: null, photoUrl: fotka(r), publicId: null,
   }));
   st.setExtraDogs(dalsi);
   // DRUHÝ KRST (karta „Ešte bez krstu“): majiteľa a krajinu poznáme z prvého psa, znova sa nepýtame.
