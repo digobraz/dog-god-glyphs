@@ -4,7 +4,8 @@
  *
  *  · Stripe sem vracia ZAPLATENÝCH (`prispevok`, `vstupne` → success_url). Zrušená platba ide ďalej tam, odkiaľ prišla.
  *  · `gift_paid` / `membership_paid` ide raz na platbu a len keď Stripe potvrdí `paid`. `session_id` sa z adresy hneď maže ⇒ obnovenie
- *    stránky ani podstrčená adresa nič nespočíta. Sumu a hodnosť hovorí server, nie adresa.
+ *    stránky ani podstrčená adresa nič nespočíta. Sumu hovorí server. Hodnosť príde aj v adrese (`rank`), aby človek nečakal na overenie
+ *    (server odpovedá až 3 s); keď server platbu nepotvrdí, zmizne.
  *  · `from` = odkiaľ človek platil, a teda kam ide ďalej. Starý heroflow (`flow`) len prejde: hneď pokračuje na Vitaj
  *    (Matej 19. 11. 2026: „po platbe 5–7 s je priveľa“).
  *  Vzhľad = karta daru z webu (`.aw .gift`) a hlavička webu, žiadny nový tvar. */
@@ -54,9 +55,10 @@ export default function Thanks() {
   const c = (k: string) => (cl(k) ? cl(k)![lang] ?? cl(k)!.en : undefined) ?? X?.[k] ?? COPY3[k]?.[L] ?? COPY[k]?.[L] ?? '';
 
   // Adresa sa číta RAZ, potom sa z nej `session_id` maže.
-  const [{ sid, from }] = useState(() => {
+  const [{ sid, from, hned }] = useState(() => {
     const q = new URLSearchParams(window.location.search), s = q.get('session_id') ?? '', f = q.get('from') as From;
-    return { sid: /^cs_(test|live)_[A-Za-z0-9]+$/.test(s) ? s : '', from: f in NEXT ? f : ('web' as From) };
+    const r = q.get('rank') as Rank;
+    return { sid: /^cs_(test|live)_[A-Za-z0-9]+$/.test(s) ? s : '', from: f in NEXT ? f : ('web' as From), hned: RANK_OF_CARD.includes(r) ? r : null };
   });
   const [paid, setPaid] = useState<Paid | null>(null);
   const [caka, setCaka] = useState(!!sid);
@@ -65,9 +67,8 @@ export default function Thanks() {
     window.history.replaceState(window.history.state, '', window.location.pathname);
     const overenie = overPlatbu(gift, sid, from).catch(() => null);
     if (from === 'flow') {
-      // Kód Vitaj sa sťahuje súbežne s overením, nie až po ňom.
-      void import('@/components/screens/FlowWelcomeScreen').catch(() => null);
-      void overenie.then((p) => navigate(`${NEXT.flow}?${p?.rank ? `rank=${p.rank}` : 'free=1'}&vstupne=${sid}`, { replace: true }));
+      // Bez čakania: platba sa overí a spočíta na pozadí, človek je už na Vitaj.
+      navigate(`${NEXT.flow}?${hned ? `rank=${hned}` : 'free=1'}&vstupne=${sid}`, { replace: true });
       return;
     }
     void overenie.then((p) => { setPaid(p); setCaka(false); });
@@ -77,7 +78,7 @@ export default function Thanks() {
 
   const eur = (n: number) => `${n.toLocaleString(loc, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
   const next = paid?.next ? new Date(paid.next).toLocaleDateString(loc, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
-  const karta = paid?.rank ? RANK_OF_CARD.indexOf(paid.rank) : -1;
+  const rank = paid?.rank ?? (caka ? hned : null), karta = rank ? RANK_OF_CARD.indexOf(rank) : -1;
   const dalej = from === 'krst' && sid ? `${NEXT.krst}?vstupne=${sid}` : from === 'web' && !gift ? '/#badges' : NEXT[from];
 
   return (
