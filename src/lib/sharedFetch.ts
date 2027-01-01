@@ -20,7 +20,8 @@ const cache = new Map<string, { at: number; p: Promise<unknown> }>();
 export function shared<T>(key: string, run: () => Promise<T>, ttl = TTL_MS): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < ttl) return hit.p as Promise<T>;
-  const p = run();
+  // Dotaz Supabase (`db.rpc()`, `.from()`) má len `then`, nie `catch` ⇒ `p.catch` nižšie spadol a hodnosti sa nenačítali (1. 1. 2027).
+  const p = Promise.resolve(run());
   cache.set(key, { at: Date.now(), p });
   p.catch(() => { if (cache.get(key)?.p === p) cache.delete(key); });
   return p;

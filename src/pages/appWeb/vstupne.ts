@@ -22,7 +22,8 @@ async function call(body: Record<string, unknown>, auth: boolean) {
   return { status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
-export const loginUrl = () => `/login?next=${encodeURIComponent('/app#badges')}`;
+/** `karta` = po prihlásení sa samo otvorí nastavenie platby (mail „Platba neprešla“). */
+export const loginUrl = (karta = false) => `/login?next=${encodeURIComponent(karta ? '/app?karta=1#badges' : '/app#badges')}`;
 
 /** Prejde na Stripe. Vráti 'login' (treba sa prihlásiť) alebo 'error'; pri úspechu stránka odíde. */
 export async function startCheckout(rank: Rank, kind: 'month' | 'once', amount: number | undefined, lang: string, back = '/app'): Promise<'login' | 'error' | 'ok' | 'owned'> {

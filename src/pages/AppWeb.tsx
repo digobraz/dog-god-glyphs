@@ -534,9 +534,11 @@ export default function AppWeb() {
   const manage = async () => {
     setPayBusy(true);
     const r = await openPortal().catch(() => 'error' as const);
-    if (r === 'login') window.location.href = loginUrl();
+    if (r === 'login') window.location.href = loginUrl(qs.get('karta') === '1');
     else if (r === 'error') { setPayErr(true); setPayBusy(false); }
   };
+  // Mail „Platba neprešla“ (D2) → `/?karta=1#badges`: rovno na zmenu karty. Dovtedy tlačidlo skončilo hore na úvode webu (1. 1. 2027).
+  useEffect(() => { if (qs.get('karta') === '1') void manage(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const eur = (n: string) => (L === 'sk' ? n : n.replace(',', '.'));  // suma ostáva v zápise EN mimo SK
 
   /* odznaky */
