@@ -5256,7 +5256,9 @@ const P3D_DOWN = 'transform:translateY(3px);box-shadow:var(--b3-dn);';
 const P3D_LOG_CSS = !APP_NEW ? '' : `
 html.papyrus3d .atl-log{${P3D_V.paper}}
 @media (max-width:${PALE_PC_MIN - 1}px){
-  html.papyrus3d .atl-log{background:radial-gradient(120% 80% at 50% 0%,var(--p3d-paper-hi),var(--p3d-paper));}
+  /* Papyrus drží CELÝ hostiteľ aj s okrajmi iPhonu; kým ho mal len formulár, hore a dole svietili pieskové pruhy (1. 1. 2027). */
+  html.papyrus3d .trp-addhost:has(> .atl-log){background:radial-gradient(120% 80% at 50% 0%,var(--p3d-paper-hi),var(--p3d-paper));}
+  html.papyrus3d .trp-addhost > .atl-log{background:none;}
 }
 /* hlavička a nadpisy: Museum, veta, nie VERZÁLKY */
 html.papyrus3d .atl-log-title,html.papyrus3d .atl-ask,html.papyrus3d .atl-tile-label,html.papyrus3d .atl-odyssey-txt b,html.papyrus3d .atl-journey-name{font-family:'LT Museum',serif;font-weight:400;text-transform:none;letter-spacing:0;color:var(--p3d-ink);}
@@ -5285,8 +5287,10 @@ html.papyrus3d .atl-tile-note{font-size:12px;line-height:1.3;color:color-mix(in 
 html.papyrus3d .atl-tile-tag{font-size:10px;padding:4px 8px;color:var(--p3d-ink);border:1.5px solid var(--p3d-gold);background:none;}
 /* Dlaždica výberu typu zápisu (Matej 22. 11. 2026, variant A): tri totožné bloky cez celú výšku bez scrollu,
    ikonka 72 px vedľa názvu, veta vľavo (58 %), animovaná kresba vpravo priamo na papyruse, tri pilulky
-   na spodnom okraji cez celú šírku. Na nízkom okne (375x667) zhustenie, nie scroll. */
-html.papyrus3d .atl-tiles{flex:1 1 0;grid-auto-rows:minmax(0,1fr);align-content:stretch;gap:${PACK_SPACE.lg}px;padding:${PAGE_AIR.min}px ${PAGE_AIR.side}px calc(${PAGE_AIR.min}px + env(safe-area-inset-bottom,0px));}
+   na spodnom okraji cez celú šírku. Na nízkom okne (375x667) zhustenie, nie scroll.
+   1. 1. 2027 (Matej: „dolný okraj je prilepený na pilsy“): spodný okraj iPhonu drží už .trp-addhost, tu sa rátal druhýkrát a zobral
+   kartám 34 px; riadok navyše nikdy nie je nižší než jeho obsah, dlhší jazyk sa radšej posunie, než odreže. */
+html.papyrus3d .atl-tiles{flex:1 1 0;grid-auto-rows:minmax(min-content,1fr);align-content:stretch;gap:${PACK_SPACE.lg}px;padding:${PAGE_AIR.min}px ${PAGE_AIR.side}px;}
 html.papyrus3d .atl-tiles.has-open{grid-auto-rows:min-content;align-content:safe center;}
 html.papyrus3d .atl-tiles.has-open .atl-tile{min-height:176px;}
 html.papyrus3d .atl-tile{position:relative;overflow:hidden;min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;align-items:center;column-gap:${PACK_SPACE.md}px;row-gap:${PACK_SPACE.sm}px;padding:${PACK_SPACE.md}px ${PACK_SPACE.lg}px;}
@@ -5310,7 +5314,7 @@ html.papyrus3d .ta-chk circle{fill:#3D7A4E;}
 html.papyrus3d .ta-chk path{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;}
 ${TILE_ANIM.css}` : ''}
 @media (max-height:800px){
-  html.papyrus3d .atl-tiles{gap:${PACK_SPACE.md}px;padding:${PACK_SPACE.md}px ${PAGE_AIR.side}px calc(${PAGE_AIR.min}px + env(safe-area-inset-bottom,0px));}
+  html.papyrus3d .atl-tiles{gap:${PACK_SPACE.md}px;padding:${PACK_SPACE.md}px ${PAGE_AIR.side}px ${PAGE_AIR.min}px;}
   html.papyrus3d .atl-tile{padding:${PACK_SPACE.sm}px ${PACK_SPACE.md}px;column-gap:${PACK_SPACE.sm}px;row-gap:${PACK_SPACE.xs}px;}
   html.papyrus3d .atl-tile-emoji img{width:56px !important;height:56px !important;}
   html.papyrus3d .atl-tile-note{max-width:60%;font-size:14px;}
