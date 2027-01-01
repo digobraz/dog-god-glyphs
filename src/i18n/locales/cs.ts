@@ -1890,6 +1890,12 @@ export const cs: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Přejít na statistiky národa",
   "pack.layout.dogFallbackAriaLabel": "Pes",
   "pack.layout.navHome": "Domů",
+  "pack.nav2.feed": "Feed",
+  "pack.nav2.map": "Mapa",
+  "pack.nav2.action": "Akce",
+  "pack.nav2.close": "Zavřít",
+  "pack.nav2.brain": "Mozek",
+  "pack.nav2.profiles": "Profily",
   "pack.layout.navMap": "Mapa",
   // VON — jméno místa v liště od 21. 9. 2026 (do té doby MAPA). Záměr, ne obrazovka.
   "pack.layout.navOut": "Ven",

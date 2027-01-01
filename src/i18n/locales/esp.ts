@@ -1382,6 +1382,12 @@ export const esp: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Ir a las estadísticas de la comunidad",
   "pack.layout.dogFallbackAriaLabel": "Perro",
   "pack.layout.navHome": "Inicio",
+  "pack.nav2.feed": "Feed",
+  "pack.nav2.map": "Mapa",
+  "pack.nav2.action": "Acción",
+  "pack.nav2.close": "Cerrar",
+  "pack.nav2.brain": "Cerebro",
+  "pack.nav2.profiles": "Perfiles",
   "pack.layout.navMap": "Mapa",
   "pack.layout.navDogs": "Perros",
   // pack.survey

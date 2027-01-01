@@ -1197,6 +1197,12 @@ export const jpn: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "国の統計へ移動",
   "pack.layout.dogFallbackAriaLabel": "犬",
   "pack.layout.navHome": "ホーム",
+  "pack.nav2.feed": "フィード",
+  "pack.nav2.map": "マップ",
+  "pack.nav2.action": "アクション",
+  "pack.nav2.close": "閉じる",
+  "pack.nav2.brain": "頭脳",
+  "pack.nav2.profiles": "プロフ",
   "pack.layout.navMap": "地図",
   "pack.layout.navDogs": "犬",
   // pack.survey

@@ -1197,6 +1197,12 @@ export const ara: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "انتقل إلى إحصاءات الأمة",
   "pack.layout.dogFallbackAriaLabel": "كلب",
   "pack.layout.navHome": "الرئيسية",
+  "pack.nav2.feed": "الخلاصة",
+  "pack.nav2.map": "الخريطة",
+  "pack.nav2.action": "إجراء",
+  "pack.nav2.close": "إغلاق",
+  "pack.nav2.brain": "الدماغ",
+  "pack.nav2.profiles": "الملفات",
   "pack.layout.navMap": "الخريطة",
   "pack.layout.navDogs": "الكلاب",
   // pack.survey

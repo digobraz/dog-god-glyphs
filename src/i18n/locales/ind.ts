@@ -1201,6 +1201,12 @@ export const ind: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Nation आँकड़ों पर जाएँ",
   "pack.layout.dogFallbackAriaLabel": "कुत्ता",
   "pack.layout.navHome": "होम",
+  "pack.nav2.feed": "फ़ीड",
+  "pack.nav2.map": "नक्शा",
+  "pack.nav2.action": "एक्शन",
+  "pack.nav2.close": "बंद करें",
+  "pack.nav2.brain": "दिमाग",
+  "pack.nav2.profiles": "प्रोफ़ाइल",
   "pack.layout.navMap": "नक्शा",
   "pack.layout.navDogs": "कुत्ते",
   // pack.survey

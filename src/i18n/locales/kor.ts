@@ -1200,6 +1200,12 @@ export const kor: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "나라 통계로 이동",
   "pack.layout.dogFallbackAriaLabel": "개",
   "pack.layout.navHome": "홈",
+  "pack.nav2.feed": "피드",
+  "pack.nav2.map": "지도",
+  "pack.nav2.action": "액션",
+  "pack.nav2.close": "닫기",
+  "pack.nav2.brain": "두뇌",
+  "pack.nav2.profiles": "프로필",
   "pack.layout.navMap": "지도",
   "pack.layout.navDogs": "반려견",
   // pack.survey

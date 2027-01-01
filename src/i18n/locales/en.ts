@@ -2197,6 +2197,12 @@ export const en = {
   'pack.layout.jumpToStatsAriaLabel': "Jump to community stats",
   'pack.layout.loading': "LOADING…",
   'pack.layout.navHome': "Home",
+  "pack.nav2.feed": "Feed",
+  "pack.nav2.map": "Map",
+  "pack.nav2.action": "Action",
+  "pack.nav2.close": "Close",
+  "pack.nav2.brain": "Brain",
+  "pack.nav2.profiles": "Profiles",
   /* VON — štvrté… presnejšie DRUHÉ miesto chrbtice (21. 9. 2026). Do vtedy sa volalo MAPA.
      Je to jediné z piatich mien, ktoré hovorí ZÁMER („kam a s kým dnes"), nie obrazovku —
      preto sa nevracia ani vtedy, keď pod ním pribudne ASSNIFF alebo služby.

@@ -1365,6 +1365,12 @@ export const pol: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Przejdź do statystyk narodu",
   "pack.layout.dogFallbackAriaLabel": "Pies",
   "pack.layout.navHome": "Start",
+  "pack.nav2.feed": "Feed",
+  "pack.nav2.map": "Mapa",
+  "pack.nav2.action": "Akcja",
+  "pack.nav2.close": "Zamknij",
+  "pack.nav2.brain": "Mózg",
+  "pack.nav2.profiles": "Profile",
   "pack.layout.navMap": "Mapa",
   "pack.layout.navDogs": "Psy",
   // pack.survey

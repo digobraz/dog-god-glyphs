@@ -2621,6 +2621,12 @@ export const sk: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Preskočiť na štatistiky komunity",
   "pack.layout.dogFallbackAriaLabel": "Pes",
   "pack.layout.navHome": "Domov",
+  "pack.nav2.feed": "Feed",
+  "pack.nav2.map": "Mapa",
+  "pack.nav2.action": "Akcia",
+  "pack.nav2.close": "Zavrieť",
+  "pack.nav2.brain": "Mozog",
+  "pack.nav2.profiles": "Profily",
   "pack.layout.navMap": "Mapa",
   // VON — meno miesta v lište od 21. 9. 2026 (dovtedy MAPA). Zámer, nie obrazovka.
   "pack.layout.navOut": "Von",

@@ -241,6 +241,11 @@ export const POD_PLAYER_ON: boolean = TEST_BUILD || IS_APP; // 24. 11. 2026: obc
 // Zapnutie na LIVE = až po migrácii na LIVE a Matejovom „ok" (jeden riadok).
 export const BAZAAR_ON: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev'; // + DEV appka v telefóne (Matej 13. 12.: „prepni to nech to viem testovať“)
 
+// ── DOLNÁ LIŠTA v2 (1. 1. 2027) — prilepená zdola, lapis, ikonky s názvami, záložka ───────────────────────────
+// Nákres `plany/nakresy/dolny-nav-2027-01-02/` (Matej: „ok postav do testovacej“). Len dev a DEV appka.
+// Na ostrú až po jeho „ok“ z telefónu: `= APP_NEW`.
+export const NAV_V2: boolean = import.meta.env.DEV || import.meta.env.MODE === 'appdev';
+
 /** 🐾 SLUŽBY NA MAPE (13. 12. 2026, Matej: „v tejto session budeme pridávať miesta na mapu“) — salóny,
  *  psie hotely, útulky, pet shopy, výcvik, kaviarne/reštaurácie/ubytovanie, kam smie pes. Body sú
  *  v dlaždiciach POI ako typ `svc_*` (zdroj `plany/sluzby-zber/na-mapu.mjs`). 

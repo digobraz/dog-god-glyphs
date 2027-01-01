@@ -1218,6 +1218,12 @@ export const nld: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Ga naar Nation-statistieken",
   "pack.layout.dogFallbackAriaLabel": "Hond",
   "pack.layout.navHome": "Home",
+  "pack.nav2.feed": "Feed",
+  "pack.nav2.map": "Kaart",
+  "pack.nav2.action": "Actie",
+  "pack.nav2.close": "Sluiten",
+  "pack.nav2.brain": "Brein",
+  "pack.nav2.profiles": "Profielen",
   "pack.layout.navMap": "Kaart",
   "pack.layout.navDogs": "Honden",
   // pack.survey

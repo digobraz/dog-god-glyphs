@@ -8,7 +8,7 @@ import { BonesCoin } from './BonesCoin';
 import { PACK_THEME, PACK_COL, PACK_COL_INNER, PACK_TOPROW_PAD, usePaperRoute, PAPER_PAGE_CSS, PAPER_ROUTES_EXTRA, FONT_UI } from './packTheme';
 import { PackTopRow } from './PackTopRow';
 import { devotionLevel } from '@/lib/devotion';
-import { DEV_FULL, APP_NEW, POD_PLAYER_ON } from '@/lib/packFlags';
+import { DEV_FULL, APP_NEW, NAV_V2, POD_PLAYER_ON } from '@/lib/packFlags';
 import { PodMini } from '@/components/pack/vault/PodPlayer';
 import { PackLoader } from './PackLoader';
 import { sysSrc } from '@/components/pack/SysIcon';
@@ -39,6 +39,7 @@ import {
   NAV_FRAME_SHADOW, NAV_PLATE_SHADOW, NAV_PILL_SHADOW,
 } from './navGoldSkin';
 import { DOCK, DOCK_MEDAL_CSS, DockPlus } from './packDockMedal';
+import { NavV2Action, NavV2Link, NavV2Shell, NAV_V2_RISE } from './navV2';
 import type { AddChoice } from './addtrip/AddTripEntry';
 import { CREATE_OBJECTS, isReady, placeForRoute, withOrigin, type CreateObject } from './createRegistry';
 import { emitCreate, type CreateIntent } from '@/lib/createBus';
@@ -395,6 +396,8 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
   const { pathname } = useLocation();
   const place = placeForRoute(pathname);
   const [createOpen, setCreateOpen] = useState(false);
+  // Lišta v2 ostáva pri otvorenom paneli na očiach, takže sa dá prejsť inam — panel sa vtedy zavrie.
+  useEffect(() => { if (NAV_V2) setCreateOpen(false); }, [pathname]);
   const [diary, setDiary] = useState<{ mode: 'write' | 'photo' } | null>(null);
   // ZAPÍŠ DNEŠOK — okno nad miestom, kde človek stojí (D·4, lock §4.2), nie presmerovanie na profil.
   const [todayOpen, setTodayOpen] = useState(false);
@@ -482,6 +485,8 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
     if (day && isReady(day)) runCreate(day);
   };
 
+  const closeCreate = () => { if (createOpen) setCreateOpen(false); };
+
   const runCreate = (o: CreateObject) => {
     setCreateOpen(false);
     if (o.target.kind !== 'handler') return;
@@ -520,7 +525,7 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
       // Výška ide von tiež — widget sa podľa nej vycentruje na vodorovnú os
       // pillu. Bez nej by len stál na tej istej základni a pri väčšom priemere
       // by mu stred ušiel nahor.
-      root.style.setProperty('--pack-nav-h', `${r.height}px`);
+      root.style.setProperty('--pack-nav-h', `${r.height + (NAV_V2 ? NAV_V2_RISE : 0)}px`);
       // Odstup baru od spodku okna — panel `+` sa vysúva tesne nad bar v jeho šírke
       // (Matej 22. 9.: „musí sa vysunúť zo spodného navu v jeho šírke").
       root.style.setProperty('--pack-nav-bottom', `${Math.max(0, window.innerHeight - r.bottom)}px`);
@@ -570,8 +575,31 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
         display: 'flex', justifyContent: 'center',
         // Pás je cez celé okno — bez tohto by prekryl obsah stránky po oboch stranách baru.
         pointerEvents: 'none',
+        // v2: lišta stojí NAD panelom Akcie (1300), lebo sa ňou panel aj zatvára.
+        ...(NAV_V2 && createOpen ? { zIndex: 1301 } : null),
       }}
     >
+    {NAV_V2 ? (
+      <NavV2Shell navRef={navRef}>
+        <style>{DOCK_MEDAL_CSS}</style>
+        <span id={WIZ.navHome} className="nv-slot" onClickCapture={closeCreate}>
+          <NavV2Link to="/pack" end icon="domov" label={tx('pack.nav2.feed', 'Feed')} quiet={createOpen} retap={retapTop} />
+        </span>
+        <span id={WIZ.navMap} className="nv-slot" onClickCapture={closeCreate}>
+          <NavV2Link to="/pack/map" icon="von" label={tx('pack.nav2.map', 'Map')} quiet={createOpen} retap={retapTop} />
+        </span>
+        <NavV2Action
+          id={WIZ.navAdd} open={createOpen} onToggle={() => setCreateOpen((o) => !o)} onLongPress={logDay}
+          label={tx('pack.nav2.action', 'Action')} closeLabel={tx('pack.nav2.close', 'Close')}
+        />
+        <span id={WIZ.navAinubis} className="nv-slot" onClickCapture={closeCreate}>
+          <NavV2Link to="/pack/ainubis" icon="mozog-zlaty" label={tx('pack.nav2.brain', 'Brain')} aria={t('pack.layout.navAinubis')} quiet={createOpen} retap={retapTop} />
+        </span>
+        <span id={WIZ.navMe} className="nv-slot" onClickCapture={closeCreate}>
+          <AvatarNavButton avatarUrl={avatarUrl} avatarInitial={avatarInitial} dogs={dogs} quiet={createOpen} />
+        </span>
+      </NavV2Shell>
+    ) : (
     <nav ref={navRef} className="relative" style={{ pointerEvents: 'auto', ...(APP_NEW ? { width: 'min(calc(100vw - 32px), 420px)' } : null) }}>
       <div className="relative">
         {/* Sklenená vrstva pill-u — VLASTNÝ element, nie pozadie riadku s ikonami.
@@ -695,6 +723,7 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
         </div>
       </div>
     </nav>
+    )}
     </div>
     {/* PREHLIADKA (AINUBIS) — žije s lištou: kde je lišta (kôš 1 a 2), tam smie byť wizard;
         v koši 3 (úloha) lišta nie je, takže ani on. ČO ukáže, rozhoduje register `wizSteps.ts`.
@@ -761,8 +790,9 @@ function PackBottomNavBar({ avatarUrl, avatarInitial, dogs }: { avatarUrl?: stri
 // DVOJŤUK = rovno prepne medzi nimi. Matej 4. 11. 2026: „vráťme dropdown… bude fungovať aj dvojitý
 // klik… nech to majú ľudia zo začiatku jednoduchšie" (menu z 24. 7. nahradil dvojťuk 23. 10., novší
 // pokyn prebíja). Menu sa otvorí hneď, druhý ťuk do 350 ms ho zavrie a prepne.
-function AvatarNavButton({ avatarUrl: ownerUrl, avatarInitial, dogs }: { avatarUrl?: string | null; avatarInitial?: string; dogs?: PackDog[] }) {
+function AvatarNavButton({ avatarUrl: ownerUrl, avatarInitial, dogs, quiet }: { quiet?: boolean; avatarUrl?: string | null; avatarInitial?: string; dogs?: PackDog[] }) {
   const t = useT();
+  const tx = (k: string, f: string) => { const v = t(k); return v === k ? f : v; };
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // Stlačený vzhľad = som v JA (profil alebo svorka) — predtým ho nieslo otvorené menu.
@@ -812,7 +842,20 @@ function AvatarNavButton({ avatarUrl: ownerUrl, avatarInitial, dogs }: { avatarU
   };
 
   return (
-    <div ref={wrapRef} className="relative" style={{ marginLeft: 4 }}>
+    <div ref={wrapRef} className="relative" style={NAV_V2 ? undefined : { marginLeft: 4 }}>
+      {NAV_V2 ? (
+        <button
+          type="button" onClick={onTap} aria-label={t('pack.layout.profileAriaLabel')} aria-expanded={menu}
+          className={`nv-cell${open && !quiet ? ' is-on' : ''}`}
+        >
+          <span className="nv-ic">
+            {avatarUrl
+              ? <img className="nv-av" src={sizedUrl(avatarUrl, 160)} alt="" draggable={false} />
+              : <span className="nv-av">{avatarInitial || 'D'}</span>}
+          </span>
+          <span className="nv-lb">{tx('pack.nav2.profiles', 'Profiles')}</span>
+        </button>
+      ) : (
       <button
         type="button"
         onClick={onTap}
@@ -856,6 +899,7 @@ function AvatarNavButton({ avatarUrl: ownerUrl, avatarInitial, dogs }: { avatarU
           </div>
         )}
       </button>
+      )}
 
       {menu && APP_NEW && (
         // MINI PANEL JA (Matej 9. 11. 2026, oprava appky): presne NAD fotkou v lište, BEZ mena, len dve fotky nad sebou

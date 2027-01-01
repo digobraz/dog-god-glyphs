@@ -1363,6 +1363,12 @@ export const rus: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Перейти к статистике народа",
   "pack.layout.dogFallbackAriaLabel": "Собака",
   "pack.layout.navHome": "Главная",
+  "pack.nav2.feed": "Лента",
+  "pack.nav2.map": "Карта",
+  "pack.nav2.action": "Действие",
+  "pack.nav2.close": "Закрыть",
+  "pack.nav2.brain": "Мозг",
+  "pack.nav2.profiles": "Профили",
   "pack.layout.navMap": "Карта",
   "pack.layout.navDogs": "Собаки",
   // pack.survey

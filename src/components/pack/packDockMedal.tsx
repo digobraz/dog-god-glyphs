@@ -198,7 +198,8 @@ const LONG_PRESS_MS = 450;
 /** Prst sa pri ťuku trochu pohne; väčší pohyb znamená, že si to človek rozmyslel. */
 const LONG_PRESS_SLOP = 10;
 
-export function DockPlus({ label, onClick, onLongPress, id }: { label: string; onClick: () => void; onLongPress?: () => void; id?: string }) {
+/** Ťuk a dlhý stisk v jednom tlačidle — spoločné pre kotúč `+` aj Akciu v lište v2 (`navV2.tsx`). */
+export function useDockPress(onClick: () => void, onLongPress?: () => void) {
   const timer = useRef<number | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
@@ -233,9 +234,14 @@ export function DockPlus({ label, onClick, onLongPress, id }: { label: string; o
     if (fired.current) { fired.current = false; return; }
     onClick();
   };
+  return { ...press, onClick: click };
+}
+
+export function DockPlus({ label, onClick, onLongPress, id }: { label: string; onClick: () => void; onLongPress?: () => void; id?: string }) {
+  const press = useDockPress(onClick, onLongPress);
   if (APP_NEW) return (
     <span className="pk-medal-slot">
-      <button type="button" id={id} className="pk-b3 pk-b3--lapis pk-b3--round" aria-label={label} style={{ width: 88, height: 88, marginTop: -20 }} onClick={click} {...press}>
+      <button type="button" id={id} className="pk-b3 pk-b3--lapis pk-b3--round" aria-label={label} style={{ width: 88, height: 88, marginTop: -20 }} {...press}>
         <img src={sysSrc('akcia')} alt="" aria-hidden draggable={false} style={{ width: 50, height: 50, objectFit: 'contain', display: 'block' }} />
       </button>
     </span>
@@ -244,7 +250,7 @@ export function DockPlus({ label, onClick, onLongPress, id }: { label: string; o
     <span className="pk-medal-slot">
       {/* `id` = kotva prehliadky (`WIZ.navAdd`) — na TLAČIDLE, nie na slote: slot je pás
           cez výšku lišty, výrez má svietiť na kotúč. */}
-      <button type="button" id={id} className="pk-medal" aria-label={label} onClick={click} {...press}>
+      <button type="button" id={id} className="pk-medal" aria-label={label} {...press}>
         <span className="pk-medal-rim">
           <span className="pk-medal-face">
             {/* Kresba z kitu MASKOU, nie `<img>` s filtrom: filter farbu aproximuje, maska

@@ -1197,6 +1197,12 @@ export const chn: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "跳转到国度统计",
   "pack.layout.dogFallbackAriaLabel": "狗",
   "pack.layout.navHome": "首页",
+  "pack.nav2.feed": "动态",
+  "pack.nav2.map": "地图",
+  "pack.nav2.action": "行动",
+  "pack.nav2.close": "关闭",
+  "pack.nav2.brain": "大脑",
+  "pack.nav2.profiles": "档案",
   "pack.layout.navMap": "地图",
   "pack.layout.navDogs": "狗狗",
   // pack.survey

@@ -1218,6 +1218,12 @@ export const tur: Partial<Dict> = {
   "pack.layout.jumpToStatsAriaLabel": "Nation istatistiklerine git",
   "pack.layout.dogFallbackAriaLabel": "Köpek",
   "pack.layout.navHome": "Ana sayfa",
+  "pack.nav2.feed": "Akış",
+  "pack.nav2.map": "Harita",
+  "pack.nav2.action": "Eylem",
+  "pack.nav2.close": "Kapat",
+  "pack.nav2.brain": "Beyin",
+  "pack.nav2.profiles": "Profiller",
   "pack.layout.navMap": "Harita",
   "pack.layout.navDogs": "Köpekler",
   // pack.survey
