@@ -6841,7 +6841,7 @@ export const prt: Partial<Dict> = {
   "appEntry.rules.title": "Regras da matilha",
   "appEntry.rules.r1": "Junta pontos **com honestidade** e **não mintas**. A atividade suspeita será descoberta pelo AINUBIS :)",
   "appEntry.rules.r2": "Não toleramos **insultos, violência, perseguição nem spam**.",
-  "appEntry.rules.r3": "**tudo o que for impróprio** — ajudas-nos a detetar problemas mais cedo :)",
+  "appEntry.rules.r3": "**tudo o que for impróprio**. Ajudas-nos a detetar problemas mais cedo :)",
   "appEntry.rules.h1": "Sê justo.",
   "appEntry.rules.h2": "Respeito.",
   "appEntry.rules.h3": "Denuncia e bloqueia",

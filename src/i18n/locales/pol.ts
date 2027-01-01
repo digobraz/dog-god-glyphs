@@ -6821,7 +6821,7 @@ export const pol: Partial<Dict> = {
   "appEntry.rules.title": "Zasady sfory",
   "appEntry.rules.r1": "Zbieraj punkty **uczciwie** i **nie kłam**. Podejrzaną aktywność wykryje AINUBIS :)",
   "appEntry.rules.r2": "Nie tolerujemy **obelg, przemocy, nękania ani spamu**.",
-  "appEntry.rules.r3": "**wszystko, co niestosowne** — pomożesz nam szybciej wychwycić problemy :)",
+  "appEntry.rules.r3": "**wszystko, co niestosowne**. Pomożesz nam szybciej wychwycić problemy :)",
   "appEntry.rules.h1": "Graj fair.",
   "appEntry.rules.h2": "Szacunek.",
   "appEntry.rules.h3": "Zgłoś i zablokuj",

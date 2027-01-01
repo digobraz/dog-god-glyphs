@@ -6956,7 +6956,7 @@ export const en = {
   'appEntry.rules.title': "Pack rules",
   'appEntry.rules.r1': "Collect points **honestly** and **don't lie**. Suspicious activity will be uncovered by AINUBIS :)",
   'appEntry.rules.r2': "We don't tolerate **insults, violence, stalking or spam**.",
-  'appEntry.rules.r3': "**anything inappropriate** — you help us spot problems sooner :)",
+  'appEntry.rules.r3': "**anything inappropriate**. You help us spot problems sooner :)",
   'appEntry.rules.h1': "Be fair.",
   'appEntry.rules.h2': "Respect.",
   'appEntry.rules.h3': "Report & block",

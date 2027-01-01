@@ -4,8 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useLang, useT } from '@/i18n/LanguageContext';
 import LanguagePicker from '@/components/LanguagePicker';
 import NavMedallion, { NAV_MEDALLION_CSS } from '@/components/lab/NavMedallion';
-import dogyptHead2026 from '@/assets/dogypt-hlava-2026.webp';
-import { SNIFFER_HEART } from '@/components/pack/buddy/SnifferLogo';
 import { AINUBIS } from '@/components/pack/ainubisSkin';
 import { LAPIS, LAPIS_BTN_SHADOW } from '@/components/pack/navGoldSkin';
 import {
@@ -23,6 +21,7 @@ import pawImg from '@/assets/app/dotyk-labka.webp';
 import handImg from '@/assets/app/dotyk-ruka.webp';
 import hlava2026 from '@/assets/app/hlava-2026.svg';
 import { RulesSheet, termsOk } from '@/components/app/TermsGate';
+import { UvodRiadok, UvodStrana } from '@/components/app/UvodStrana';
 import { AppWelcome } from '@/components/app/AppWelcome';
 import { callLogin, readPending, registerFreeInApp, savePending, type PubDog, type Sent } from '@/lib/appRegister';
 import { FLOW_FIRST_STEP, ONBOARD_V2 } from '@/lib/flowMode';
@@ -446,12 +445,10 @@ function CodeStep({ sent, onIn, onOther, onSent }: { sent: Sent; onIn: () => voi
 }
 
 // ── 5 · POVOLENIA ────────────────────────────────────────────────────────────
-type PermKey = 'push' | 'geo' | 'ai';
-
 function PermStep({ onDone }: { onDone: () => void }) {
   const t = useT();
   // 🔴 AINUBIS predvolene VYPNUTÝ — súhlas s prístupom k údajom nesmie byť predklikaný (GDPR).
-  const [on, setOn] = useState<Record<PermKey, boolean>>({ push: true, geo: true, ai: false });
+  const [on, setOn] = useState({ ai: false });
 
   // 🔴 APPLE 5.1.1(iv) (zamietnutie 3. 12. 2026): po vysvetlení MUSÍ prísť systémové okno — žiadne „Neskôr“
   //    a žiadny vypínač, ktorý by ho preskočil. Áno/Nie povie človek až v systémovom okne iOS/Androidu.
@@ -474,45 +471,17 @@ function PermStep({ onDone }: { onDone: () => void }) {
 
   // Texty povolení sú v slovníkoch KAPITÁLKAMI (starý šat) — v bubline a riadkoch ich píšeme vetou, slovníky ostávajú.
   const veta = (x: string) => x.charAt(0) + x.slice(1).toLocaleLowerCase();
-  const row = (k: PermKey, icon: JSX.Element, title: JSX.Element | string, text: string, ai = false) => (
-    <div className={`ae-pr${ai ? ' ae-pr--ai' : ''}${on[k] ? ' is-on' : ''}`}>
-      {icon}
-      <span className="ae-pr-tx"><b>{title}</b><small>{text}</small></span>
-      {ai && (
-        <button
-          type="button" role="switch" aria-checked={on[k]} aria-label="AINUBIS" className="ae-sw"
-          onClick={() => setOn((o) => ({ ...o, [k]: !o[k] }))}
-        ><i /></button>
-      )}
-    </div>
-  );
 
-  // POVOLENIA V ŠATE BRÁNY (14. 12. 2026, Matej: *„po vstupe sa zobrazí zlá obrazovka s povoleniami… v starom brande“*) —
-  // tie isté prvky ako „Stoj!“ a „Mám účet“: AINUBIS s menovkou, bublina, riadky v papyruse P3D, lapisové 3D CTA dole.
+  // Tá istá šablóna ako Pravidlá svorky (`UvodStrana`): rovnaká hlavička, riadky aj tlačidlo na tom istom mieste.
   // Vysvetlenie je vidno hneď (Apple 5.1.1: najprv vysvetlenie, potom systémové okno), nie až po ťuknutí.
   return (
-    <div className="ae-screen ae-g2 ae-g2--perm">
-      <div className="ae-g2-top">
-        {/* Hlavička ako Dnešný sumár krstu (Matej 14. 12.: *„daj preč ainubisa hore a daj tam logo a čiarku a nadpis“*) —
-            logo 2026 tmavým atramentom, zlaté čiary = konštrukcia (KrstScreens `.kl-crest`). */}
-        <div className="ae-crest" aria-hidden><i /><img src={dogyptHead2026} alt="" /><i /></div>
-        <h1 className="ae-g2-h ae-perm-h">{veta(t('appEntry.perm.title'))}</h1>
-        <div className="ae-pr-list">
-          {row('push',
-            <span className="ae-ib"><img src="/icons/sys/vlk.webp" alt="" /><em className="ae-dot ae-dot--b">3</em><em className="ae-dot ae-dot--r">2</em></span>,
-            veta(t('appEntry.perm.push')), t('appEntry.perm.pushText'))}
-          {row('geo',
-            <span className="ae-ib"><img src="/icons/sys/kviz-element.webp" alt="" /></span>,
-            veta(t('appEntry.perm.geo')), t('appEntry.perm.geoText'))}
-          {row('ai',
-            <span className="ae-ib ae-ib--ai"><img src={ainubisFace} alt="" /></span>,
-            <span className="ae-ai-name"><span>AI</span>NUBIS</span>, t('appEntry.perm.aiText'), true)}
-        </div>
-      </div>
-      <div className="ae-g2-btns">
-        <button type="button" className="pk-b3 pk-b3--lapis ae-g2-cta" onClick={() => void finish()}>{t('appEntry.continue')}</button>
-      </div>
-    </div>
+    <UvodStrana title={veta(t('appEntry.perm.title'))} sub={veta(t('appEntry.perm.eyebrow'))} cta={t('appEntry.continue')} onCta={() => void finish()}>
+      <UvodRiadok icon={<><img src="/icons/sys/vlk.webp" alt="" /><em className="uv-dot uv-dot--b">3</em><em className="uv-dot uv-dot--r">2</em></>}
+        title={veta(t('appEntry.perm.push'))} text={t('appEntry.perm.pushText')} />
+      <UvodRiadok icon={<img src="/icons/sys/kviz-element.webp" alt="" />} title={veta(t('appEntry.perm.geo'))} text={t('appEntry.perm.geoText')} />
+      <UvodRiadok ai on={on.ai} text={t('appEntry.perm.aiText')} right={
+        <button type="button" role="switch" aria-checked={on.ai} aria-label="AINUBIS" className="uv-sw" onClick={() => setOn((o) => ({ ...o, ai: !o.ai }))}><i /></button>} />
+    </UvodStrana>
   );
 }
 
@@ -601,7 +570,7 @@ export default function AppEntry() {
       {step === 'number' && <NumberStep onBack={goRoz} onSent={(s) => { savePending(s); setSent(s); setStep('code'); }} />}
       {step === 'code' && sent && <CodeStep sent={sent} onIn={signedIn} onSent={setSent} onOther={() => { savePending(null); setSent(null); setStep('roz'); }} />}
       {step === 'welcome' && <AppWelcome dog={sent?.dogs?.[0] ?? (devVitaj ? { n: 73, name: 'HEKTHOR', photo: null } : undefined)} onEnter={toRules} />}
-      {step === 'rules' && <><div className="ae-screen" /><RulesSheet onDone={afterRules} /></>}
+      {step === 'rules' && <RulesSheet onDone={afterRules} />}
       {step === 'perm' && <PermStep onDone={goHome} />}
     </div>
   );
@@ -762,74 +731,6 @@ const APP_ENTRY_CSS = `
 .ae-code-field::placeholder { color: ${LAB.inkMuted}; letter-spacing: .4em; }
 .ae-code-field:focus { outline: none; border-color: ${LAPIS.edge}; box-shadow: inset 0 1px 2px rgba(122,90,42,0.16), 0 0 0 3px ${LAPIS.halo}; }
 .ae-paste { width: 100%; height: 48px; margin-bottom: ${PACK_SPACE.lg}px; font-size: ${PACK_TEXT.lead}px; }
-
-/* ── povolenia v šate brány (14. 12. 2026): riadok = papyrus P3D, AINUBIS = jeho tmavý šat s cyan lemom ── */
-.ae-pr-list { width: 100%; display: flex; flex-direction: column; gap: ${PACK_SPACE.md}px; }
-.ae-pr { display: flex; align-items: center; gap: ${PACK_SPACE.md}px; padding: ${PACK_SPACE.md}px; text-align: left; box-sizing: border-box;
-  border-radius: ${PACK_R.card}px; background: var(--p3d-card); border: 2px solid var(--p3d-ink); box-shadow: 0 3px 0 var(--p3d-gold-solid); color: var(--p3d-ink); }
-.ae-pr .ae-ib { flex: none; }
-/* Ikonky povolení VEĽKÉ a BEZ KRÚŽKU, veľké ako AINUBIS (Matej 14. 12.: *„tie ikonky su moc malé… bez toho aby boli v kružku… velke ako ikonka ainubisa“*). */
-.ae-pr .ae-ib { width: 44px; height: 44px; }
-.ae-pr .ae-ib:not(.ae-ib--ai) { background: none; border: 0; box-shadow: none; }
-.ae-pr .ae-ib:not(.ae-ib--ai) img { width: 44px; height: 44px; object-fit: contain; }
-/* Nízky telefón (SE 667): zhustí sa obsah, nie scroll — CTA nesmie doliehať na riadok AINUBISA. */
-@media (max-height: 740px) {
-  .ae-g2--perm .ae-g2-top { gap: ${PACK_SPACE.md}px; }
-  .ae-g2--perm .ae-g2-img--sm { width: 88px; height: 88px; }
-  .ae-g2--perm .ae-g2-bub { padding: ${PACK_SPACE.sm}px ${PACK_SPACE.lg}px; }
-  .ae-g2--perm .ae-pr-list { gap: ${PACK_SPACE.sm}px; }
-  .ae-g2--perm .ae-pr { padding: ${PACK_SPACE.sm}px ${PACK_SPACE.md}px; }
-  .ae-g2--perm .ae-g2-btns { margin-top: ${PACK_SPACE.lg}px; }
-}
-.ae-pr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: ${PACK_SPACE.xs}px; }
-.ae-pr-tx b { font-family: ${FONT_UI}; font-weight: 700; font-size: ${PACK_TEXT.lead}px; line-height: 1.15; }
-.ae-pr-tx small { font: 400 ${PACK_TEXT.label}px/1.4 ${FONT_UI}; color: #5C3F1A; }
-.ae-pr--ai { background: linear-gradient(#0E1E2D,#050A11); border-color: ${AINUBIS.cyan}; box-shadow: 0 0 0 2px var(--p3d-ink), 0 4px 0 2px #1f4c52; color: #E6FAFF; }
-.ae-pr--ai .ae-pr-tx b { font-family: ${PACK_HEAD.card.fontFamily}; font-weight: 700; letter-spacing: .02em; } /* písmo: meno */
-.ae-pr--ai .ae-pr-tx small { color: rgba(207,243,250,.75); }
-.ae-pr--ai .ae-sw { background: rgba(${AINUBIS.cyanRGB},.12); border-color: ${AINUBIS.edge}; }
-.ae-pr--ai .ae-sw i { background: ${AINUBIS.ctaGrad}; box-shadow: 0 0 8px rgba(${AINUBIS.cyanRGB},.45); }
-.ae-pr--ai.is-on .ae-sw { background: rgba(${AINUBIS.cyanRGB},.35); border-color: ${AINUBIS.cyan}; box-shadow: 0 0 12px rgba(${AINUBIS.cyanRGB},.45); }
-.ae-pr--ai.is-on .ae-sw i { left: calc(100% - ${PACK_SPACE.xl + PACK_SPACE.xs}px); }
-
-/* ── povolenia: ikonka · nadpis · prepínač (recept .bd-sw zo SNIFFERa) ─── */
-.ae-perm { width: 100%; display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; column-gap: ${PACK_SPACE.sm}px;
-  text-align: left; margin-bottom: ${PACK_SPACE.sm}px; padding: ${PACK_SPACE.md}px ${PACK_SPACE.sm}px; cursor: pointer;
-  background: ${PACK_BOX.subblock.background}; border: ${PACK_BOX.subblock.border}; border-radius: ${PACK_BOX.subblock.borderRadius}px;
-  box-shadow: ${PACK_BOX.subblock.boxShadow}; }
-.ae-perm small { grid-column: 1 / -1; display: none; margin-top: ${PACK_SPACE.sm}px; font: 400 ${PACK_TEXT.label}px/1.45 ${FONT_UI}; color: ${LAB.inkSoft}; }
-.ae-perm.is-open small { display: block; }
-.ae-perm-title { min-width: 0; font: 700 ${PACK_TEXT.label}px/1.2 ${FONT_TITLE}; letter-spacing: .1em; text-transform: uppercase; }
-/* Hlavička povolení = .kl-crest z Dnešného sumára (14. 12. 2026). */
-.ae-crest { display: flex; align-items: center; gap: ${PACK_SPACE.md}px; width: 100%; max-width: 360px; margin: 0 auto; }
-.ae-crest i { flex: 1; height: 2px; border-radius: ${PACK_R.pill}px; background: linear-gradient(90deg, rgba(201,154,63,0), #C99A3F); }
-.ae-crest i:last-child { background: linear-gradient(90deg, #C99A3F, rgba(201,154,63,0)); }
-.ae-crest img { flex: none; width: 48px; height: auto; filter: brightness(0) sepia(1) saturate(3) hue-rotate(-15deg) brightness(.35); }
-.ae-g2-top .ae-perm-h { margin: -${PACK_SPACE.sm}px 0 0; color: var(--p3d-ink); }
-.ae-ib { position: relative; width: 36px; height: 36px; border-radius: ${PACK_R.pill}px; display: grid; place-items: center;
-  background: ${PACK_THEME.card}; border: 1px solid ${PACK_THEME.hairline}; color: ${LAB.ink}; }
-.ae-ib img { width: 22px; height: 22px; display: block; }
-.ae-dot { position: absolute; right: -${PACK_SPACE.xs}px; min-width: 16px; height: 16px; padding: 0 ${PACK_SPACE.xs}px; border-radius: ${PACK_R.pill}px;
-  font: 600 ${PACK_TEXT.micro}px/13px ${FONT_UI}; font-style: normal; text-align: center; color: ${PACK_THEME.card}; border: 1.5px solid ${PACK_THEME.card}; }
-/* Hore CYAN (systémové oznámenia = AINUBIS, Matej 20. 10.: „modra bublinka cyan“), dole sociálna červená. */
-.ae-dot--b { top: -${PACK_SPACE.xs}px; background: ${AINUBIS.cyan}; color: ${AINUBIS.bgDeep}; }
-.ae-dot--r { bottom: -${PACK_SPACE.xs}px; background: ${SNIFFER_HEART}; }
-.ae-sw { position: relative; flex: 0 0 auto; width: ${PACK_SPACE.xxxl + PACK_SPACE.xs}px; height: ${PACK_SPACE.xl + PACK_SPACE.sm}px; border-radius: ${PACK_R.pill}px;
-  border: 1px solid ${PACK_THEME.border}; background: ${PACK_THEME.hairline}; cursor: pointer; padding: 0; transition: background .2s ease; }
-.ae-sw i { position: absolute; top: ${PACK_SPACE.xs}px; left: ${PACK_SPACE.xs}px; width: ${PACK_SPACE.xl}px; height: ${PACK_SPACE.xl}px; border-radius: ${PACK_R.pill}px;
-  background: ${PACK_THEME.card}; box-shadow: ${PACK_SHADOW.card}; transition: left .2s ease; }
-.ae-perm.is-on .ae-sw { background: ${LAPIS.grad}; border-color: ${LAPIS.deep}; }
-.ae-perm.is-on .ae-sw i { left: calc(100% - ${PACK_SPACE.xl + PACK_SPACE.xs}px); }
-
-/* AINUBIS v jeho šate — gulička oranžovo-zlatá, zapnutý svieti cyan */
-.ae-perm--ai { background: ${AINUBIS.surface}; border: 1px solid ${AINUBIS.edgeStrong}; box-shadow: ${AINUBIS.panelShadow}; color: ${AINUBIS.ink}; }
-.ae-perm--ai small { color: ${AINUBIS.inkDim}; }
-.ae-ib--ai { background: ${AINUBIS.faceBg}; border-color: ${AINUBIS.edgeStrong}; overflow: hidden; }
-.ae-ib--ai img { width: 92%; height: 92%; object-fit: contain; }
-.ae-ai-name > span { color: ${AINUBIS.aiInk}; text-shadow: ${AINUBIS.aiShadow}; }
-.ae-perm--ai .ae-sw { background: rgba(${AINUBIS.cyanRGB},.12); border-color: ${AINUBIS.edge}; }
-.ae-perm--ai .ae-sw i { background: ${AINUBIS.ctaGrad}; box-shadow: 0 0 8px rgba(${AINUBIS.cyanRGB},.45); }
-.ae-perm--ai.is-on .ae-sw { background: rgba(${AINUBIS.cyanRGB},.35); border-color: ${AINUBIS.cyan}; box-shadow: 0 0 12px rgba(${AINUBIS.cyanRGB},.45); }
 
 @media (prefers-reduced-motion: reduce) {
   .ae-leaf, .ae-medal { transition-duration: .01s; transition-delay: 0s; }

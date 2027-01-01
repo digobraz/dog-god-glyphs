@@ -6707,7 +6707,7 @@ export const chn: Partial<Dict> = {
   "appEntry.rules.pre": "我同意",
   "appEntry.rules.r1": "**诚实**地收集积分，**不要撒谎**。可疑行为会被 AINUBIS 识破 :)",
   "appEntry.rules.r2": "我们不容忍**辱骂、暴力、跟踪或垃圾信息**。",
-  "appEntry.rules.r3": "**任何不当内容** — 你能帮我们更早发现问题 :)",
+  "appEntry.rules.r3": "**任何不当内容**。你能帮我们更早发现问题 :)",
   "appEntry.rules.r4": "了解你的狗、DOG ID 和日记，为你提供精准建议。**有问题？给他留言。**",
   "appEntry.rules.title": "狗群规则",
   "appEntry.rules.together": "**我们一起建设。** 你在这里做的一切都服务于整个狗群。",

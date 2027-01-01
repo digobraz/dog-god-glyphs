@@ -6649,7 +6649,7 @@ export const sk: Partial<Dict> = {
   'appEntry.rules.title': "Pravidlá svorky",
   'appEntry.rules.r1': "Body zbieraj **poctivo** a **neklam**. Podozrivá aktivita bude odhalená AINUBISOM :)",
   'appEntry.rules.r2': "Netolerujeme **urážky, násilie, stalkovanie ani spam**.",
-  'appEntry.rules.r3': "**všetko, čo je nevhodné** — pomôžeš nám skôr vyhodnotiť problémy :)",
+  'appEntry.rules.r3': "**všetko, čo je nevhodné**. Pomôžeš nám skôr vyhodnotiť problémy :)",
   'appEntry.rules.h1': "Buď fér.",
   'appEntry.rules.h2': "Rešpekt.",
   'appEntry.rules.h3': "Nahlás a zablokuj",

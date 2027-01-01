@@ -6675,7 +6675,7 @@ export const nld: Partial<Dict> = {
   "appEntry.rules.title": "Roedelregels",
   "appEntry.rules.r1": "Verzamel punten **eerlijk** en **lieg niet**. Verdachte activiteit wordt door AINUBIS ontmaskerd :)",
   "appEntry.rules.r2": "We tolereren geen **beledigingen, geweld, stalking of spam**.",
-  "appEntry.rules.r3": "**alles wat ongepast is** — zo help je ons problemen sneller te zien :)",
+  "appEntry.rules.r3": "**alles wat ongepast is**. Zo help je ons problemen sneller te zien :)",
   "appEntry.rules.h1": "Wees eerlijk.",
   "appEntry.rules.h2": "Respect.",
   "appEntry.rules.h3": "Melden & blokkeren",

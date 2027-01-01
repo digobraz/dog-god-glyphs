@@ -6707,7 +6707,7 @@ export const jpn: Partial<Dict> = {
   "appEntry.rules.pre": "次に同意します:",
   "appEntry.rules.r1": "ポイントは**正直に**集め、**うそはつかない**こと。怪しい行動はAINUBISが見抜きます :)",
   "appEntry.rules.r2": "**侮辱、暴力、つきまとい、スパム**は許しません。",
-  "appEntry.rules.r3": "**不適切なものすべて** — 問題をいち早く見つける手助けになります :)",
+  "appEntry.rules.r3": "**不適切なものすべて**。問題をいち早く見つける手助けになります :)",
   "appEntry.rules.r4": "はあなたの犬、DOG ID、日記を知っているので、的確にアドバイスできます。**困ったことは？AINUBISに書いてください。**",
   "appEntry.rules.title": "群れのルール",
   "appEntry.rules.together": "**一緒につくっています。**ここでのすべての行動が、群れ全体のためになります。",

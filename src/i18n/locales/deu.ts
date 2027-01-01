@@ -6838,7 +6838,7 @@ export const deu: Partial<Dict> = {
   "appEntry.rules.title": "Regeln des Rudels",
   "appEntry.rules.r1": "Sammle Punkte **ehrlich** und **lüg nicht**. Verdächtige Aktivität deckt AINUBIS auf :)",
   "appEntry.rules.r2": "Wir dulden **keine Beleidigungen, Gewalt, Stalking oder Spam**.",
-  "appEntry.rules.r3": "**alles Unangemessene** — so hilfst du uns, Probleme früher zu erkennen :)",
+  "appEntry.rules.r3": "**alles Unangemessene**. So hilfst du uns, Probleme früher zu erkennen :)",
   "appEntry.rules.h1": "Sei fair.",
   "appEntry.rules.h2": "Respekt.",
   "appEntry.rules.h3": "Melden & blockieren",

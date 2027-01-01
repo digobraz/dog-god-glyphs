@@ -6710,7 +6710,7 @@ export const kor: Partial<Dict> = {
   "appEntry.rules.pre": "다음에 동의해요: ",
   "appEntry.rules.r1": "포인트는 **정직하게** 모으고 **거짓말은 하지 마세요**. 수상한 활동은 AINUBIS가 찾아내요 :)",
   "appEntry.rules.r2": "**모욕, 폭력, 스토킹, 스팸**은 용납하지 않아요.",
-  "appEntry.rules.r3": "**부적절한 모든 것** — 문제를 더 빨리 찾아내는 데 도움이 돼요 :)",
+  "appEntry.rules.r3": "**부적절한 모든 것**. 문제를 더 빨리 찾아내는 데 도움이 돼요 :)",
   "appEntry.rules.r4": "는 반려견, DOG ID, 일기를 알고 있어서 정확하게 조언해 줄 수 있어요. **문제가 있나요? AINUBIS에게 메시지를 보내 주세요.**",
   "appEntry.rules.title": "무리의 규칙",
   "appEntry.rules.together": "**함께 만들어 가요.** 여기서 하는 모든 일이 무리 전체를 위한 거예요.",

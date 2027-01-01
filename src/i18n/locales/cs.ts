@@ -6766,7 +6766,7 @@ export const cs: Partial<Dict> = {
   'appEntry.rules.title': "Pravidla smečky",
   'appEntry.rules.r1': "Body sbírej **poctivě** a **nelži**. Podezřelou aktivitu odhalí AINUBIS :)",
   'appEntry.rules.r2': "Netolerujeme **urážky, násilí, stalking ani spam**.",
-  'appEntry.rules.r3': "**vše, co je nevhodné** — pomůžeš nám dřív vyhodnotit problémy :)",
+  'appEntry.rules.r3': "**vše, co je nevhodné**. Pomůžeš nám dřív vyhodnotit problémy :)",
   'appEntry.rules.h1': "Buď fér.",
   'appEntry.rules.h2': "Respekt.",
   'appEntry.rules.h3': "Nahlas a zablokuj",

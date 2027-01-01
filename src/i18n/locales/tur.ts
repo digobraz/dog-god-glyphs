@@ -6710,7 +6710,7 @@ export const tur: Partial<Dict> = {
   "appEntry.rules.pre": "Şunları kabul ediyorum: ",
   "appEntry.rules.r1": "Puanları **dürüstçe** topla ve **yalan söyleme**. Şüpheli etkinlikleri AINUBIS ortaya çıkarır :)",
   "appEntry.rules.r2": "**Hakarete, şiddete, ısrarlı takibe ve spama** göz yummayız.",
-  "appEntry.rules.r3": "**uygunsuz olan her şeyi** — sorunları daha erken fark etmemize yardım edersin :)",
+  "appEntry.rules.r3": "**uygunsuz olan her şeyi**. Sorunları daha erken fark etmemize yardım edersin :)",
   "appEntry.rules.r4": "köpeklerini, DOG ID'yi ve günlüğünü bilir, böylece sana tam isabetli tavsiye verir. **Sorun mu var? Ona yaz.**",
   "appEntry.rules.title": "Sürü kuralları",
   "appEntry.rules.together": "**Bunu birlikte inşa ediyoruz.** Burada yaptığın her şey tüm sürüye hizmet eder.",
