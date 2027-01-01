@@ -554,8 +554,8 @@ export default function AppEntry() {
     if (devKrok) return;
     void supabase.auth.getSession().then(({ data }) => {
       if (off) return;
-      // Po /join (`joined=1`) čakáme na session; keď chýba, ide sa bežnou cestou cez bránu.
-      if (!data.session) { setStep((st) => (st === 'wait' ? 'gate' : st)); return; }
+      // Po /join (`joined=1`) čakáme na session; keď chýba, ide sa na rázcestie. Dvere patria LEN pred krst (Matej 2. 1. 2027: „prečo máme 2x bránu“).
+      if (!data.session) { setStep((st) => (st === 'wait' ? (GATE_BEFORE_KRST ? 'roz' : 'gate') : st)); return; }
       // KRST (Matej 12. 12. 2026): brána → krst → až potom pravidlá a FEED. Bez krstu sa appka neotvorí.
       void needsKrst().then((need) => {
         if (off) return;
